@@ -1,0 +1,351 @@
+package pt.ubi.ecoponto.data.repo;
+
+import com.google.firebase.Timestamp;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.EventListener;
+import com.google.firebase.firestore.FieldValue;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.FirebaseFirestoreException;
+import com.google.firebase.firestore.ListenerRegistration;
+import com.google.firebase.firestore.Query;
+import com.google.firebase.firestore.QuerySnapshot;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+import pt.ubi.ecoponto.data.model.Ecoponto;
+import pt.ubi.ecoponto.data.model.Linha;
+import pt.ubi.ecoponto.util.Gamification;
+
+/**
+ * Dados na nuvem (Cloud Firestore): perfil, pontos, streak, reportes, ranking e
+ * pedidos de recolha. Tudo fica associado ao utilizador autenticado, por isso
+ * sobrevive à troca de telemóvel.
+ *
+ * Estrutura:
+ *   users/{uid}                 nome, versao, pontos, semana, pontosSemana, mes, pontosMes,
+ *                               dia, visitasHoje, reportesHoje, streak, ultimoDia
+ *   users/{uid}/checkins/{id}   id = "ecopontoId_dia": um por ecoponto e por dia
+ *   reports/{id}                uid, tipo, descricao, lat, lng, foto (Base64), estado, criadoEm
+ *   recolhas/{id}               uid, tipo, descricao, morada, data, estado, criadoEm
+ */
+public class UserRepository {
+
+    public interface Callback<T> {
+        /** erro == null significa sucesso. Chamado na thread principal. */
+        void onResult(T valor, String erro);
+    }
+
+    public enum Periodo {SEMANA, MES, GERAL}
+
+    private final FirebaseFirestore db = FirebaseFirestore.getInstance();
+    private final FirebaseAuth auth = FirebaseAuth.getInstance();
+
+    private String uid() {
+        FirebaseUser u = auth.getCurrentUser();
+        return u == null ? "" : u.getUid();
+    }
+
+    private DocumentReference userRef() {
+        return db.collection("users").document(uid());
+    }
+
+    private static long num(DocumentSnapshot s, String campo) {
+        Long v = s.getLong(campo);
+        return v == null ? 0 : v;
+    }
+
+    /** Mensagem clara para o utilizador, em vez do erro técnico do Firebase. */
+    private static String mensagem(Exception e) {
+        if (e instanceof FirebaseFirestoreException) {
+            FirebaseFirestoreException.Code c = ((FirebaseFirestoreException) e).getCode();
+            if (c == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                return "O servidor recusou a operação. Confirma que a data e a hora do "
+                        + "telemóvel estão certas e tenta outra vez.";
+            }
+            if (c == FirebaseFirestoreException.Code.UNAVAILABLE) {
+                return "Sem ligação ao servidor. Tenta outra vez quando tiveres rede.";
+            }
+            if (c == FirebaseFirestoreException.Code.ABORTED && e.getMessage() != null) {
+                return e.getMessage(); // mensagens nossas, lançadas dentro das transações
+            }
+        }
+        return e.getMessage() == null ? "Erro desconhecido" : e.getMessage();
+    }
+
+    private static FirebaseFirestoreException recusa(String texto) {
+        return new FirebaseFirestoreException(texto, FirebaseFirestoreException.Code.ABORTED);
+    }
+
+    // ---------------------------------------------------------------- perfil
+    //
+    // O servidor (firestore.rules) só aceita alterações que respeitem as regras
+    // do jogo; aqui a app prepara exatamente essas alterações. O dia, a semana e
+    // o mês usam as mesmas fórmulas das regras (ver Gamification).
+
+    private static Map<String, Object> perfilInicial(String nome, long pontos, long agora) {
+        Map<String, Object> d = new HashMap<>();
+        d.put("nome", nome);
+        d.put("versao", 2);
+        d.put("pontos", pontos);
+        d.put("semana", Gamification.semana(agora));
+        d.put("pontosSemana", 0);
+        d.put("mes", Gamification.mes(agora));
+        d.put("pontosMes", 0);
+        d.put("dia", Gamification.dia(agora));
+        d.put("visitasHoje", 0);
+        d.put("reportesHoje", 0);
+        d.put("streak", 1);
+        d.put("ultimoDia", Gamification.dia(agora));
+        return d;
+    }
+
+    /** Cria o perfil no primeiro login e atualiza o streak de dias consecutivos. */
+    public void registarUsoDiario(String nome, Callback<Void> cb) {
+        DocumentReference ref = userRef();
+        db.runTransaction(t -> {
+            DocumentSnapshot s = t.get(ref);
+            long agora = System.currentTimeMillis();
+            long hoje = Gamification.dia(agora);
+            if (!s.exists()) {
+                t.set(ref, perfilInicial(nome, 0, agora));
+            } else if (s.getLong("versao") == null) {
+                // Perfil do formato antigo: converte, mantendo os pontos.
+                String atual = s.getString("nome");
+                t.set(ref, perfilInicial(atual == null || atual.isEmpty() ? nome : atual,
+                        num(s, "pontos"), agora));
+            } else {
+                Long ultimo = s.getLong("ultimoDia");
+                if (ultimo == null || ultimo != hoje) {
+                    Map<String, Object> d = new HashMap<>();
+                    d.put("streak", Gamification.novoStreak(ultimo, hoje, num(s, "streak")));
+                    d.put("ultimoDia", hoje);
+                    t.update(ref, d);
+                }
+            }
+            return null;
+        }).addOnSuccessListener(v -> cb.onResult(null, null))
+                .addOnFailureListener(e -> cb.onResult(null, mensagem(e)));
+    }
+
+    /** Atualizações em tempo real do perfil. Chamar remove() no registo devolvido. */
+    public ListenerRegistration ouvirPerfil(EventListener<DocumentSnapshot> listener) {
+        return userRef().addSnapshotListener(listener);
+    }
+
+    /**
+     * Prepara a soma de pontos: total, semana e mês correntes, e os contadores do
+     * dia (que voltam a zero quando o dia muda). Tem de bater certo com somaPontos()
+     * nas regras do Firestore.
+     */
+    private static Map<String, Object> somaPontos(DocumentSnapshot s, int n, long agora,
+                                                  int maisVisitas, int maisReportes) {
+        long hoje = Gamification.dia(agora);
+        long semana = Gamification.semana(agora);
+        long mes = Gamification.mes(agora);
+        boolean mesmoDia = s.getLong("dia") != null && s.getLong("dia") == hoje;
+        boolean mesmaSemana = s.getLong("semana") != null && s.getLong("semana") == semana;
+        boolean mesmoMes = s.getLong("mes") != null && s.getLong("mes") == mes;
+
+        Map<String, Object> d = new HashMap<>();
+        d.put("pontos", num(s, "pontos") + n);
+        d.put("semana", semana);
+        d.put("pontosSemana", (mesmaSemana ? num(s, "pontosSemana") : 0) + n);
+        d.put("mes", mes);
+        d.put("pontosMes", (mesmoMes ? num(s, "pontosMes") : 0) + n);
+        d.put("dia", hoje);
+        d.put("visitasHoje", (mesmoDia ? num(s, "visitasHoje") : 0) + maisVisitas);
+        d.put("reportesHoje", (mesmoDia ? num(s, "reportesHoje") : 0) + maisReportes);
+        return d;
+    }
+
+    private static long contadorHoje(DocumentSnapshot s, String campo, long hoje) {
+        Long dia = s.getLong("dia");
+        return dia != null && dia == hoje ? num(s, campo) : 0;
+    }
+
+    // --------------------------------------------------------------- check-in
+
+    /**
+     * Visita a um ecoponto: +20 pontos, no máximo uma vez por ecoponto por dia e
+     * {@value Gamification#MAX_VISITAS_DIA} visitas por dia. O registo da visita e
+     * os pontos são escritos juntos, numa transação (o servidor exige as duas coisas).
+     */
+    public void checkin(Ecoponto e, double lat, double lng, Callback<Void> cb) {
+        if (e.comunidade || e.id <= 0) {
+            cb.onResult(null, "Ecopontos adicionados pela comunidade não dão pontos.");
+            return;
+        }
+        DocumentReference ref = userRef();
+        db.runTransaction(t -> {
+            DocumentSnapshot s = t.get(ref);
+            if (s.getLong("versao") == null) throw recusa("Perfil a ser preparado. Tenta outra vez.");
+            long agora = System.currentTimeMillis();
+            long hoje = Gamification.dia(agora);
+            if (contadorHoje(s, "visitasHoje", hoje) >= Gamification.MAX_VISITAS_DIA) {
+                throw recusa("Já fizeste " + Gamification.MAX_VISITAS_DIA
+                        + " visitas com pontos hoje. Volta amanhã!");
+            }
+            String id = e.id + "_" + hoje;
+            DocumentReference visita = ref.collection("checkins").document(id);
+            if (t.get(visita).exists()) {
+                throw recusa("Já ganhaste pontos neste ecoponto hoje. Volta amanhã!");
+            }
+            Map<String, Object> v = new HashMap<>();
+            v.put("ecopontoId", e.id);
+            v.put("nome", e.nome);
+            v.put("dia", hoje);
+            v.put("lat", lat);
+            v.put("lng", lng);
+            v.put("criadoEm", FieldValue.serverTimestamp());
+            t.set(visita, v);
+
+            Map<String, Object> d = somaPontos(s, Gamification.PONTOS_CHECKIN, agora, 1, 0);
+            d.put("ultimaVisita", id);
+            t.update(ref, d);
+            return null;
+        }).addOnSuccessListener(x -> cb.onResult(null, null))
+                .addOnFailureListener(ex -> cb.onResult(null, mensagem(ex)));
+    }
+
+    // ---------------------------------------------------------------- reports
+
+    /**
+     * Cria um reporte. Os primeiros {@value Gamification#MAX_REPORTES_PONTOS_DIA}
+     * do dia valem pontos; os seguintes são aceites, mas sem pontos.
+     *
+     * @param cb recebe true se o reporte deu pontos
+     */
+    public void criarReport(String tipo, String descricao, double lat, double lng,
+                            String fotoBase64, Callback<Boolean> cb) {
+        DocumentReference ref = userRef();
+        DocumentReference novo = db.collection("reports").document();
+        db.runTransaction(t -> {
+            DocumentSnapshot s = t.get(ref);
+            long agora = System.currentTimeMillis();
+            boolean comPontos = s.getLong("versao") != null
+                    && contadorHoje(s, "reportesHoje", Gamification.dia(agora))
+                    < Gamification.MAX_REPORTES_PONTOS_DIA;
+
+            Map<String, Object> d = new HashMap<>();
+            d.put("uid", uid());
+            d.put("tipo", tipo);
+            d.put("descricao", descricao);
+            d.put("lat", lat);
+            d.put("lng", lng);
+            d.put("foto", fotoBase64);
+            d.put("estado", "Pendente");
+            d.put("criadoEm", FieldValue.serverTimestamp());
+            t.set(novo, d);
+
+            if (comPontos) {
+                Map<String, Object> p = somaPontos(s, Gamification.PONTOS_REPORT, agora, 0, 1);
+                p.put("ultimoReport", novo.getId());
+                t.update(ref, p);
+            }
+            return comPontos;
+        }).addOnSuccessListener(comPontos -> cb.onResult(comPontos, null))
+                .addOnFailureListener(e -> cb.onResult(null, mensagem(e)));
+    }
+
+    public void meusReports(Callback<List<Linha>> cb) {
+        db.collection("reports").whereEqualTo("uid", uid()).get()
+                .addOnSuccessListener(q -> cb.onResult(
+                        linhasPorData(q, "tipo", "estado", null), null))
+                .addOnFailureListener(e -> cb.onResult(null, mensagem(e)));
+    }
+
+    // --------------------------------------------------------------- recolhas
+
+    public void criarRecolha(String tipo, String descricao, String morada, String data,
+                             Callback<Void> cb) {
+        Map<String, Object> d = new HashMap<>();
+        d.put("uid", uid());
+        d.put("tipo", tipo);
+        d.put("descricao", descricao);
+        d.put("morada", morada);
+        d.put("data", data);
+        d.put("estado", "Pendente");
+        d.put("criadoEm", FieldValue.serverTimestamp());
+        db.collection("recolhas").add(d)
+                .addOnSuccessListener(v -> cb.onResult(null, null))
+                .addOnFailureListener(e -> cb.onResult(null, mensagem(e)));
+    }
+
+    public void minhasRecolhas(Callback<List<Linha>> cb) {
+        db.collection("recolhas").whereEqualTo("uid", uid()).get()
+                .addOnSuccessListener(q -> cb.onResult(
+                        linhasPorData(q, "tipo", "estado", "data"), null))
+                .addOnFailureListener(e -> cb.onResult(null, mensagem(e)));
+    }
+
+    /** Ordena no cliente (mais recentes primeiro) para não exigir índices compostos. */
+    private static List<Linha> linhasPorData(QuerySnapshot q, String campoTitulo,
+                                             String campoExtra, String campoData) {
+        List<DocumentSnapshot> docs = new ArrayList<>(q.getDocuments());
+        docs.sort((a, b) -> {
+            Timestamp ta = a.getTimestamp("criadoEm"), tb = b.getTimestamp("criadoEm");
+            if (ta == null || tb == null) return ta == null ? (tb == null ? 0 : -1) : 1;
+            return tb.compareTo(ta);
+        });
+        SimpleDateFormat fmt = new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault());
+        List<Linha> linhas = new ArrayList<>();
+        for (DocumentSnapshot d : docs) {
+            String sub;
+            if (campoData != null) {
+                sub = "Recolha em " + d.getString(campoData) + " · " + d.getString("morada");
+            } else {
+                Timestamp ts = d.getTimestamp("criadoEm");
+                sub = ts == null ? "" : fmt.format(ts.toDate());
+            }
+            linhas.add(new Linha(d.getString(campoTitulo), sub, d.getString(campoExtra)));
+        }
+        return linhas;
+    }
+
+    // ---------------------------------------------------------------- ranking
+
+    public void ranking(Periodo periodo, Callback<List<Linha>> cb) {
+        long agora = System.currentTimeMillis();
+        final String campoPontos;
+        Query q = db.collection("users");
+        switch (periodo) {
+            case SEMANA:
+                campoPontos = "pontosSemana";
+                q = q.whereEqualTo("semana", Gamification.semana(agora)).limit(200);
+                break;
+            case MES:
+                campoPontos = "pontosMes";
+                q = q.whereEqualTo("mes", Gamification.mes(agora)).limit(200);
+                break;
+            default:
+                campoPontos = "pontos";
+                q = q.orderBy("pontos", Query.Direction.DESCENDING).limit(50);
+        }
+        String eu = uid();
+        q.get().addOnSuccessListener(res -> {
+            List<DocumentSnapshot> docs = new ArrayList<>();
+            for (DocumentSnapshot d : res.getDocuments()) {
+                if (num(d, campoPontos) > 0) docs.add(d);
+            }
+            docs.sort((a, b) -> Long.compare(num(b, campoPontos), num(a, campoPontos)));
+            List<Linha> linhas = new ArrayList<>();
+            for (int i = 0; i < docs.size() && i < 50; i++) {
+                DocumentSnapshot d = docs.get(i);
+                long pts = num(d, campoPontos);
+                String nome = d.getString("nome") == null ? "Anónimo" : d.getString("nome");
+                if (d.getId().equals(eu)) nome += " (tu)";
+                linhas.add(new Linha((i + 1) + ".º  " + nome,
+                        Gamification.nivel(num(d, "pontos")).nome, pts + " pts"));
+            }
+            cb.onResult(linhas, null);
+        }).addOnFailureListener(e -> cb.onResult(null, mensagem(e)));
+    }
+}

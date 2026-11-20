@@ -1,0 +1,7 @@
+[
+  {"featureType": "poi.business", "stylers": [{"visibility": "off"}]},
+  {"featureType": "poi", "elementType": "labels.icon", "stylers": [{"visibility": "off"}]},
+  {"featureType": "transit", "elementType": "labels.icon", "stylers": [{"visibility": "off"}]},
+  {"featureType": "poi.park", "elementType": "geometry", "stylers": [{"color": "#cfe8c9"}]},
+  {"featureType": "water", "elementType": "geometry", "stylers": [{"color": "#b3d4ee"}]}
+]

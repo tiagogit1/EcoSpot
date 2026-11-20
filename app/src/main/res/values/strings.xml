@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EcoPonto</string>
+    <string name="app_lema">Gestão inteligente de resíduos</string>
+
+    <!-- Navegação -->
+    <string name="nav_mapa">Mapa</string>
+    <string name="nav_reportar">Reportar</string>
+    <string name="nav_triagem">Triagem</string>
+    <string name="nav_ranking">Ranking</string>
+    <string name="nav_perfil">Perfil</string>
+
+    <!-- Login -->
+    <string name="login_nome">Nome</string>
+    <string name="login_email">Email</string>
+    <string name="login_password">Palavra-passe</string>
+    <string name="login_entrar">Entrar</string>
+    <string name="login_criar_conta">Criar conta</string>
+    <string name="login_google">Continuar com Google</string>
+    <string name="login_ir_registo">Ainda não tens conta? Regista-te</string>
+    <string name="login_ir_entrar">Já tens conta? Inicia sessão</string>
+    <string name="login_sem_firebase">O Firebase ainda não está configurado. Coloca o ficheiro google-services.json na pasta app/ e volta a compilar (ver README).</string>
+
+    <!-- Mapa -->
+    <string name="mapa_mais_proximo">Mais próximo</string>
+    <string name="mapa_rota">Traçar rota</string>
+    <string name="mapa_ganhar_pontos">Ganhar pontos</string>
+    <string name="mapa_sem_permissao">Sem acesso à localização não é possível mostrar os ecopontos perto de ti.</string>
+    <string name="filtro_todos">Todos</string>
+    <string-array name="filtros_materiais">
+        <item>Vidro</item>
+        <item>Papel e cartão</item>
+        <item>Embalagens</item>
+        <item>Pilhas</item>
+        <item>Óleos</item>
+        <item>Roupa</item>
+    </string-array>
+    <string name="mapa_aproximar">Aproximar o mapa</string>
+    <string name="mapa_afastar">Afastar o mapa</string>
+    <string name="mapa_permitir">Permitir localização</string>
+
+    <!-- Reportar -->
+    <string name="report_titulo">Reportar ocorrência</string>
+    <string name="report_tipo">Tipo de ocorrência</string>
+    <string name="report_descricao">Descrição (opcional)</string>
+    <string name="report_tirar_foto">Tirar fotografia</string>
+    <string name="report_foto_desc">Fotografia da ocorrência</string>
+    <string name="report_localizacao_a_obter">A obter localização por GPS…</string>
+    <string name="report_atualizar_gps">Atualizar localização</string>
+    <string name="report_enviar">Enviar reporte</string>
+    <string-array name="tipos_report">
+        <item>Caixote cheio</item>
+        <item>Caixote danificado</item>
+        <item>Lixo fora do sítio</item>
+    </string-array>
+
+    <!-- Triagem -->
+    <string name="triagem_titulo">Onde deito isto?</string>
+    <string name="triagem_explicacao">Lê o código de barras de uma embalagem para saber em que contentor a deves colocar.</string>
+    <string name="triagem_ler">Ler código de barras</string>
+    <string name="triagem_codigo">Ou escreve o código</string>
+    <string name="triagem_procurar">Procurar</string>
+    <string name="triagem_historico">Consultas recentes</string>
+
+    <!-- Ranking -->
+    <string name="ranking_titulo">Ranking comunitário</string>
+    <string name="ranking_semana">Semana</string>
+    <string name="ranking_mes">Mês</string>
+    <string name="ranking_geral">Geral</string>
+    <string name="ranking_vazio">Ainda ninguém pontuou neste período. Sê o primeiro!</string>
+
+    <!-- Perfil -->
+    <string name="perfil_pontos">pontos</string>
+    <string name="perfil_streak">dias seguidos</string>
+    <string name="perfil_volumosos">Pedir recolha de volumosos</string>
+    <string name="perfil_sair">Terminar sessão</string>
+    <string name="perfil_historico">Os meus reportes</string>
+    <string name="perfil_sem_reports">Ainda não fizeste nenhum reporte.</string>
+
+    <!-- Volumosos -->
+    <string name="volumosos_titulo">Recolha de volumosos</string>
+    <string name="volumosos_explicacao">Pede a recolha de monos (eletrodomésticos, móveis, colchões) à porta de casa.</string>
+    <string name="volumosos_tipo">O que queres entregar?</string>
+    <string name="volumosos_descricao">Descrição (ex.: frigorífico e 2 cadeiras)</string>
+    <string name="volumosos_morada">Morada de recolha</string>
+    <string name="volumosos_data">Data pretendida</string>
+    <string name="volumosos_pedir">Pedir recolha</string>
+    <string name="volumosos_meus">Os meus pedidos</string>
+    <string-array name="tipos_volumosos">
+        <item>Eletrodoméstico</item>
+        <item>Móvel</item>
+        <item>Colchão</item>
+        <item>Outro</item>
+    </string-array>
+</resources>

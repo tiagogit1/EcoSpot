@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_mapa"
+        android:icon="@drawable/ic_mapa"
+        android:title="@string/nav_mapa" />
+    <item
+        android:id="@+id/nav_reportar"
+        android:icon="@drawable/ic_camara"
+        android:title="@string/nav_reportar" />
+    <item
+        android:id="@+id/nav_triagem"
+        android:icon="@drawable/ic_codigo"
+        android:title="@string/nav_triagem" />
+    <item
+        android:id="@+id/nav_ranking"
+        android:icon="@drawable/ic_ranking"
+        android:title="@string/nav_ranking" />
+    <item
+        android:id="@+id/nav_perfil"
+        android:icon="@drawable/ic_perfil"
+        android:title="@string/nav_perfil" />
+</menu>

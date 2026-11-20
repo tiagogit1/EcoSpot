@@ -1,0 +1,232 @@
+// Testes das regras de segurança do Firestore: o sistema de pontos não pode ser
+// enganado por um utilizador que escreva diretamente na base de dados.
+//
+// Correr (a partir da pasta testes-regras):
+//   npm install
+//   npx firebase-tools emulators:exec --only firestore --project demo-ecoponto "node --test"
+
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { after, before, beforeEach, describe, test } from 'node:test';
+import {
+  assertFails, assertSucceeds, initializeTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import {
+  doc, getDoc, runTransaction, serverTimestamp, setDoc, updateDoc, writeBatch,
+} from 'firebase/firestore';
+
+// Mesmas fórmulas de Gamification.java e do firestore.rules.
+const DIA = 86_400_000;
+const hoje = () => Math.floor(Date.now() / DIA);
+const semana = () => Math.floor((Date.now() + 3 * DIA) / (7 * DIA));
+const mes = () => { const d = new Date(); return d.getUTCFullYear() * 100 + d.getUTCMonth() + 1; };
+
+const perfil = (pontos = 0) => ({
+  nome: 'Ana', versao: 2, pontos,
+  semana: semana(), pontosSemana: 0, mes: mes(), pontosMes: 0,
+  dia: hoje(), visitasHoje: 0, reportesHoje: 0, streak: 1, ultimoDia: hoje(),
+});
+
+let env;
+const ana = () => env.authenticatedContext('ana').firestore();
+const rui = () => env.authenticatedContext('rui').firestore();
+
+/** Escreve dados sem passar pelas regras (estado inicial dos testes). */
+const semRegras = (fn) => env.withSecurityRulesDisabled((ctx) => fn(ctx.firestore()));
+
+/** A visita tal como a app a faz: registo + pontos na mesma transação. */
+function visitar(db, ecopontoId, { pontos = 20, dia = hoje(), visitasSoma = 1 } = {}) {
+  const id = `${ecopontoId}_${dia}`;
+  return runTransaction(db, async (t) => {
+    const u = doc(db, 'users/ana');
+    const s = (await t.get(u)).data();
+    t.set(doc(db, `users/ana/checkins/${id}`), {
+      ecopontoId, nome: 'Ecoponto', dia, lat: 40.27, lng: -7.49, criadoEm: serverTimestamp(),
+    });
+    const mesmoDia = s.dia === hoje();
+    t.update(u, {
+      pontos: s.pontos + pontos,
+      semana: semana(), pontosSemana: (s.semana === semana() ? s.pontosSemana : 0) + pontos,
+      mes: mes(), pontosMes: (s.mes === mes() ? s.pontosMes : 0) + pontos,
+      dia: hoje(),
+      visitasHoje: (mesmoDia ? s.visitasHoje : 0) + visitasSoma,
+      reportesHoje: mesmoDia ? s.reportesHoje : 0,
+      ultimaVisita: id,
+    });
+  });
+}
+
+/** Reporte com pontos, tal como a app o faz. */
+function reportar(db, id) {
+  return runTransaction(db, async (t) => {
+    const u = doc(db, 'users/ana');
+    const s = (await t.get(u)).data();
+    t.set(doc(db, `reports/${id}`), {
+      uid: 'ana', tipo: 'Caixote cheio', descricao: '', lat: 40.27, lng: -7.49,
+      foto: 'abc', estado: 'Pendente', criadoEm: serverTimestamp(),
+    });
+    const mesmoDia = s.dia === hoje();
+    t.update(u, {
+      pontos: s.pontos + 10,
+      semana: semana(), pontosSemana: (s.semana === semana() ? s.pontosSemana : 0) + 10,
+      mes: mes(), pontosMes: (s.mes === mes() ? s.pontosMes : 0) + 10,
+      dia: hoje(),
+      visitasHoje: mesmoDia ? s.visitasHoje : 0,
+      reportesHoje: (mesmoDia ? s.reportesHoje : 0) + 1,
+      ultimoReport: id,
+    });
+  });
+}
+
+before(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'demo-ecoponto',
+    firestore: { rules: readFileSync('../firestore.rules', 'utf8') },
+  });
+});
+after(() => env.cleanup());
+beforeEach(() => env.clearFirestore());
+
+describe('perfil', () => {
+  test('cria-se um perfil novo com 0 pontos', async () => {
+    await assertSucceeds(setDoc(doc(ana(), 'users/ana'), perfil(0)));
+  });
+
+  test('não se pode criar um perfil já com pontos', async () => {
+    await assertFails(setDoc(doc(ana(), 'users/ana'), perfil(500)));
+  });
+
+  test('não se pode criar o perfil de outra pessoa', async () => {
+    await assertFails(setDoc(doc(rui(), 'users/ana'), perfil(0)));
+  });
+
+  test('pode-se mudar o nome, mas não os pontos diretamente', async () => {
+    await semRegras((db) => setDoc(doc(db, 'users/ana'), perfil(0)));
+    await assertSucceeds(updateDoc(doc(ana(), 'users/ana'), { nome: 'Ana Silva' }));
+    await assertFails(updateDoc(doc(ana(), 'users/ana'), { pontos: 99999 }));
+    await assertFails(updateDoc(doc(ana(), 'users/ana'), { pontosSemana: 500, pontos: 500 }));
+  });
+
+  test('o streak só sobe um dia de cada vez, com a data do servidor', async () => {
+    await semRegras((db) => setDoc(doc(db, 'users/ana'),
+      { ...perfil(0), streak: 4, ultimoDia: hoje() - 1 }));
+    await assertFails(updateDoc(doc(ana(), 'users/ana'), { streak: 50, ultimoDia: hoje() }));
+    await assertFails(updateDoc(doc(ana(), 'users/ana'), { streak: 5, ultimoDia: hoje() + 1 }));
+    await assertSucceeds(updateDoc(doc(ana(), 'users/ana'), { streak: 5, ultimoDia: hoje() }));
+  });
+
+  test('perfil antigo migra mantendo os pontos, mas não os pode aumentar', async () => {
+    await semRegras((db) => setDoc(doc(db, 'users/ana'),
+      { nome: 'Ana', pontos: 30, streak: 1, ultimoDia: '2026-11-11', semana: '2026-W46' }));
+    await assertFails(setDoc(doc(ana(), 'users/ana'), perfil(1000)));
+    await assertSucceeds(setDoc(doc(ana(), 'users/ana'), perfil(30)));
+  });
+});
+
+describe('visitas a ecopontos', () => {
+  beforeEach(() => semRegras((db) => setDoc(doc(db, 'users/ana'), perfil(0))));
+
+  test('uma visita válida dá +20', async () => {
+    await assertSucceeds(visitar(ana(), 101));
+    const s = (await getDoc(doc(ana(), 'users/ana'))).data();
+    assert.equal(s.pontos, 20);
+    assert.equal(s.visitasHoje, 1);
+  });
+
+  test('a mesma visita no mesmo dia não volta a dar pontos', async () => {
+    await assertSucceeds(visitar(ana(), 101));
+    await assertFails(visitar(ana(), 101));
+  });
+
+  test('não se pode pedir mais de 20 pontos por visita', async () => {
+    await assertFails(visitar(ana(), 101, { pontos: 200 }));
+  });
+
+  test('pontos sem o registo da visita são recusados', async () => {
+    await assertFails(updateDoc(doc(ana(), 'users/ana'), {
+      pontos: 20, pontosSemana: 20, pontosMes: 20, visitasHoje: 1, ultimaVisita: '101_' + hoje(),
+    }));
+  });
+
+  test('não se pode fingir uma visita noutro dia', async () => {
+    await assertFails(visitar(ana(), 101, { dia: hoje() + 1 }));
+  });
+
+  test('máximo de 5 visitas com pontos por dia', async () => {
+    for (let i = 1; i <= 5; i++) await assertSucceeds(visitar(ana(), 200 + i));
+    await assertFails(visitar(ana(), 206));
+  });
+test('ecopontos da comunidade (id negativo) não dão pontos', async () => {
+  await assertFails(visitar(ana(), -12345));
+});
+  test('não se pode apagar nem alterar uma visita', async () => {
+    await assertSucceeds(visitar(ana(), 101));
+    await assertFails(updateDoc(doc(ana(), `users/ana/checkins/101_${hoje()}`), { dia: 1 }));
+  });
+});
+
+describe('reportes', () => {
+  beforeEach(() => semRegras((db) => setDoc(doc(db, 'users/ana'), perfil(0))));
+
+  test('os 3 primeiros reportes do dia dão +10, o 4.º com pontos é recusado', async () => {
+    for (let i = 1; i <= 3; i++) await assertSucceeds(reportar(ana(), `r${i}`));
+    await assertFails(reportar(ana(), 'r4'));
+  });
+
+  test('um reporte sem pontos é sempre aceite', async () => {
+    await assertSucceeds(setDoc(doc(ana(), 'reports/r9'), {
+      uid: 'ana', tipo: 'Caixote cheio', descricao: '', lat: 40.27, lng: -7.49,
+      foto: 'abc', estado: 'Pendente', criadoEm: serverTimestamp(),
+    }));
+  });
+
+  test('não se pode criar um reporte já "Resolvido" nem em nome de outro', async () => {
+    const base = {
+      uid: 'ana', tipo: 'Caixote cheio', descricao: '', lat: 40.27, lng: -7.49,
+      foto: 'abc', estado: 'Pendente', criadoEm: serverTimestamp(),
+    };
+    await assertFails(setDoc(doc(ana(), 'reports/x1'), { ...base, estado: 'Resolvido' }));
+    await assertFails(setDoc(doc(rui(), 'reports/x2'), base));
+  });
+
+  test('pontos de um reporte que não existe são recusados', async () => {
+    const db = ana();
+    const b = writeBatch(db);
+    b.update(doc(db, 'users/ana'), {
+      pontos: 10, pontosSemana: 10, pontosMes: 10, reportesHoje: 1, ultimoReport: 'fantasma',
+    });
+    await assertFails(b.commit());
+  });
+
+  test('cada um só lê os seus reportes', async () => {
+    await assertSucceeds(reportar(ana(), 'r1'));
+    await assertSucceeds(getDoc(doc(ana(), 'reports/r1')));
+    await assertFails(getDoc(doc(rui(), 'reports/r1')));
+  });
+});
+
+describe('ecopontos da comunidade', () => {
+  const novo = (lat, lon) => ({
+    uid: 'ana', nome: 'Ecoponto', lat, lon, tipos: 'Vidro', criadoEm: serverTimestamp(),
+  });
+
+  test('aceita um ecoponto na Covilhã', async () => {
+    await assertSucceeds(setDoc(doc(ana(), 'ecopontos_comunidade/c1'), novo(40.2717, -7.4975)));
+  });
+
+  test('recusa um ecoponto fora do concelho (Lisboa)', async () => {
+    await assertFails(setDoc(doc(ana(), 'ecopontos_comunidade/c2'), novo(38.7223, -9.1393)));
+  });
+
+  test('recusa criar em nome de outra pessoa', async () => {
+    await assertFails(setDoc(doc(rui(), 'ecopontos_comunidade/c3'), novo(40.2717, -7.4975)));
+  });
+});
+
+describe('ranking', () => {
+  test('todos os autenticados leem os perfis; quem não tem sessão não', async () => {
+    await semRegras((db) => setDoc(doc(db, 'users/ana'), perfil(40)));
+    await assertSucceeds(getDoc(doc(rui(), 'users/ana')));
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'users/ana')));
+  });
+});

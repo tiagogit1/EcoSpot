@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.EcoPonto" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">#9CD49F</item>
+        <item name="colorOnPrimary">#003912</item>
+        <item name="colorPrimaryContainer">#1F5024</item>
+        <item name="colorOnPrimaryContainer">#B7F0B9</item>
+        <item name="colorSecondary">#B9CCB4</item>
+        <item name="colorSecondaryContainer">#3B4B39</item>
+        <item name="colorOnSecondaryContainer">#D5E8CF</item>
+    </style>
+</resources>

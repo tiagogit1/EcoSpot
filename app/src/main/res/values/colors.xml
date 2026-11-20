@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="verde">#2E7D32</color>
+    <color name="verde_claro">#B7F0B9</color>
+    <color name="verde_escuro">#002107</color>
+    <color name="branco">#FFFFFF</color>
+    <color name="icone_fundo">#2E7D32</color>
+
+    <color name="ecoponto_amarelo">#F9C80E</color>
+    <color name="ecoponto_azul">#1E6FD9</color>
+    <color name="ecoponto_verde">#2E9E4F</color>
+    <color name="ecoponto_cinza">#7A7A7A</color>
+    <color name="ecoponto_vermelho">#D93025</color>
+    <color name="ecoponto_laranja">#F28C28</color>
+    <color name="ecoponto_roxo">#8E44AD</color>
+    <color name="rota">#1A73E8</color>
+</resources>

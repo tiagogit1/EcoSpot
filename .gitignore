@@ -1,0 +1,27 @@
+# Build
+.gradle/
+build/
+app/build/
+captures/
+.cxx/
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# Segredos: NUNCA entram no repositório (exigência do enunciado)
+local.properties
+app/google-services.json
+*.jks
+*.keystore
+
+# Firebase CLI
+firebase-debug.log
+.firebase/
+
+# Pacotes gerados
+*.zip
+
+# Testes das regras
+testes-regras/node_modules/

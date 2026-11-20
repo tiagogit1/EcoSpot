@@ -1,0 +1,4 @@
+# Copia este ficheiro para local.properties e preenche os valores.
+# local.properties está no .gitignore: as chaves nunca vão para o repositório.
+sdk.dir=/caminho/para/Android/sdk
+MAPS_API_KEY=A_TUA_CHAVE_DO_GOOGLE_MAPS

@@ -1,0 +1,43 @@
+package pt.ubi.ecoponto.data.model;
+
+import androidx.room.Entity;
+import androidx.room.Ignore;
+import androidx.room.Index;
+import androidx.room.PrimaryKey;
+
+/**
+ * Ecoponto guardado em cache local (Room). Vem de uma de três fontes, que se
+ * distinguem pelo intervalo do id:
+ * <ul>
+ *   <li>Linha da Reciclagem (Grupo EGF): id &ge; {@link #BASE_ID_EGF}</li>
+ *   <li>OpenStreetMap: id positivo abaixo disso</li>
+ *   <li>Comunidade (Firestore, não guardado no Room): id negativo</li>
+ * </ul>
+ */
+@Entity(tableName = "ecopontos", indices = {@Index("lat"), @Index("lon")})
+public class Ecoponto {
+
+    public static final long BASE_ID_EGF = 9_000_000_000_000_000L;
+
+    @PrimaryKey
+    public long id;
+    public String nome;
+    public double lat;
+    public double lon;
+    /** Materiais aceites, já em texto legível (ex.: "Vidro, Papel"). */
+    public String tipos;
+    /** true = adicionado por um munícipe na app (Firestore). */
+    @Ignore
+    public boolean comunidade;
+
+    public boolean daEgf() {
+        return id >= BASE_ID_EGF;
+    }
+
+    /** Texto da origem dos dados, mostrado no cartão do ecoponto. */
+    public String fonte() {
+        if (comunidade) return "Adicionado pela comunidade";
+        if (daEgf()) return "Fonte: Linha da Reciclagem (Grupo EGF)";
+        return "Fonte: OpenStreetMap";
+    }
+}

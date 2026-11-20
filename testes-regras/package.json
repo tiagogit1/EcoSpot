@@ -1,0 +1,13 @@
+{
+  "name": "ecoponto-testes-regras",
+  "private": true,
+  "description": "Testes automáticos das regras de segurança do Firestore (sistema de pontos).",
+  "type": "module",
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore --project demo-ecoponto \"node --test\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "firebase": "13.4.0"
+  }
+}

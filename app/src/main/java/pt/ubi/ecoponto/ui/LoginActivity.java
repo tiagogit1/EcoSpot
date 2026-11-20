@@ -1,0 +1,198 @@
+package pt.ubi.ecoponto.ui;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.os.CancellationSignal;
+import android.util.Patterns;
+import android.view.View;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
+import androidx.credentials.exceptions.GetCredentialException;
+
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.auth.GoogleAuthProvider;
+import com.google.firebase.auth.UserProfileChangeRequest;
+
+import pt.ubi.ecoponto.R;
+import pt.ubi.ecoponto.databinding.ActivityLoginBinding;
+import pt.ubi.ecoponto.ui.common.Ecra;
+
+/** Início de sessão e registo: email + palavra-passe ou conta Google. */
+public class LoginActivity extends AppCompatActivity {
+
+    private static final String ESTADO_REGISTO = "modoRegisto";
+
+    private ActivityLoginBinding b;
+    private FirebaseAuth auth;
+    private boolean modoRegisto;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        // Arranque rápido: com sessão iniciada, salta logo para a app sem desenhar o login.
+        if (!FirebaseApp.getApps(this).isEmpty()
+                && FirebaseAuth.getInstance().getCurrentUser() != null) {
+            abrirApp();
+            return;
+        }
+        b = ActivityLoginBinding.inflate(getLayoutInflater());
+        setContentView(b.getRoot());
+        Ecra.ajustarMargens(b.raiz, true);
+
+        // Sem google-services.json o Firebase não arranca: avisa em vez de rebentar.
+        if (FirebaseApp.getApps(this).isEmpty()) {
+            b.aviso.setVisibility(View.VISIBLE);
+            b.btnPrincipal.setEnabled(false);
+            b.btnGoogle.setEnabled(false);
+            b.btnAlternar.setEnabled(false);
+            return;
+        }
+
+        auth = FirebaseAuth.getInstance();
+        if (auth.getCurrentUser() != null) {
+            abrirApp();
+            return;
+        }
+
+        modoRegisto = savedInstanceState != null && savedInstanceState.getBoolean(ESTADO_REGISTO);
+        atualizarModo();
+
+        b.btnAlternar.setOnClickListener(v -> {
+            modoRegisto = !modoRegisto;
+            atualizarModo();
+        });
+        b.btnPrincipal.setOnClickListener(v -> submeter());
+        b.btnGoogle.setOnClickListener(v -> entrarComGoogle());
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean(ESTADO_REGISTO, modoRegisto);
+    }
+
+    private void atualizarModo() {
+        b.campoNome.setVisibility(modoRegisto ? View.VISIBLE : View.GONE);
+        b.btnPrincipal.setText(modoRegisto ? R.string.login_criar_conta : R.string.login_entrar);
+        b.btnAlternar.setText(modoRegisto ? R.string.login_ir_entrar : R.string.login_ir_registo);
+    }
+
+    private void ocupado(boolean sim) {
+        b.progresso.setVisibility(sim ? View.VISIBLE : View.INVISIBLE);
+        b.btnPrincipal.setEnabled(!sim);
+        b.btnGoogle.setEnabled(!sim);
+    }
+
+    private static String texto(android.widget.TextView v) {
+        return v.getText() == null ? "" : v.getText().toString().trim();
+    }
+
+    private void submeter() {
+        String nome = texto(b.nome), email = texto(b.email);
+        String password = b.password.getText() == null ? "" : b.password.getText().toString();
+
+        // Validação com os erros apresentados junto de cada campo.
+        b.campoNome.setError(modoRegisto && nome.isEmpty() ? "Indica o teu nome" : null);
+        b.campoEmail.setError(Patterns.EMAIL_ADDRESS.matcher(email).matches() ? null : "Email inválido");
+        b.campoPassword.setError(password.length() >= 6 ? null : "Mínimo de 6 caracteres");
+        if (b.campoNome.getError() != null || b.campoEmail.getError() != null
+                || b.campoPassword.getError() != null) return;
+
+        ocupado(true);
+        if (modoRegisto) {
+            auth.createUserWithEmailAndPassword(email, password)
+                    .addOnSuccessListener(r -> {
+                        FirebaseUser u = r.getUser();
+                        if (u == null) {
+                            abrirApp();
+                            return;
+                        }
+                        u.updateProfile(new UserProfileChangeRequest.Builder()
+                                        .setDisplayName(nome).build())
+                                .addOnCompleteListener(t -> abrirApp());
+                    })
+                    .addOnFailureListener(this::falhou);
+        } else {
+            auth.signInWithEmailAndPassword(email, password)
+                    .addOnSuccessListener(r -> abrirApp())
+                    .addOnFailureListener(this::falhou);
+        }
+    }
+
+    /** Login federado com o Credential Manager (substitui a antiga API GoogleSignIn). */
+    private void entrarComGoogle() {
+        // O "default_web_client_id" é gerado pelo plugin google-services quando o
+        // login Google está ativo no projeto Firebase.
+        int idRecurso = getResources().getIdentifier(
+                "default_web_client_id", "string", getPackageName());
+        if (idRecurso == 0) {
+            Toast.makeText(this, "Ativa o login Google na consola Firebase e volta a "
+                    + "descarregar o google-services.json.", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        GetGoogleIdOption opcao = new GetGoogleIdOption.Builder()
+                .setFilterByAuthorizedAccounts(false)
+                .setServerClientId(getString(idRecurso))
+                .build();
+        GetCredentialRequest pedido = new GetCredentialRequest.Builder()
+                .addCredentialOption(opcao)
+                .build();
+
+        ocupado(true);
+        CredentialManager.create(this).getCredentialAsync(this, pedido, new CancellationSignal(),
+                ContextCompat.getMainExecutor(this),
+                new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                    @Override
+                    public void onResult(GetCredentialResponse resposta) {
+                        tratarCredencial(resposta.getCredential());
+                    }
+
+                    @Override
+                    public void onError(@NonNull GetCredentialException e) {
+                        if (e instanceof GetCredentialCancellationException) {
+                            ocupado(false);
+                        } else {
+                            falhou(e);
+                        }
+                    }
+                });
+    }
+
+    private void tratarCredencial(Credential c) {
+        if (c instanceof CustomCredential
+                && GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(c.getType())) {
+            String idToken = GoogleIdTokenCredential.createFrom(c.getData()).getIdToken();
+            auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null))
+                    .addOnSuccessListener(r -> abrirApp())
+                    .addOnFailureListener(this::falhou);
+        } else {
+            falhou(new IllegalStateException("Tipo de credencial não suportado"));
+        }
+    }
+
+    private void falhou(Exception e) {
+        ocupado(false);
+        Toast.makeText(this, "Não foi possível entrar: " + e.getLocalizedMessage(),
+                Toast.LENGTH_LONG).show();
+    }
+
+    private void abrirApp() {
+        startActivity(new Intent(this, MainActivity.class));
+        finish();
+    }
+}

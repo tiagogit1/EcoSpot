@@ -1,0 +1,181 @@
+rules_version = '2';
+// Regras de segurança do Cloud Firestore para a app EcoPonto.
+//
+// Sistema de pontos: a app propõe as alterações, mas é o servidor que decide.
+//  - Os pontos só sobem em valores fixos (+20 por visita, +10 por reporte) e
+//    sempre na MESMA operação em que se cria o registo da visita/reporte.
+//  - O dia, a semana e o mês vêm do relógio do servidor (request.time), por isso
+//    mudar a data do telemóvel não serve de nada.
+//  - Limites diários: 5 visitas e 3 reportes com pontos.
+//  - Uma visita por ecoponto por dia (o id do registo inclui o dia do servidor).
+//  - Ninguém escreve diretamente nos pontos, no streak ou nos contadores.
+//
+// Dia/semana/mês em UTC (iguais aos calculados em util/Gamification.java):
+//   dia    = floor(ms / 86 400 000)
+//   semana = floor((ms + 3 dias) / 7 dias)   -> semanas de segunda a domingo
+//   mes    = ano * 100 + mês                 -> ex.: 202611
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ------------------------------------------------------------- funções
+
+    function autenticado() { return request.auth != null; }
+    function dono(uid) { return autenticado() && request.auth.uid == uid; }
+
+    // int(): math.floor devolve um número decimal (ex.: 20776.0), o que estragaria
+    // o id das visitas ("101_20776.0"). Os valores são positivos, por isso int() = floor.
+    function hoje() { return int(request.time.toMillis() / 86400000); }
+    function semana() { return int((request.time.toMillis() + 259200000) / 604800000); }
+    function mes() { return request.time.year() * 100 + request.time.month(); }
+
+    function nomeValido(n) { return n is string && n.size() > 0 && n.size() <= 40; }
+
+    function camposPerfil() {
+      return ['nome', 'versao', 'pontos', 'semana', 'pontosSemana', 'mes', 'pontosMes',
+              'dia', 'visitasHoje', 'reportesHoje', 'streak', 'ultimoDia'];
+    }
+
+    // Perfil "zerado" no dia de hoje, com os pontos indicados.
+    function perfilInicial(d, pontos) {
+      return d.keys().hasOnly(camposPerfil()) && d.keys().hasAll(camposPerfil())
+        && nomeValido(d.nome) && d.versao == 2
+        && d.pontos == pontos
+        && d.semana == semana() && d.pontosSemana == 0
+        && d.mes == mes() && d.pontosMes == 0
+        && d.dia == hoje() && d.visitasHoje == 0 && d.reportesHoje == 0
+        && d.streak == 1 && d.ultimoDia == hoje();
+    }
+
+    // Contadores diários antes desta operação (voltam a zero quando muda o dia).
+    function visitasAntes(o) { return o.dia == hoje() ? o.visitasHoje : 0; }
+    function reportesAntes(o) { return o.dia == hoje() ? o.reportesHoje : 0; }
+
+    // Soma exatamente n pontos ao total, à semana e ao mês correntes.
+    function somaPontos(d, o, n) {
+      return d.pontos == o.pontos + n
+        && d.semana == semana()
+        && d.pontosSemana == (o.semana == semana() ? o.pontosSemana : 0) + n
+        && d.mes == mes()
+        && d.pontosMes == (o.mes == mes() ? o.pontosMes : 0) + n
+        && d.dia == hoje();
+    }
+
+    function camposPontos() {
+      return ['pontos', 'semana', 'pontosSemana', 'mes', 'pontosMes',
+              'dia', 'visitasHoje', 'reportesHoje'];
+    }
+
+    // ------------------------------------------- alterações permitidas ao perfil
+
+    // Mudar só o nome.
+    function soNome(d, o) {
+      return d.diff(o).affectedKeys().hasOnly(['nome']) && nomeValido(d.nome);
+    }
+
+    // Primeira utilização do dia: atualiza o streak (dias consecutivos).
+    function usoDiario(d, o) {
+      return d.diff(o).affectedKeys().hasOnly(['streak', 'ultimoDia'])
+        && o.ultimoDia != hoje() && d.ultimoDia == hoje()
+        && d.streak == (o.ultimoDia == hoje() - 1 ? o.streak + 1 : 1);
+    }
+
+    // Perfis antigos (sem "versao"): passam ao formato novo mantendo os pontos.
+    function migracao(d, o) {
+      return !('versao' in o) && perfilInicial(d, o.pontos);
+    }
+
+    // +20 por visita: exige criar, na mesma operação, o registo da visita.
+    function visita(uid, d, o) {
+      return d.diff(o).affectedKeys().hasOnly(camposPontos().concat(['ultimaVisita']))
+        && somaPontos(d, o, 20)
+        && d.visitasHoje == visitasAntes(o) + 1 && d.visitasHoje <= 5
+        && d.reportesHoje == reportesAntes(o)
+        && d.ultimaVisita is string
+        && !exists(/databases/$(database)/documents/users/$(uid)/checkins/$(d.ultimaVisita))
+        && existsAfter(/databases/$(database)/documents/users/$(uid)/checkins/$(d.ultimaVisita));
+    }
+
+    // +10 por reporte (até 3 por dia): exige criar o reporte na mesma operação.
+    function reporte(uid, d, o) {
+      return d.diff(o).affectedKeys().hasOnly(camposPontos().concat(['ultimoReport']))
+        && somaPontos(d, o, 10)
+        && d.reportesHoje == reportesAntes(o) + 1 && d.reportesHoje <= 3
+        && d.visitasHoje == visitasAntes(o)
+        && d.ultimoReport is string
+        && !exists(/databases/$(database)/documents/reports/$(d.ultimoReport))
+        && existsAfter(/databases/$(database)/documents/reports/$(d.ultimoReport))
+        && getAfter(/databases/$(database)/documents/reports/$(d.ultimoReport)).data.uid == uid;
+    }
+
+    // ------------------------------------------------------------ coleções
+
+    // Perfil público (nome e pontos): todos os autenticados leem (ranking).
+    match /users/{uid} {
+      allow read: if autenticado();
+      allow create: if dono(uid) && perfilInicial(request.resource.data, 0);
+      allow update: if dono(uid) && (
+           soNome(request.resource.data, resource.data)
+        || usoDiario(request.resource.data, resource.data)
+        || migracao(request.resource.data, resource.data)
+        || visita(uid, request.resource.data, resource.data)
+        || reporte(uid, request.resource.data, resource.data));
+      allow delete: if false;
+
+      // Visitas a ecopontos: id = "<ecopontoId>_<dia do servidor>", por isso só
+      // pode haver uma por ecoponto por dia. Não se alteram nem apagam.
+      match /checkins/{id} {
+        allow read: if dono(uid);
+        allow create: if dono(uid)
+          && request.resource.data.keys().hasOnly(['ecopontoId', 'nome', 'dia', 'lat', 'lng', 'criadoEm'])
+          && request.resource.data.ecopontoId is int && request.resource.data.ecopontoId > 0
+          && request.resource.data.dia == hoje()
+          && request.resource.data.criadoEm == request.time
+          && id == string(request.resource.data.ecopontoId) + '_' + string(hoje())
+          && getAfter(/databases/$(database)/documents/users/$(uid)).data.ultimaVisita == id;
+      }
+    }
+
+    // Reportes: cada utilizador cria e lê apenas os seus; o estado começa "Pendente".
+    match /reports/{id} {
+      allow read: if autenticado() && resource.data.uid == request.auth.uid;
+      allow create: if autenticado()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'tipo', 'descricao', 'lat', 'lng', 'foto', 'estado', 'criadoEm'])
+        && request.resource.data.estado == 'Pendente'
+        && request.resource.data.tipo is string && request.resource.data.tipo.size() <= 50
+        && request.resource.data.descricao is string && request.resource.data.descricao.size() <= 300
+        && request.resource.data.foto is string && request.resource.data.foto.size() < 900000
+        && request.resource.data.lat is number && request.resource.data.lng is number
+        && request.resource.data.criadoEm == request.time;
+    }
+
+    // Ecopontos adicionados pelos munícipes: todos os autenticados leem;
+    // cada um só cria registos em seu nome, com dados válidos, e só apaga os seus.
+    match /ecopontos_comunidade/{id} {
+      allow read: if autenticado();
+      allow create: if autenticado()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.lat is number
+        && request.resource.data.lon is number
+        // Só no concelho da Covilhã (retângulo envolvente do limite oficial;
+        // a app verifica o polígono exato antes de enviar).
+        && request.resource.data.lat >= 40.130 && request.resource.data.lat <= 40.402
+        && request.resource.data.lon >= -7.809 && request.resource.data.lon <= -7.343
+        && request.resource.data.tipos is string
+        && request.resource.data.tipos.size() < 200
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() < 80;
+      allow delete: if autenticado() && resource.data.uid == request.auth.uid;
+    }
+
+    // Pedidos de recolha de volumosos.
+    match /recolhas/{id} {
+      allow read: if autenticado() && resource.data.uid == request.auth.uid;
+      allow create: if autenticado()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.estado == 'Pendente'
+        && request.resource.data.morada is string && request.resource.data.morada.size() <= 200
+        && request.resource.data.descricao is string && request.resource.data.descricao.size() <= 200;
+    }
+  }
+}
