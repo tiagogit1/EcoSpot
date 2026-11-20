@@ -25,3 +25,4 @@ firebase-debug.log
 
 # Testes das regras
 testes-regras/node_modules/
+*-debug.log

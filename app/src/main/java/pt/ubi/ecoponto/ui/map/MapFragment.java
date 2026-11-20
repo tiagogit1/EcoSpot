@@ -535,6 +535,11 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
                     + Math.max(1, Math.round(rotaAtual.duracaoSegundos / 60)) + " min";
         }
         b.distancia.setText(texto);
+        if (selecionado.comunidade) {
+            b.btnPontos.setEnabled(false);
+            b.dica.setText("Ecopontos adicionados pela comunidade não dão pontos.");
+            return;
+        }
 
         // Validação de presença: dentro do raio e com uma localização verdadeira.
         boolean simulada = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
@@ -568,7 +573,7 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
     }
 
     private void ganharPontos() {
-        if (selecionado == null) return;
+        if (selecionado == null || selecionado.comunidade) return;
         if (posicao == null) return;
         final Ecoponto visitado = selecionado;
         b.btnPontos.setEnabled(false);
