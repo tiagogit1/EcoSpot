@@ -12,7 +12,7 @@ import {
   assertFails, assertSucceeds, initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
-  doc, getDoc, runTransaction, serverTimestamp, setDoc, updateDoc, writeBatch,
+  doc, getDoc, runTransaction, serverTimestamp, setDoc, updateDoc, writeBatch, deleteDoc
 } from 'firebase/firestore';
 
 // Mesmas fórmulas de Gamification.java e do firestore.rules.
@@ -34,6 +34,16 @@ const publico = (p) => ({
 let env;
 const ana = () => env.authenticatedContext('ana').firestore();
 const rui = () => env.authenticatedContext('rui').firestore();
+const camara = () => env.authenticatedContext('camara').firestore();
+
+const reporteBase = {
+  uid: 'ana', tipo: 'Caixote cheio', descricao: '', lat: 40.27, lng: -7.49,
+  foto: 'abc', estado: 'Pendente', criadoEm: new Date(),
+};
+const recolhaBase = {
+  uid: 'ana', tipo: 'Móveis', descricao: 'Sofá', morada: 'Rua X', data: '01/12/2026',
+  estado: 'Pendente', criadoEm: new Date(),
+};
 
 /** Escreve dados sem passar pelas regras (estado inicial dos testes). */
 const semRegras = (fn) => env.withSecurityRulesDisabled((ctx) => fn(ctx.firestore()));
@@ -253,5 +263,52 @@ describe('ranking', () => {
 
   test('ninguém escreve no ranking de outra pessoa', async () => {
     await assertFails(setDoc(doc(rui(), 'ranking/ana'), publico(perfil(40))));
+  });
+});
+describe('gestão (Câmara)', () => {
+  beforeEach(() => semRegras(async (db) => {
+    await setDoc(doc(db, 'gestores/camara'), { nome: 'Câmara da Covilhã' });
+    await setDoc(doc(db, 'reports/r1'), reporteBase);
+    await setDoc(doc(db, 'recolhas/c1'), recolhaBase);
+  }));
+
+  const resolver = (db, extra = {}) => updateDoc(doc(db, 'reports/r1'), {
+    estado: 'Resolvido', resposta: 'Contentor esvaziado.', atualizadoEm: serverTimestamp(), ...extra,
+  });
+
+  test('o gestor lê reportes de qualquer munícipe; outro munícipe não', async () => {
+    await assertSucceeds(getDoc(doc(camara(), 'reports/r1')));
+    await assertFails(getDoc(doc(rui(), 'reports/r1')));
+  });
+
+  test('o gestor muda o estado e responde', async () => {
+    await assertSucceeds(resolver(camara()));
+  });
+
+  test('o gestor não pode alterar a foto, a descrição ou o autor', async () => {
+    await assertFails(resolver(camara(), { foto: 'outra' }));
+    await assertFails(resolver(camara(), { uid: 'rui' }));
+  });
+
+  test('só são aceites estados conhecidos', async () => {
+    await assertFails(resolver(camara(), { estado: 'Apagado' }));
+  });
+
+  test('o munícipe não muda o estado do seu próprio reporte', async () => {
+    await assertFails(resolver(ana()));
+  });
+
+  test('ninguém se consegue tornar gestor pela app', async () => {
+    await assertFails(setDoc(doc(ana(), 'gestores/ana'), { nome: 'Ana' }));
+  });
+
+  test('o gestor agenda uma recolha de volumosos', async () => {
+    await assertSucceeds(updateDoc(doc(camara(), 'recolhas/c1'), {
+      estado: 'Agendada', resposta: 'Recolha a 01/12.', atualizadoEm: serverTimestamp(),
+    }));
+  });
+
+  test('ninguém apaga reportes', async () => {
+    await assertFails(deleteDoc(doc(camara(), 'reports/r1')));
   });
 });

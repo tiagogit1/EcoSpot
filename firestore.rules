@@ -73,8 +73,24 @@ service cloud.firestore {
         && r.semana == u.semana && r.pontosSemana == u.pontosSemana
         && r.mes == u.mes && r.pontosMes == u.pontosMes;
     }
+    // à mão na consola do Firebase; a app não os consegue escrever.
+    function gestor() {
+      return autenticado()
+        && exists(/databases/$(database)/documents/gestores/$(request.auth.uid));
+    }
 
-    // ------------------------------------------- alterações permitidas ao perfil
+    // O gestor só muda o estado, a resposta e a data da alteração.
+    function mudaEstado(estados) {
+      let d = request.resource.data;
+      return gestor()
+        && d.diff(resource.data).affectedKeys().hasOnly(['estado', 'resposta', 'atualizadoEm'])
+        && d.estado in estados
+        && d.resposta is string && d.resposta.size() <= 300
+        && d.atualizadoEm == request.time;
+    }
+
+
+    // --------------------------- alterações permitidas ao perfil
 
     // Mudar só o nome.
     function soNome(d, o) {
@@ -150,20 +166,25 @@ service cloud.firestore {
             allow create, update: if dono(uid) && espelhaPerfil(uid, request.resource.data);
             allow delete: if false;
           }
-
+// Lista de gestores: cada um só vê o seu próprio registo (para a app saber se é gestor).
+    match /gestores/{uid} {
+       allow read: if dono(uid);
+       allow write: if false;
+}
     // Reportes: cada utilizador cria e lê apenas os seus; o estado começa "Pendente".
     match /reports/{id} {
-      allow read: if autenticado() && resource.data.uid == request.auth.uid;
-      allow create: if autenticado()
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['uid', 'tipo', 'descricao', 'lat', 'lng', 'foto', 'estado', 'criadoEm'])
-        && request.resource.data.estado == 'Pendente'
-        && request.resource.data.tipo is string && request.resource.data.tipo.size() <= 50
-        && request.resource.data.descricao is string && request.resource.data.descricao.size() <= 300
-        && request.resource.data.foto is string && request.resource.data.foto.size() < 900000
-        && request.resource.data.lat is number && request.resource.data.lng is number
-        && request.resource.data.criadoEm == request.time;
-    }
+          allow read: if autenticado() && (resource.data.uid == request.auth.uid || gestor());
+          allow create: if autenticado()
+            && request.resource.data.uid == request.auth.uid
+            && request.resource.data.keys().hasOnly(['uid', 'tipo', 'descricao', 'lat', 'lng', 'foto', 'estado', 'criadoEm'])
+            && request.resource.data.estado == 'Pendente'
+            && request.resource.data.tipo is string && request.resource.data.tipo.size() <= 50
+            && request.resource.data.descricao is string && request.resource.data.descricao.size() <= 300
+            && request.resource.data.foto is string && request.resource.data.foto.size() < 900000
+            && request.resource.data.lat is number && request.resource.data.lng is number
+            && request.resource.data.criadoEm == request.time;
+          allow update: if mudaEstado(['Pendente', 'Em resolução', 'Resolvido', 'Rejeitado']);
+        }
 
     // Ecopontos adicionados pelos munícipes: todos os autenticados leem;
     // cada um só cria registos em seu nome, com dados válidos, e só apaga os seus.
@@ -185,13 +206,14 @@ service cloud.firestore {
     }
 
     // Pedidos de recolha de volumosos.
-    match /recolhas/{id} {
-      allow read: if autenticado() && resource.data.uid == request.auth.uid;
-      allow create: if autenticado()
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.estado == 'Pendente'
-        && request.resource.data.morada is string && request.resource.data.morada.size() <= 200
-        && request.resource.data.descricao is string && request.resource.data.descricao.size() <= 200;
-    }
+        match /recolhas/{id} {
+          allow read: if autenticado() && (resource.data.uid == request.auth.uid || gestor());
+          allow create: if autenticado()
+            && request.resource.data.uid == request.auth.uid
+            && request.resource.data.estado == 'Pendente'
+            && request.resource.data.morada is string && request.resource.data.morada.size() <= 200
+            && request.resource.data.descricao is string && request.resource.data.descricao.size() <= 200;
+          allow update: if mudaEstado(['Pendente', 'Agendada', 'Recolhida', 'Rejeitada']);
+        }
   }
 }
