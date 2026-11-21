@@ -113,6 +113,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:text="@string/perfil_volumosos" />
+
     <Button
         android:id="@+id/btnGestao"
         android:layout_width="match_parent"
@@ -120,13 +121,6 @@
         android:layout_marginTop="8dp"
         android:text="@string/perfil_gestao"
         android:visibility="gone" />
-
-    <Button
-        android:id="@+id/btnSair"
-        style="@style/Widget.Material3.Button.TextButton"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/perfil_sair" />
 
     <TextView
         android:layout_width="wrap_content"
@@ -148,4 +142,14 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1" />
+
+    <!-- Terminar sessão fica sempre no fundo: a lista acima ocupa o espaço que sobra. -->
+    <Button
+        android:id="@+id/btnSair"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:backgroundTint="@color/verde_medio"
+        android:textColor="@color/branco"
+        android:text="@string/perfil_sair" />
 </LinearLayout>
