@@ -64,6 +64,15 @@ service cloud.firestore {
       return ['pontos', 'semana', 'pontosSemana', 'mes', 'pontosMes',
               'dia', 'visitasHoje', 'reportesHoje'];
     }
+    // O documento público do ranking tem de ser cópia exata dos pontos do perfil.
+    function espelhaPerfil(uid, r) {
+      let u = getAfter(/databases/$(database)/documents/users/$(uid)).data;
+      return r.keys().hasOnly(['nome', 'pontos', 'semana', 'pontosSemana', 'mes', 'pontosMes'])
+        && r.keys().hasAll(['nome', 'pontos', 'semana', 'pontosSemana', 'mes', 'pontosMes'])
+        && r.nome == u.nome && r.pontos == u.pontos
+        && r.semana == u.semana && r.pontosSemana == u.pontosSemana
+        && r.mes == u.mes && r.pontosMes == u.pontosMes;
+    }
 
     // ------------------------------------------- alterações permitidas ao perfil
 
@@ -111,7 +120,7 @@ service cloud.firestore {
 
     // Perfil público (nome e pontos): todos os autenticados leem (ranking).
     match /users/{uid} {
-      allow read: if autenticado();
+      allow read: if dono(uid);
       allow create: if dono(uid) && perfilInicial(request.resource.data, 0);
       allow update: if dono(uid) && (
            soNome(request.resource.data, resource.data)
@@ -120,6 +129,8 @@ service cloud.firestore {
         || visita(uid, request.resource.data, resource.data)
         || reporte(uid, request.resource.data, resource.data));
       allow delete: if false;
+
+
 
       // Visitas a ecopontos: id = "<ecopontoId>_<dia do servidor>", por isso só
       // pode haver uma por ecoponto por dia. Não se alteram nem apagam.
@@ -134,6 +145,11 @@ service cloud.firestore {
           && getAfter(/databases/$(database)/documents/users/$(uid)).data.ultimaVisita == id;
       }
     }
+      match /ranking/{uid} {
+            allow read: if autenticado();
+            allow create, update: if dono(uid) && espelhaPerfil(uid, request.resource.data);
+            allow delete: if false;
+          }
 
     // Reportes: cada utilizador cria e lê apenas os seus; o estado começa "Pendente".
     match /reports/{id} {

@@ -26,6 +26,10 @@ const perfil = (pontos = 0) => ({
   semana: semana(), pontosSemana: 0, mes: mes(), pontosMes: 0,
   dia: hoje(), visitasHoje: 0, reportesHoje: 0, streak: 1, ultimoDia: hoje(),
 });
+const publico = (p) => ({
+  nome: p.nome, pontos: p.pontos, semana: p.semana,
+  pontosSemana: p.pontosSemana, mes: p.mes, pontosMes: p.pontosMes,
+});
 
 let env;
 const ana = () => env.authenticatedContext('ana').firestore();
@@ -224,9 +228,30 @@ describe('ecopontos da comunidade', () => {
 });
 
 describe('ranking', () => {
-  test('todos os autenticados leem os perfis; quem não tem sessão não', async () => {
-    await semRegras((db) => setDoc(doc(db, 'users/ana'), perfil(40)));
-    await assertSucceeds(getDoc(doc(rui(), 'users/ana')));
-    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'users/ana')));
+  beforeEach(() => semRegras((db) => setDoc(doc(db, 'users/ana'), perfil(40))));
+
+  test('o perfil completo só é lido pelo dono', async () => {
+    await assertSucceeds(getDoc(doc(ana(), 'users/ana')));
+    await assertFails(getDoc(doc(rui(), 'users/ana')));
+  });
+
+  test('o ranking é lido por todos os autenticados; sem sessão não', async () => {
+    await semRegras((db) => setDoc(doc(db, 'ranking/ana'), publico(perfil(40))));
+    await assertSucceeds(getDoc(doc(rui(), 'ranking/ana')));
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'ranking/ana')));
+  });
+
+  test('o ranking tem de ser cópia exata do perfil', async () => {
+    await assertSucceeds(setDoc(doc(ana(), 'ranking/ana'), publico(perfil(40))));
+    await assertFails(setDoc(doc(ana(), 'ranking/ana'), publico(perfil(9999))));
+  });
+
+  test('o ranking não aceita campos extra (ex.: localização)', async () => {
+    await assertFails(setDoc(doc(ana(), 'ranking/ana'),
+      { ...publico(perfil(40)), ultimaVisita: '101_' + hoje() }));
+  });
+
+  test('ninguém escreve no ranking de outra pessoa', async () => {
+    await assertFails(setDoc(doc(rui(), 'ranking/ana'), publico(perfil(40))));
   });
 });

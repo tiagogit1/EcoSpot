@@ -33,6 +33,8 @@ import pt.ubi.ecoponto.util.Gamification;
  *   users/{uid}                 nome, versao, pontos, semana, pontosSemana, mes, pontosMes,
  *                               dia, visitasHoje, reportesHoje, streak, ultimoDia
  *   users/{uid}/checkins/{id}   id = "ecopontoId_dia": um por ecoponto e por dia
+ *   ranking/{uid}               nome, pontos, semana, pontosSemana, mes, pontosMes
+ *                               (cópia pública do perfil; users/{uid} só é lido pelo dono)
  *   reports/{id}                uid, tipo, descricao, lat, lng, foto (Base64), estado, criadoEm
  *   recolhas/{id}               uid, tipo, descricao, morada, data, estado, criadoEm
  */
@@ -55,6 +57,21 @@ public class UserRepository {
 
     private DocumentReference userRef() {
         return db.collection("users").document(uid());
+    }
+
+    /** Documento público do ranking: só nome e pontos (o perfil completo é privado). */
+    private DocumentReference rankingRef() {
+        return db.collection("ranking").document(uid());
+    }
+
+    private static final String[] CAMPOS_PUBLICOS =
+            {"nome", "pontos", "semana", "pontosSemana", "mes", "pontosMes"};
+
+    /** Cópia pública do perfil para o ranking: valores novos, ou os atuais se não mudaram. */
+    private static Map<String, Object> espelho(DocumentSnapshot s, Map<String, Object> novo) {
+        Map<String, Object> r = new HashMap<>();
+        for (String c : CAMPOS_PUBLICOS) r.put(c, novo.containsKey(c) ? novo.get(c) : s.get(c));
+        return r;
     }
 
     private static long num(DocumentSnapshot s, String campo) {
@@ -111,27 +128,32 @@ public class UserRepository {
     public void registarUsoDiario(String nome, Callback<Void> cb) {
         DocumentReference ref = userRef();
         db.runTransaction(t -> {
-            DocumentSnapshot s = t.get(ref);
-            long agora = System.currentTimeMillis();
-            long hoje = Gamification.dia(agora);
-            if (!s.exists()) {
-                t.set(ref, perfilInicial(nome, 0, agora));
-            } else if (s.getLong("versao") == null) {
-                // Perfil do formato antigo: converte, mantendo os pontos.
-                String atual = s.getString("nome");
-                t.set(ref, perfilInicial(atual == null || atual.isEmpty() ? nome : atual,
-                        num(s, "pontos"), agora));
-            } else {
-                Long ultimo = s.getLong("ultimoDia");
-                if (ultimo == null || ultimo != hoje) {
-                    Map<String, Object> d = new HashMap<>();
-                    d.put("streak", Gamification.novoStreak(ultimo, hoje, num(s, "streak")));
-                    d.put("ultimoDia", hoje);
-                    t.update(ref, d);
-                }
-            }
-            return null;
-        }).addOnSuccessListener(v -> cb.onResult(null, null))
+                    DocumentSnapshot s = t.get(ref);
+                    long agora = System.currentTimeMillis();
+                    long hoje = Gamification.dia(agora);
+                    if (!s.exists()) {
+                        Map<String, Object> p = perfilInicial(nome, 0, agora);
+                        t.set(ref, p);
+                        t.set(rankingRef(), espelho(s, p));
+                    } else if (s.getLong("versao") == null) {
+                        String atual = s.getString("nome");
+                        Map<String, Object> p = perfilInicial(atual == null || atual.isEmpty() ? nome : atual,
+                                num(s, "pontos"), agora);
+                        t.set(ref, p);
+                        t.set(rankingRef(), espelho(s, p));
+                    } else {
+                        Long ultimo = s.getLong("ultimoDia");
+                        Map<String, Object> d = new HashMap<>();
+                        if (ultimo == null || ultimo != hoje) {
+                            d.put("streak", Gamification.novoStreak(ultimo, hoje, num(s, "streak")));
+                            d.put("ultimoDia", hoje);
+                            t.update(ref, d);
+                        }
+                        // Sempre: garante que quem já tinha conta passa a aparecer no ranking.
+                        t.set(rankingRef(), espelho(s, d));
+                    }
+                    return null;
+                }).addOnSuccessListener(v -> cb.onResult(null, null))
                 .addOnFailureListener(e -> cb.onResult(null, mensagem(e)));
     }
 
@@ -185,33 +207,34 @@ public class UserRepository {
         }
         DocumentReference ref = userRef();
         db.runTransaction(t -> {
-            DocumentSnapshot s = t.get(ref);
-            if (s.getLong("versao") == null) throw recusa("Perfil a ser preparado. Tenta outra vez.");
-            long agora = System.currentTimeMillis();
-            long hoje = Gamification.dia(agora);
-            if (contadorHoje(s, "visitasHoje", hoje) >= Gamification.MAX_VISITAS_DIA) {
-                throw recusa("Já fizeste " + Gamification.MAX_VISITAS_DIA
-                        + " visitas com pontos hoje. Volta amanhã!");
-            }
-            String id = e.id + "_" + hoje;
-            DocumentReference visita = ref.collection("checkins").document(id);
-            if (t.get(visita).exists()) {
-                throw recusa("Já ganhaste pontos neste ecoponto hoje. Volta amanhã!");
-            }
-            Map<String, Object> v = new HashMap<>();
-            v.put("ecopontoId", e.id);
-            v.put("nome", e.nome);
-            v.put("dia", hoje);
-            v.put("lat", lat);
-            v.put("lng", lng);
-            v.put("criadoEm", FieldValue.serverTimestamp());
-            t.set(visita, v);
+                    DocumentSnapshot s = t.get(ref);
+                    if (s.getLong("versao") == null) throw recusa("Perfil a ser preparado. Tenta outra vez.");
+                    long agora = System.currentTimeMillis();
+                    long hoje = Gamification.dia(agora);
+                    if (contadorHoje(s, "visitasHoje", hoje) >= Gamification.MAX_VISITAS_DIA) {
+                        throw recusa("Já fizeste " + Gamification.MAX_VISITAS_DIA
+                                + " visitas com pontos hoje. Volta amanhã!");
+                    }
+                    String id = e.id + "_" + hoje;
+                    DocumentReference visita = ref.collection("checkins").document(id);
+                    if (t.get(visita).exists()) {
+                        throw recusa("Já ganhaste pontos neste ecoponto hoje. Volta amanhã!");
+                    }
+                    Map<String, Object> v = new HashMap<>();
+                    v.put("ecopontoId", e.id);
+                    v.put("nome", e.nome);
+                    v.put("dia", hoje);
+                    v.put("lat", lat);
+                    v.put("lng", lng);
+                    v.put("criadoEm", FieldValue.serverTimestamp());
+                    t.set(visita, v);
 
-            Map<String, Object> d = somaPontos(s, Gamification.PONTOS_CHECKIN, agora, 1, 0);
-            d.put("ultimaVisita", id);
-            t.update(ref, d);
-            return null;
-        }).addOnSuccessListener(x -> cb.onResult(null, null))
+                    Map<String, Object> d = somaPontos(s, Gamification.PONTOS_CHECKIN, agora, 1, 0);
+                    d.put("ultimaVisita", id);
+                    t.update(ref, d);
+                    t.set(rankingRef(), espelho(s, d));
+                    return null;
+                }).addOnSuccessListener(x -> cb.onResult(null, null))
                 .addOnFailureListener(ex -> cb.onResult(null, mensagem(ex)));
     }
 
@@ -228,30 +251,31 @@ public class UserRepository {
         DocumentReference ref = userRef();
         DocumentReference novo = db.collection("reports").document();
         db.runTransaction(t -> {
-            DocumentSnapshot s = t.get(ref);
-            long agora = System.currentTimeMillis();
-            boolean comPontos = s.getLong("versao") != null
-                    && contadorHoje(s, "reportesHoje", Gamification.dia(agora))
-                    < Gamification.MAX_REPORTES_PONTOS_DIA;
+                    DocumentSnapshot s = t.get(ref);
+                    long agora = System.currentTimeMillis();
+                    boolean comPontos = s.getLong("versao") != null
+                            && contadorHoje(s, "reportesHoje", Gamification.dia(agora))
+                            < Gamification.MAX_REPORTES_PONTOS_DIA;
 
-            Map<String, Object> d = new HashMap<>();
-            d.put("uid", uid());
-            d.put("tipo", tipo);
-            d.put("descricao", descricao);
-            d.put("lat", lat);
-            d.put("lng", lng);
-            d.put("foto", fotoBase64);
-            d.put("estado", "Pendente");
-            d.put("criadoEm", FieldValue.serverTimestamp());
-            t.set(novo, d);
+                    Map<String, Object> d = new HashMap<>();
+                    d.put("uid", uid());
+                    d.put("tipo", tipo);
+                    d.put("descricao", descricao);
+                    d.put("lat", lat);
+                    d.put("lng", lng);
+                    d.put("foto", fotoBase64);
+                    d.put("estado", "Pendente");
+                    d.put("criadoEm", FieldValue.serverTimestamp());
+                    t.set(novo, d);
 
-            if (comPontos) {
-                Map<String, Object> p = somaPontos(s, Gamification.PONTOS_REPORT, agora, 0, 1);
-                p.put("ultimoReport", novo.getId());
-                t.update(ref, p);
-            }
-            return comPontos;
-        }).addOnSuccessListener(comPontos -> cb.onResult(comPontos, null))
+                    if (comPontos) {
+                        Map<String, Object> p = somaPontos(s, Gamification.PONTOS_REPORT, agora, 0, 1);
+                        p.put("ultimoReport", novo.getId());
+                        t.update(ref, p);
+                        t.set(rankingRef(), espelho(s, p));
+                    }
+                    return comPontos;
+                }).addOnSuccessListener(comPontos -> cb.onResult(comPontos, null))
                 .addOnFailureListener(e -> cb.onResult(null, mensagem(e)));
     }
 
@@ -315,7 +339,7 @@ public class UserRepository {
     public void ranking(Periodo periodo, Callback<List<Linha>> cb) {
         long agora = System.currentTimeMillis();
         final String campoPontos;
-        Query q = db.collection("users");
+        Query q = db.collection("ranking");
         switch (periodo) {
             case SEMANA:
                 campoPontos = "pontosSemana";
