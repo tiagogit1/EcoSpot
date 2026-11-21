@@ -15,22 +15,27 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.ListenerRegistration;
 
+import pt.ubi.ecoponto.data.repo.GestaoRepository;
 import pt.ubi.ecoponto.data.repo.UserRepository;
 import pt.ubi.ecoponto.databinding.FragmentProfileBinding;
 import pt.ubi.ecoponto.ui.LoginActivity;
 import pt.ubi.ecoponto.ui.bulky.BulkyActivity;
 import pt.ubi.ecoponto.ui.common.LinhaAdapter;
-import pt.ubi.ecoponto.util.Gamification;
-import pt.ubi.ecoponto.data.repo.GestaoRepository;
 import pt.ubi.ecoponto.ui.gestao.GestaoActivity;
+import pt.ubi.ecoponto.util.Gamification;
 
-/** Dashboard pessoal: pontos, nível, streak e histórico de reportes. */
+/**
+ * Dashboard pessoal: pontos, nível, streak e histórico de reportes (com o estado e
+ * a resposta da Câmara, em tempo real). Às contas de gestor mostra também o acesso
+ * à gestão de pedidos.
+ */
 public class ProfileFragment extends Fragment {
 
     private FragmentProfileBinding b;
     private final UserRepository repo = new UserRepository();
     private final LinhaAdapter adaptador = new LinhaAdapter();
-    private ListenerRegistration registo;
+    private ListenerRegistration registo;         // perfil (pontos, streak)
+    private ListenerRegistration registoReports;  // os meus reportes
 
     @Nullable
     @Override
@@ -53,7 +58,7 @@ public class ProfileFragment extends Fragment {
                 startActivity(new Intent(requireContext(), BulkyActivity.class)));
         b.btnGestao.setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), GestaoActivity.class)));
-// O botão só aparece a contas registadas em "gestores" (as regras também o garantem).
+        // O botão só aparece a contas registadas em "gestores" (as regras também o garantem).
         new GestaoRepository().souGestor((gestor, erro) -> {
             if (b == null) return;
             if (erro != null) {
@@ -66,12 +71,6 @@ public class ProfileFragment extends Fragment {
             FirebaseAuth.getInstance().signOut();
             startActivity(new Intent(requireContext(), LoginActivity.class));
             requireActivity().finish();
-        });
-
-        repo.meusReports((linhas, erro) -> {
-            if (b == null || linhas == null) return;
-            adaptador.definir(linhas);
-            b.semReports.setVisibility(linhas.isEmpty() ? View.VISIBLE : View.GONE);
         });
     }
 
@@ -86,13 +85,23 @@ public class ProfileFragment extends Fragment {
                     streak == null ? 0 : streak);
             mostrarHoje(doc.getLong("dia"), doc.getLong("visitasHoje"), doc.getLong("reportesHoje"));
         });
+        // Os meus reportes, também em tempo real: quando a Câmara muda o estado ou
+        // responde, a lista atualiza-se sozinha.
+        registoReports = repo.ouvirMeusReports((linhas, erro) -> {
+            if (b == null || linhas == null) return;
+            adaptador.definir(linhas);
+            b.semReports.setVisibility(linhas.isEmpty() ? View.VISIBLE : View.GONE);
+        });
     }
 
     @Override
     public void onStop() {
         super.onStop();
+        // Sem ecrã visível não vale a pena gastar leituras nem bateria.
         if (registo != null) registo.remove();
         registo = null;
+        if (registoReports != null) registoReports.remove();
+        registoReports = null;
     }
 
     @Override

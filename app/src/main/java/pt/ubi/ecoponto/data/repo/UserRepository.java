@@ -1,5 +1,4 @@
 package pt.ubi.ecoponto.data.repo;
-
 import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -36,7 +35,9 @@ import pt.ubi.ecoponto.util.Gamification;
  *   ranking/{uid}               nome, pontos, semana, pontosSemana, mes, pontosMes
  *                               (cópia pública do perfil; users/{uid} só é lido pelo dono)
  *   reports/{id}                uid, tipo, descricao, lat, lng, foto (Base64), estado, criadoEm
+ *                               (+ resposta, atualizadoEm, escritos pelo gestor)
  *   recolhas/{id}               uid, tipo, descricao, morada, data, estado, criadoEm
+ *                               (+ resposta, atualizadoEm, escritos pelo gestor)
  */
 public class UserRepository {
 
@@ -279,11 +280,16 @@ public class UserRepository {
                 .addOnFailureListener(e -> cb.onResult(null, mensagem(e)));
     }
 
-    public void meusReports(Callback<List<Linha>> cb) {
-        db.collection("reports").whereEqualTo("uid", uid()).get()
-                .addOnSuccessListener(q -> cb.onResult(
-                        linhasPorData(q, "tipo", "estado", null), null))
-                .addOnFailureListener(e -> cb.onResult(null, mensagem(e)));
+    /**
+     * Os meus reportes, em tempo real: o estado e a resposta da Câmara aparecem
+     * assim que mudam. Chamar remove() no registo devolvido (ex.: no onStop).
+     */
+    public ListenerRegistration ouvirMeusReports(Callback<List<Linha>> cb) {
+        return db.collection("reports").whereEqualTo("uid", uid())
+                .addSnapshotListener((q, e) -> {
+                    if (e != null) { cb.onResult(null, mensagem(e)); return; }
+                    if (q != null) cb.onResult(linhasPorData(q, "tipo", "estado", null), null);
+                });
     }
 
     // --------------------------------------------------------------- recolhas
@@ -303,11 +309,13 @@ public class UserRepository {
                 .addOnFailureListener(e -> cb.onResult(null, mensagem(e)));
     }
 
-    public void minhasRecolhas(Callback<List<Linha>> cb) {
-        db.collection("recolhas").whereEqualTo("uid", uid()).get()
-                .addOnSuccessListener(q -> cb.onResult(
-                        linhasPorData(q, "tipo", "estado", "data"), null))
-                .addOnFailureListener(e -> cb.onResult(null, mensagem(e)));
+    /** Os meus pedidos de recolha, em tempo real. Chamar remove() no registo devolvido. */
+    public ListenerRegistration ouvirMinhasRecolhas(Callback<List<Linha>> cb) {
+        return db.collection("recolhas").whereEqualTo("uid", uid())
+                .addSnapshotListener((q, e) -> {
+                    if (e != null) { cb.onResult(null, mensagem(e)); return; }
+                    if (q != null) cb.onResult(linhasPorData(q, "tipo", "estado", "data"), null);
+                });
     }
 
     /** Ordena no cliente (mais recentes primeiro) para não exigir índices compostos. */
@@ -329,6 +337,8 @@ public class UserRepository {
                 Timestamp ts = d.getTimestamp("criadoEm");
                 sub = ts == null ? "" : fmt.format(ts.toDate());
             }
+            String resposta = d.getString("resposta");
+            if (resposta != null && !resposta.isEmpty()) sub += "\nCâmara: " + resposta;
             linhas.add(new Linha(d.getString(campoTitulo), sub, d.getString(campoExtra)));
         }
         return linhas;

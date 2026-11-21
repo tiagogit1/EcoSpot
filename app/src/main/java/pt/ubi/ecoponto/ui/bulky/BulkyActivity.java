@@ -12,6 +12,7 @@ import com.google.android.material.datepicker.CalendarConstraints;
 import com.google.android.material.datepicker.DateValidatorPointForward;
 import com.google.android.material.datepicker.MaterialDatePicker;
 import com.google.android.material.textfield.TextInputLayout;
+import com.google.firebase.firestore.ListenerRegistration;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -24,12 +25,17 @@ import pt.ubi.ecoponto.databinding.ActivityBulkyBinding;
 import pt.ubi.ecoponto.ui.common.Ecra;
 import pt.ubi.ecoponto.ui.common.LinhaAdapter;
 
-/** Agendamento de recolha de "monstros" (resíduos volumosos) à porta de casa. */
+/**
+ * Agendamento de recolha de "monstros" (resíduos volumosos) à porta de casa.
+ * A lista "Os meus pedidos" atualiza-se em tempo real (novo pedido, estado e
+ * resposta da Câmara).
+ */
 public class BulkyActivity extends AppCompatActivity {
 
     private ActivityBulkyBinding b;
     private final UserRepository repo = new UserRepository();
     private final LinhaAdapter adaptador = new LinhaAdapter();
+    private ListenerRegistration registo;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -44,7 +50,21 @@ public class BulkyActivity extends AppCompatActivity {
 
         b.data.setOnClickListener(v -> escolherData());
         b.btnPedir.setOnClickListener(v -> pedir());
-        carregarPedidos();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        registo = repo.ouvirMinhasRecolhas((linhas, erro) -> {
+            if (linhas != null) adaptador.definir(linhas);
+        });
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (registo != null) registo.remove();
+        registo = null;
     }
 
     private void escolherData() {
@@ -86,17 +106,11 @@ public class BulkyActivity extends AppCompatActivity {
                         Toast.LENGTH_LONG).show();
                 return;
             }
+            // A lista atualiza-se sozinha (listener em tempo real).
             Toast.makeText(this, "Pedido de recolha registado.", Toast.LENGTH_LONG).show();
             b.tipo.setText("", false);
             b.descricao.setText("");
             b.data.setText("");
-            carregarPedidos();
-        });
-    }
-
-    private void carregarPedidos() {
-        repo.minhasRecolhas((linhas, erro) -> {
-            if (linhas != null) adaptador.definir(linhas);
         });
     }
 }
