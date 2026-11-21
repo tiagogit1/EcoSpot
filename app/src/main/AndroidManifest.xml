@@ -51,6 +51,15 @@
             android:exported="false"
             android:label="@string/volumosos_titulo"
             android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.gestao.GestaoActivity"
+            android:exported="false"
+            android:label="@string/gestao_titulo" />
+        <activity
+            android:name=".ui.gestao.DetalhePedidoActivity"
+            android:exported="false"
+            android:label="@string/gestao_detalhe_titulo"
+            android:windowSoftInputMode="adjustResize" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

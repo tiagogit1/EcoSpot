@@ -21,6 +21,8 @@ import pt.ubi.ecoponto.ui.LoginActivity;
 import pt.ubi.ecoponto.ui.bulky.BulkyActivity;
 import pt.ubi.ecoponto.ui.common.LinhaAdapter;
 import pt.ubi.ecoponto.util.Gamification;
+import pt.ubi.ecoponto.data.repo.GestaoRepository;
+import pt.ubi.ecoponto.ui.gestao.GestaoActivity;
 
 /** Dashboard pessoal: pontos, nível, streak e histórico de reportes. */
 public class ProfileFragment extends Fragment {
@@ -49,6 +51,17 @@ public class ProfileFragment extends Fragment {
 
         b.btnVolumosos.setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), BulkyActivity.class)));
+        b.btnGestao.setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), GestaoActivity.class)));
+// O botão só aparece a contas registadas em "gestores" (as regras também o garantem).
+        new GestaoRepository().souGestor((gestor, erro) -> {
+            if (b == null) return;
+            if (erro != null) {
+                android.widget.Toast.makeText(requireContext(), "souGestor: " + erro,
+                        android.widget.Toast.LENGTH_LONG).show();
+            }
+            if (Boolean.TRUE.equals(gestor)) b.btnGestao.setVisibility(View.VISIBLE);
+        });
         b.btnSair.setOnClickListener(v -> {
             FirebaseAuth.getInstance().signOut();
             startActivity(new Intent(requireContext(), LoginActivity.class));

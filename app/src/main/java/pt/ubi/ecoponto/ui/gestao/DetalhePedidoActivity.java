@@ -1,0 +1,171 @@
+package pt.ubi.ecoponto.ui.gestao;
+
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.net.Uri;
+import android.os.Bundle;
+import android.util.Base64;
+import android.view.View;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import java.text.SimpleDateFormat;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+import pt.ubi.ecoponto.data.repo.GestaoRepository;
+import pt.ubi.ecoponto.data.repo.GestaoRepository.Pedido;
+import pt.ubi.ecoponto.databinding.ActivityDetalhePedidoBinding;
+import pt.ubi.ecoponto.ui.common.Ecra;
+
+/**
+ * Detalhe de um reporte ou pedido de recolha, para o gestor. Recebe a coleção e
+ * o id por extras; ao gravar devolve o novo estado (setResult) a quem o abriu.
+ */
+public class DetalhePedidoActivity extends AppCompatActivity {
+
+    public static final String EXTRA_COLECAO = "colecao";
+    public static final String EXTRA_ID = "id";
+    public static final String EXTRA_ESTADO = "estado";
+
+    private ActivityDetalhePedidoBinding b;
+    private final GestaoRepository repo = new GestaoRepository();
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private Pedido pedido;
+    private boolean primeiraVez;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        b = ActivityDetalhePedidoBinding.inflate(getLayoutInflater());
+        setContentView(b.getRoot());
+        Ecra.ajustarMargens(b.raiz, true);
+
+        // Depois de uma rotação, os campos já repõem o que o gestor escreveu.
+        primeiraVez = savedInstanceState == null;
+
+        String colecao = getIntent().getStringExtra(EXTRA_COLECAO);
+        String id = getIntent().getStringExtra(EXTRA_ID);
+        if (colecao == null || id == null) {
+            finish();
+            return;
+        }
+
+        b.btnMapa.setOnClickListener(v -> abrirMapa());
+        b.btnGuardar.setOnClickListener(v -> guardar());
+
+        ocupado(true);
+        repo.obter(colecao, id, (p, erro) -> {
+            if (isDestroyed()) return;
+            ocupado(false);
+            if (p == null) {
+                Toast.makeText(this, erro, Toast.LENGTH_LONG).show();
+                finish();
+                return;
+            }
+            pedido = p;
+            mostrar(p);
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        executor.shutdownNow();
+    }
+
+    private void mostrar(Pedido p) {
+        b.tipo.setText(p.tipo);
+        b.criado.setText(p.criadoEm == null ? "" : "Criado em " + new SimpleDateFormat(
+                "dd/MM/yyyy HH:mm", Locale.getDefault()).format(p.criadoEm.toDate()));
+        b.descricao.setText(p.descricao == null || p.descricao.isEmpty()
+                ? "(sem descrição)" : p.descricao);
+
+        if (p.eReporte()) {
+            b.local.setText(String.format(Locale.getDefault(),
+                    "📍 Localização: %.5f, %.5f", p.lat, p.lng));
+            b.btnMapa.setVisibility(View.VISIBLE);
+            mostrarFoto(p.foto);
+        } else {
+            b.local.setText("Morada: " + p.morada + "\nData pedida: " + p.data);
+            b.btnMapa.setVisibility(View.GONE);
+            b.foto.setVisibility(View.GONE);
+        }
+
+        b.estado.setSimpleItems(p.estadosPossiveis());
+        if (primeiraVez) {
+            b.estado.setText(p.estado, false);
+            b.resposta.setText(p.resposta == null ? "" : p.resposta);
+        }
+        b.btnGuardar.setEnabled(true);
+    }
+
+    /** A foto vem em Base64 (até ~900 KB): descodifica-se fora da thread principal. */
+    private void mostrarFoto(String base64) {
+        if (base64 == null || base64.isEmpty()) {
+            b.foto.setVisibility(View.GONE);
+            return;
+        }
+        executor.execute(() -> {
+            Bitmap bmp = null;
+            try {
+                byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+                bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+            } catch (IllegalArgumentException ignored) {
+                // Base64 inválido: fica sem foto
+            }
+            final Bitmap fim = bmp;
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                if (fim != null) b.foto.setImageBitmap(fim);
+                else b.foto.setVisibility(View.GONE);
+            });
+        });
+    }
+
+    /** Intent implícito: o Android escolhe a app de mapas instalada no telemóvel. */
+    private void abrirMapa() {
+        if (pedido == null) return;
+        String coords = pedido.lat + "," + pedido.lng;
+        Uri uri = Uri.parse("geo:" + coords + "?q=" + coords + "(" + Uri.encode(pedido.tipo) + ")");
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, uri));
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, "Não há nenhuma app de mapas instalada.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void guardar() {
+        if (pedido == null) return;
+        String estado = b.estado.getText().toString().trim();
+        String resposta = b.resposta.getText() == null ? "" : b.resposta.getText().toString().trim();
+        String respostaAtual = pedido.resposta == null ? "" : pedido.resposta;
+        if (estado.equals(pedido.estado) && resposta.equals(respostaAtual)) {
+            Toast.makeText(this, "Não alteraste o estado nem a resposta.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        ocupado(true);
+        repo.mudarEstado(pedido.colecao, pedido.id, estado, resposta, (v, erro) -> {
+            if (isDestroyed()) return;
+            ocupado(false);
+            if (erro != null) {
+                Toast.makeText(this, "Não foi possível guardar: " + erro, Toast.LENGTH_LONG).show();
+                return;
+            }
+            Intent dados = new Intent();
+            dados.putExtra(EXTRA_ESTADO, estado);
+            setResult(RESULT_OK, dados);
+            finish();
+        });
+    }
+
+    private void ocupado(boolean sim) {
+        b.progresso.setVisibility(sim ? View.VISIBLE : View.INVISIBLE);
+        b.btnGuardar.setEnabled(!sim && pedido != null);
+    }
+}

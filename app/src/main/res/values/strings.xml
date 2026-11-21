@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+
 <resources>
     <string name="app_name">EcoPonto</string>
     <string name="app_lema">Gestão inteligente de resíduos</string>
@@ -92,4 +93,15 @@
         <item>Colchão</item>
         <item>Outro</item>
     </string-array>
+
+    <string name="perfil_gestao">Gestão de pedidos (Câmara)</string>
+    <string name="gestao_titulo">Gestão de pedidos</string>
+    <string name="gestao_detalhe_titulo">Detalhe do pedido</string>
+    <string name="gestao_explicacao">Reportes e pedidos de recolha dos munícipes ainda por tratar. Toca num pedido para mudar o estado e responder.</string>
+    <string name="gestao_vazio">Não há pedidos por tratar.</string>
+    <string name="gestao_foto">Fotografia do reporte</string>
+    <string name="gestao_abrir_mapa">Abrir no mapa</string>
+    <string name="gestao_estado">Estado</string>
+    <string name="gestao_resposta">Resposta ao munícipe</string>
+    <string name="gestao_guardar">Guardar</string>
 </resources>
