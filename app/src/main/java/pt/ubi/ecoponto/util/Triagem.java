@@ -31,14 +31,28 @@ public final class Triagem {
     // Nota: Pattern.UNICODE_CHARACTER_CLASS não é suportado no Android (lança exceção).
     private static final int FLAGS = Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE;
 
-    // Pacotes de bebida (ECAL) são de cartão mas vão para o amarelo.
-    private static final Pattern ECAL = Pattern.compile("\\b(tetra\\w*|bri[ck]k?|beverage)\\b", FLAGS);
+    // Pacotes de bebida e embalagens de cartão compósito (ECAL: Tetra Pak, "composite
+    // carton", "brique"...) parecem cartão mas em Portugal vão para o AMARELO.
+    private static final Pattern ECAL = Pattern.compile(
+            "\\b(tetra\\w*|bri[ck]k?|brique|beverage|comp[oó]sit\\w*|multilayer\\w*|multicouche\\w*)\\b",
+            FLAGS);
+    // Plástico, metal e outras embalagens (inclui alemão "Kunststoff" e tubos/bisnagas).
     private static final Pattern AMARELO = Pattern.compile(
-            "\\b(pl[aá]st\\w*|metal\\w*|alum[ií]n\\w*|steel|a[cç]o|latas?|cans?|tin|pet|hdpe|ldpe|pp)\\b", FLAGS);
+            "\\b(pl[aá]st\\w*|kunststoff\\w*|metal\\w*|alum[ií]n\\w*|steel|a[cç]o|latas?|cans?|tin"
+                    + "|pet|r-pet|hdpe|ldpe|pp|tub[eo]s?|bisnagas?)\\b", FLAGS);
     private static final Pattern AZUL = Pattern.compile("\\b(pap\\w*|cart\\w*|card\\w*|karton\\w*)\\b", FLAGS);
     private static final Pattern VERDE = Pattern.compile("\\b(glass|glas|vidr\\w*|verre)\\b", FLAGS);
+    // Alfabeto cirílico (produtos importados): \\b não funciona com estas letras no Android.
+    private static final Pattern AMARELO_CIRILICO = Pattern.compile("(пласт|метал|алумин)", FLAGS);
+    private static final Pattern AZUL_CIRILICO = Pattern.compile("(картон|хартия|бумаг)", FLAGS);
+    private static final Pattern VERDE_CIRILICO = Pattern.compile("(стъкл|стекл)", FLAGS);
 
     private Triagem() {
+    }
+
+    /** Códigos de produto: 8 a 14 algarismos (EAN-8, UPC-A/E, EAN-13, GTIN-14). */
+    public static boolean codigoValido(String codigo) {
+        return codigo != null && codigo.matches("\\d{8,14}");
     }
 
     /** Devolve os contentores adequados; conjunto vazio se não houver informação suficiente. */
@@ -46,9 +60,15 @@ public final class Triagem {
         Set<Contentor> r = new LinkedHashSet<>();
         if (embalagem == null || embalagem.trim().isEmpty()) return r;
         boolean ecal = ECAL.matcher(embalagem).find();
-        if (ecal || AMARELO.matcher(embalagem).find()) r.add(Contentor.AMARELO);
-        if (!ecal && AZUL.matcher(embalagem).find()) r.add(Contentor.AZUL);
-        if (VERDE.matcher(embalagem).find()) r.add(Contentor.VERDE);
+        if (ecal || AMARELO.matcher(embalagem).find() || AMARELO_CIRILICO.matcher(embalagem).find()) {
+            r.add(Contentor.AMARELO);
+        }
+        if (!ecal && (AZUL.matcher(embalagem).find() || AZUL_CIRILICO.matcher(embalagem).find())) {
+            r.add(Contentor.AZUL);
+        }
+        if (VERDE.matcher(embalagem).find() || VERDE_CIRILICO.matcher(embalagem).find()) {
+            r.add(Contentor.VERDE);
+        }
         return r;
     }
 

@@ -35,7 +35,14 @@ public class ProdutoRepository {
         ProdutoCache emCache = dao.porCodigo(codigo);
         if (emCache != null) return emCache;
 
-        Response<OffResponse> r = ApiClient.openFoodFacts().produto(codigo).execute();
+        Response<OffResponse> r;
+        try {
+            r = ApiClient.openFoodFacts().produto(codigo).execute();
+        } catch (RuntimeException e) {
+            // O Open Food Facts, quando está sobrecarregado, responde com uma página HTML
+            // ("Page temporarily unavailable") em vez de JSON: antes isto fechava a app.
+            throw new IOException("O serviço de produtos está temporariamente indisponível", e);
+        }
         if (r.code() == 404) return null;
         OffResponse corpo = r.body();
         if (!r.isSuccessful() || corpo == null) {
@@ -54,7 +61,9 @@ public class ProdutoRepository {
         novo.nome = (p.nome == null || p.nome.trim().isEmpty()) ? "Produto " + codigo : p.nome.trim();
         novo.contentores = Triagem.paraTexto(Triagem.decidir(embalagem.toString()));
         novo.consultadoEm = System.currentTimeMillis();
-        dao.guardar(novo);
+        // Só se guarda quando há informação: um produto "sem informação" volta a ser
+        // consultado da próxima vez (o Open Food Facts vai sendo completado).
+        if (!novo.contentores.isEmpty()) dao.guardar(novo);
         return novo;
     }
 }

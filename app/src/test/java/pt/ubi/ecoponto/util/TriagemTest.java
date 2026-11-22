@@ -53,4 +53,57 @@ public class TriagemTest {
         assertEquals("AMARELO,VERDE", texto);
         assertEquals(Arrays.asList(Contentor.AMARELO, Contentor.VERDE), Triagem.deTexto(texto));
     }
+
+    // ---- Casos reais do Open Food Facts (produtos mais consultados em Portugal) ----
+
+    @Test
+    public void bebidaVegetalEmCartaoCompositoVaiParaOAmarelo() {
+        // Alpro: só "en:composite-carton". Antes ia, por engano, para o azul.
+        assertEquals(EnumSet.of(Contentor.AMARELO), Triagem.decidir("en:composite-carton en:composite-carton"));
+        assertEquals(EnumSet.of(Contentor.AMARELO),
+                Triagem.decidir("Composites multicouches,Tetra Pak,Sec,Brique,Carton"));
+        assertEquals(EnumSet.of(Contentor.AMARELO), Triagem.decidir("Compósito de várias camadas,Cartão"));
+    }
+
+    @Test
+    public void plasticoEmAlemaoEReconhecido() {
+        assertEquals(EnumSet.of(Contentor.AMARELO),
+                Triagem.decidir("en:Andere Kunststoffe,en:Kunststoff,en:Tüte"));
+    }
+
+    @Test
+    public void tuboEBisnagaVaoParaOAmarelo() {
+        assertEquals(EnumSet.of(Contentor.AMARELO), Triagem.decidir("Bisnaga en:tube"));
+    }
+
+    @Test
+    public void caixaDeCartaoComPapelDeAluminioTemDoisContentores() {
+        assertEquals(EnumSet.of(Contentor.AMARELO, Contentor.AZUL),
+                Triagem.decidir("Cartão,Papel cartonado,Papel de aluminio en:cardboard"));
+    }
+
+    @Test
+    public void garrafaDeVidroComTampaDePlastico() {
+        assertEquals(EnumSet.of(Contentor.AMARELO, Contentor.VERDE),
+                Triagem.decidir("Glass-bottle,Pp-lid 1 Glass Bottle"));
+    }
+
+    @Test
+    public void embalagemEmCirilico() {
+        assertEquals(EnumSet.of(Contentor.AZUL), Triagem.decidir("Кутия,Картон,Опаковка"));
+    }
+
+    @Test
+    public void soPontoVerdeNaoDizOMaterial() {
+        assertTrue(Triagem.decidir("en:Green dot en:green-dot").isEmpty());
+    }
+
+    @Test
+    public void codigoDeProdutoValido() {
+        assertTrue(Triagem.codigoValido("5449000000996"));   // EAN-13
+        assertTrue(Triagem.codigoValido("96385074"));        // EAN-8
+        org.junit.Assert.assertFalse(Triagem.codigoValido("https://exemplo.pt")); // QR
+        org.junit.Assert.assertFalse(Triagem.codigoValido("1234567"));
+        org.junit.Assert.assertFalse(Triagem.codigoValido(null));
+    }
 }
