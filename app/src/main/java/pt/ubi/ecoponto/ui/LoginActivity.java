@@ -106,9 +106,10 @@ public class LoginActivity extends AppCompatActivity {
         String password = b.password.getText() == null ? "" : b.password.getText().toString();
 
         // Validação com os erros apresentados junto de cada campo.
-        b.campoNome.setError(modoRegisto && nome.isEmpty() ? "Indica o teu nome" : null);
-        b.campoEmail.setError(Patterns.EMAIL_ADDRESS.matcher(email).matches() ? null : "Email inválido");
-        b.campoPassword.setError(password.length() >= 6 ? null : "Mínimo de 6 caracteres");
+        b.campoNome.setError(modoRegisto && nome.isEmpty() ? getString(R.string.login_erro_nome) : null);
+        b.campoEmail.setError(Patterns.EMAIL_ADDRESS.matcher(email).matches()
+                ? null : getString(R.string.login_erro_email));
+        b.campoPassword.setError(password.length() >= 6 ? null : getString(R.string.login_erro_password));
         if (b.campoNome.getError() != null || b.campoEmail.getError() != null
                 || b.campoPassword.getError() != null) return;
 
@@ -140,8 +141,7 @@ public class LoginActivity extends AppCompatActivity {
         int idRecurso = getResources().getIdentifier(
                 "default_web_client_id", "string", getPackageName());
         if (idRecurso == 0) {
-            Toast.makeText(this, "Ativa o login Google na consola Firebase e volta a "
-                    + "descarregar o google-services.json.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.login_google_inativo, Toast.LENGTH_LONG).show();
             return;
         }
 
@@ -187,7 +187,7 @@ public class LoginActivity extends AppCompatActivity {
 
     private void falhou(Exception e) {
         ocupado(false);
-        Toast.makeText(this, "Não foi possível entrar: " + e.getLocalizedMessage(),
+        Toast.makeText(this, getString(R.string.login_falhou, e.getLocalizedMessage()),
                 Toast.LENGTH_LONG).show();
     }
 

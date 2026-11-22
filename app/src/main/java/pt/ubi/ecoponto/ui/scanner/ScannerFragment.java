@@ -14,11 +14,14 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.google.mlkit.vision.barcode.common.Barcode;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 
 import java.util.ArrayList;
 import java.util.List;
 
+import pt.ubi.ecoponto.R;
 import pt.ubi.ecoponto.data.model.Linha;
 import pt.ubi.ecoponto.data.model.ProdutoCache;
 import pt.ubi.ecoponto.databinding.FragmentScannerBinding;
@@ -61,10 +64,9 @@ public class ScannerFragment extends Fragment {
             b.btnLer.setEnabled(!ocupado);
             b.btnProcurar.setEnabled(!ocupado);
         });
-        vm.mensagem.observe(getViewLifecycleOwner(), m -> {
-            if (m == null) return;
-            Toast.makeText(requireContext(), m, Toast.LENGTH_LONG).show();
-            vm.mensagem.setValue(null);
+        vm.mensagem.observe(getViewLifecycleOwner(), ev -> {
+            String m = ev.porTratar(); // evento de uso único (não se repete ao rodar)
+            if (m != null) Toast.makeText(requireContext(), m, Toast.LENGTH_LONG).show();
         });
         vm.resultado.observe(getViewLifecycleOwner(), this::mostrarResultado);
         vm.historico.observe(getViewLifecycleOwner(), produtos -> {
@@ -84,26 +86,38 @@ public class ScannerFragment extends Fragment {
 
     /** Leitor do Google Play Services: abre a câmara sem a app precisar da permissão CAMERA. */
     private void lerCodigo() {
-        GmsBarcodeScanning.getClient(requireContext()).startScan()
+        // Só códigos de produtos (EAN/UPC): um código QR ou outro formato não identifica
+        // um produto e acabava a ser enviado ao Open Food Facts.
+        GmsBarcodeScannerOptions opcoes = new GmsBarcodeScannerOptions.Builder()
+                .setBarcodeFormats(Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8,
+                        Barcode.FORMAT_UPC_A, Barcode.FORMAT_UPC_E)
+                .enableAutoZoom()
+                .build();
+        GmsBarcodeScanning.getClient(requireContext(), opcoes).startScan()
                 .addOnSuccessListener(codigo -> {
                     String valor = codigo.getRawValue();
-                    if (valor != null && b != null) {
-                        b.codigo.setText(valor);
+                    if (valor == null || b == null) return;
+                    valor = valor.trim();
+                    b.codigo.setText(valor);
+                    if (Triagem.codigoValido(valor)) {
+                        b.campoCodigo.setError(null);
                         vm.procurar(valor);
+                    } else {
+                        b.campoCodigo.setError(getString(R.string.triagem_codigo_invalido));
                     }
                 })
                 .addOnFailureListener(e -> {
                     if (isAdded()) {
-                        Toast.makeText(requireContext(), "Não foi possível abrir o leitor. "
-                                + "Escreve o código manualmente.", Toast.LENGTH_LONG).show();
+                        Toast.makeText(requireContext(), R.string.triagem_leitor_falhou,
+                                Toast.LENGTH_LONG).show();
                     }
                 });
     }
 
     private void procurarManual() {
         String codigo = b.codigo.getText() == null ? "" : b.codigo.getText().toString().trim();
-        boolean valido = codigo.matches("\\d{8,14}");
-        b.campoCodigo.setError(valido ? null : "8 a 14 dígitos");
+        boolean valido = Triagem.codigoValido(codigo);
+        b.campoCodigo.setError(valido ? null : getString(R.string.triagem_codigo_invalido));
         if (valido) vm.procurar(codigo);
     }
 
@@ -124,7 +138,7 @@ public class ScannerFragment extends Fragment {
             detalhe.append(c.descricao);
         }
         if (contentores.size() > 1) {
-            detalhe.append("\nEmbalagem com vários materiais: separa-os antes de depositar.");
+            detalhe.append('\n').append(getString(R.string.triagem_varios_materiais));
         }
         b.detalhe.setText(detalhe);
     }

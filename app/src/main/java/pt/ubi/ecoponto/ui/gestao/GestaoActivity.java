@@ -11,6 +11,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -21,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import pt.ubi.ecoponto.R;
 import pt.ubi.ecoponto.data.repo.GestaoRepository;
 import pt.ubi.ecoponto.data.repo.GestaoRepository.Pedido;
 import pt.ubi.ecoponto.databinding.ActivityGestaoBinding;
@@ -36,17 +38,17 @@ public class GestaoActivity extends AppCompatActivity {
     private static final String ESTADO_COLECAO = "colecao";
 
     private ActivityGestaoBinding b;
-    private final GestaoRepository repo = new GestaoRepository();
+    private GestaoViewModel vm;
     private final PedidoAdapter adaptador = new PedidoAdapter(this::abrir);
-    private String colecao = GestaoRepository.REPORTES;
 
     /** Abre o detalhe e recebe o resultado (estado alterado) num só sítio. */
     private final ActivityResultLauncher<Intent> abrirDetalhe = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), r -> {
                 if (r.getResultCode() == RESULT_OK && r.getData() != null) {
                     String estado = r.getData().getStringExtra(DetalhePedidoActivity.EXTRA_ESTADO);
-                    Toast.makeText(this, "Estado atualizado: " + estado, Toast.LENGTH_SHORT).show();
-                    carregar();
+                    Toast.makeText(this, getString(R.string.gestao_estado_atualizado, estado),
+                            Toast.LENGTH_SHORT).show();
+                    vm.carregar(vm.colecao);
                 }
             });
 
@@ -57,23 +59,25 @@ public class GestaoActivity extends AppCompatActivity {
         setContentView(b.getRoot());
         Ecra.ajustarMargens(b.raiz, true);
 
+        // O ViewModel guarda a coleção e a lista quando se roda o ecrã.
+        vm = new ViewModelProvider(this).get(GestaoViewModel.class);
         if (savedInstanceState != null) {
-            colecao = savedInstanceState.getString(ESTADO_COLECAO, colecao);
+            vm.colecao = savedInstanceState.getString(ESTADO_COLECAO, vm.colecao);
         }
+        String colecao = vm.colecao;
 
         b.lista.setLayoutManager(new LinearLayoutManager(this));
         b.lista.setAdapter(adaptador);
 
-        b.separadores.addTab(b.separadores.newTab().setText("Reportes"),
+        b.separadores.addTab(b.separadores.newTab().setText(R.string.gestao_reportes),
                 GestaoRepository.REPORTES.equals(colecao));
-        b.separadores.addTab(b.separadores.newTab().setText("Recolhas de volumosos"),
+        b.separadores.addTab(b.separadores.newTab().setText(R.string.gestao_recolhas),
                 GestaoRepository.RECOLHAS.equals(colecao));
         b.separadores.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
-                colecao = tab.getPosition() == 0
-                        ? GestaoRepository.REPORTES : GestaoRepository.RECOLHAS;
-                carregar();
+                vm.carregar(tab.getPosition() == 0
+                        ? GestaoRepository.REPORTES : GestaoRepository.RECOLHAS);
             }
 
             @Override
@@ -82,32 +86,29 @@ public class GestaoActivity extends AppCompatActivity {
 
             @Override
             public void onTabReselected(TabLayout.Tab tab) {
-                carregar(); // tocar outra vez no separador atualiza a lista
+                vm.carregar(vm.colecao); // tocar outra vez no separador atualiza a lista
             }
         });
 
-        carregar();
+        vm.aCarregar.observe(this, sim ->
+                b.progresso.setVisibility(Boolean.TRUE.equals(sim) ? View.VISIBLE : View.INVISIBLE));
+        vm.pedidos.observe(this, lista -> {
+            adaptador.definir(lista);
+            b.vazio.setVisibility(lista.isEmpty() ? View.VISIBLE : View.GONE);
+        });
+        vm.erro.observe(this, ev -> {
+            String e = ev.porTratar();
+            if (e != null) {
+                Toast.makeText(this, getString(R.string.gestao_erro_carregar, e), Toast.LENGTH_LONG).show();
+            }
+        });
+        if (vm.pedidos.getValue() == null) vm.carregar(vm.colecao);
     }
 
     @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
-        outState.putString(ESTADO_COLECAO, colecao);
-    }
-
-    private void carregar() {
-        b.progresso.setVisibility(View.VISIBLE);
-        final String pedida = colecao;
-        repo.porTratar(pedida, (lista, erro) -> {
-            if (isDestroyed() || !pedida.equals(colecao)) return; // mudou de separador entretanto
-            b.progresso.setVisibility(View.INVISIBLE);
-            if (erro != null) {
-                Toast.makeText(this, "Não foi possível carregar: " + erro, Toast.LENGTH_LONG).show();
-                return;
-            }
-            adaptador.definir(lista);
-            b.vazio.setVisibility(lista.isEmpty() ? View.VISIBLE : View.GONE);
-        });
+        outState.putString(ESTADO_COLECAO, vm.colecao);
     }
 
     /** Passa a coleção e o id ao detalhe (o detalhe volta a ler o pedido completo, com a foto). */
@@ -151,11 +152,13 @@ public class GestaoActivity extends AppCompatActivity {
         public void onBindViewHolder(@NonNull Holder h, int position) {
             Pedido p = pedidos.get(position);
             String quando = p.criadoEm == null ? "" : fmt.format(p.criadoEm.toDate()) + " · ";
+            android.content.Context c = h.itemView.getContext();
             String detalhe = p.eReporte()
-                    ? (p.descricao == null || p.descricao.isEmpty() ? "Sem descrição" : p.descricao)
-                    : "Recolha em " + p.data + " · " + p.morada;
+                    ? (p.descricao == null || p.descricao.isEmpty()
+                        ? c.getString(R.string.gestao_sem_descricao) : p.descricao)
+                    : c.getString(R.string.gestao_recolha_em, p.data, p.morada);
             h.b.titulo.setText(p.tipo);
-            h.b.subtitulo.setText(quando + detalhe);
+            h.b.subtitulo.setText(c.getString(R.string.gestao_linha, quando, detalhe));
             h.b.subtitulo.setVisibility(View.VISIBLE);
             h.b.extra.setText(p.estado);
             h.itemView.setOnClickListener(v -> aoTocar.tocar(p));

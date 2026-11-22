@@ -43,6 +43,7 @@ final class MarcadorEcoponto {
         if (t.contains("Pilhas")) r.add(R.color.ecoponto_vermelho);
         if (t.contains("Óleos")) r.add(R.color.ecoponto_laranja);
         if (t.contains("Roupa")) r.add(R.color.ecoponto_roxo);
+        if (t.contains("Lixo comum")) r.add(R.color.ecoponto_verde_escuro);
         if (r.isEmpty()) r.add(R.color.ecoponto_cinza);
         return r;
     }

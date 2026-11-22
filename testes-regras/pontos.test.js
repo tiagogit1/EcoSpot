@@ -70,20 +70,28 @@ function visitar(db, ecopontoId, { pontos = 20, dia = hoje(), visitasSoma = 1 } 
   });
 }
 
-/** Reporte com pontos, tal como a app o faz. */
-function reportar(db, id) {
+/** Reporte tal como a app o cria: sem pontos, com a foto num documento à parte. */
+function criarReporte(db, id, uid = 'ana') {
+  const b = writeBatch(db);
+  b.set(doc(db, `reports/${id}`), {
+    uid, tipo: 'Caixote cheio', descricao: '', lat: 40.27, lng: -7.49,
+    estado: 'Pendente', criadoEm: serverTimestamp(),
+  });
+  b.set(doc(db, `reports/${id}/foto/imagem`), { base64: 'abc' });
+  return b.commit();
+}
+
+/** Prémio de um reporte resolvido, tal como a app o reclama: +10 e registo do prémio. */
+function reclamar(db, id, pontos = 10) {
   return runTransaction(db, async (t) => {
     const u = doc(db, 'users/ana');
     const s = (await t.get(u)).data();
-    t.set(doc(db, `reports/${id}`), {
-      uid: 'ana', tipo: 'Caixote cheio', descricao: '', lat: 40.27, lng: -7.49,
-      foto: 'abc', estado: 'Pendente', criadoEm: serverTimestamp(),
-    });
+    t.set(doc(db, `reports/${id}/premio/p`), { criadoEm: serverTimestamp() });
     const mesmoDia = s.dia === hoje();
     t.update(u, {
-      pontos: s.pontos + 10,
-      semana: semana(), pontosSemana: (s.semana === semana() ? s.pontosSemana : 0) + 10,
-      mes: mes(), pontosMes: (s.mes === mes() ? s.pontosMes : 0) + 10,
+      pontos: s.pontos + pontos,
+      semana: semana(), pontosSemana: (s.semana === semana() ? s.pontosSemana : 0) + pontos,
+      mes: mes(), pontosMes: (s.mes === mes() ? s.pontosMes : 0) + pontos,
       dia: hoje(),
       visitasHoje: mesmoDia ? s.visitasHoje : 0,
       reportesHoje: (mesmoDia ? s.reportesHoje : 0) + 1,
@@ -91,6 +99,12 @@ function reportar(db, id) {
     });
   });
 }
+
+/** Coloca um reporte da Ana num estado (como se fosse a Câmara). */
+const comEstado = (id, estado) => semRegras((db) => setDoc(doc(db, `reports/${id}`), {
+  uid: 'ana', tipo: 'Caixote cheio', descricao: '', lat: 40.27, lng: -7.49,
+  estado, criadoEm: new Date(),
+}));
 
 before(async () => {
   env = await initializeTestEnvironment({
@@ -179,41 +193,84 @@ test('ecopontos da comunidade (id negativo) não dão pontos', async () => {
   });
 });
 
+describe('contentores do lixo comum', () => {
+  beforeEach(() => semRegras((db) => setDoc(doc(db, 'users/ana'), perfil(0))));
+
+  test('um contentor do lixo comum (OpenStreetMap) não dá pontos', async () => {
+    await assertFails(visitar(ana(), 20000000000000 + 5));
+  });
+
+  // (Os ids da EGF passam de 2^53 e o SDK de JavaScript não os representa
+  // exatamente; o intervalo da EGF está na mesma função contentorLixoComum().)
+
+  test('um ecoponto normal continua a dar pontos', async () => {
+    await assertSucceeds(visitar(ana(), 12345));
+  });
+});
+
 describe('reportes', () => {
   beforeEach(() => semRegras((db) => setDoc(doc(db, 'users/ana'), perfil(0))));
 
-  test('os 3 primeiros reportes do dia dão +10, o 4.º com pontos é recusado', async () => {
-    for (let i = 1; i <= 3; i++) await assertSucceeds(reportar(ana(), `r${i}`));
-    await assertFails(reportar(ana(), 'r4'));
+  test('criar um reporte (com a foto à parte) é aceite e não dá pontos', async () => {
+    await assertSucceeds(criarReporte(ana(), 'r1'));
+    assert.equal((await getDoc(doc(ana(), 'users/ana'))).data().pontos, 0);
   });
 
-  test('um reporte sem pontos é sempre aceite', async () => {
-    await assertSucceeds(setDoc(doc(ana(), 'reports/r9'), {
-      uid: 'ana', tipo: 'Caixote cheio', descricao: '', lat: 40.27, lng: -7.49,
-      foto: 'abc', estado: 'Pendente', criadoEm: serverTimestamp(),
+  test('os pontos só chegam depois de a Câmara o resolver', async () => {
+    await comEstado('r1', 'Pendente');
+    await assertFails(reclamar(ana(), 'r1'));
+    await comEstado('r1', 'Resolvido');
+    await assertSucceeds(reclamar(ana(), 'r1'));
+    assert.equal((await getDoc(doc(ana(), 'users/ana'))).data().pontos, 10);
+  });
+
+  test('o prémio de um reporte só se recebe uma vez', async () => {
+    await comEstado('r1', 'Resolvido');
+    await assertSucceeds(reclamar(ana(), 'r1'));
+    await assertFails(reclamar(ana(), 'r1'));
+  });
+
+  test('não se pode pedir mais de 10 pontos por reporte', async () => {
+    await comEstado('r1', 'Resolvido');
+    await assertFails(reclamar(ana(), 'r1', 100));
+  });
+
+  test('máximo de 3 reportes premiados por dia', async () => {
+    for (let i = 1; i <= 4; i++) await comEstado(`r${i}`, 'Resolvido');
+    for (let i = 1; i <= 3; i++) await assertSucceeds(reclamar(ana(), `r${i}`));
+    await assertFails(reclamar(ana(), 'r4'));
+  });
+
+  test('ninguém recebe o prémio do reporte de outra pessoa', async () => {
+    await semRegras((db) => setDoc(doc(db, 'reports/rr'), {
+      uid: 'rui', tipo: 'Caixote cheio', descricao: '', lat: 40.27, lng: -7.49,
+      estado: 'Resolvido', criadoEm: new Date(),
     }));
+    await assertFails(reclamar(ana(), 'rr'));
   });
 
   test('não se pode criar um reporte já "Resolvido" nem em nome de outro', async () => {
     const base = {
       uid: 'ana', tipo: 'Caixote cheio', descricao: '', lat: 40.27, lng: -7.49,
-      foto: 'abc', estado: 'Pendente', criadoEm: serverTimestamp(),
+      estado: 'Pendente', criadoEm: serverTimestamp(),
     };
     await assertFails(setDoc(doc(ana(), 'reports/x1'), { ...base, estado: 'Resolvido' }));
     await assertFails(setDoc(doc(rui(), 'reports/x2'), base));
   });
 
-  test('pontos de um reporte que não existe são recusados', async () => {
-    const db = ana();
-    const b = writeBatch(db);
-    b.update(doc(db, 'users/ana'), {
-      pontos: 10, pontosSemana: 10, pontosMes: 10, reportesHoje: 1, ultimoReport: 'fantasma',
-    });
-    await assertFails(b.commit());
+  test('a foto só é lida pelo autor (e pelo gestor)', async () => {
+    await assertSucceeds(criarReporte(ana(), 'r1'));
+    await assertSucceeds(getDoc(doc(ana(), 'reports/r1/foto/imagem')));
+    await assertFails(getDoc(doc(rui(), 'reports/r1/foto/imagem')));
+  });
+
+  test('ninguém põe uma foto no reporte de outra pessoa', async () => {
+    await assertSucceeds(criarReporte(ana(), 'r1'));
+    await assertFails(setDoc(doc(rui(), 'reports/r1/foto/imagem'), { base64: 'x' }));
   });
 
   test('cada um só lê os seus reportes', async () => {
-    await assertSucceeds(reportar(ana(), 'r1'));
+    await assertSucceeds(criarReporte(ana(), 'r1'));
     await assertSucceeds(getDoc(doc(ana(), 'reports/r1')));
     await assertFails(getDoc(doc(rui(), 'reports/r1')));
   });

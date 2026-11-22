@@ -77,6 +77,15 @@
             android:layout_marginTop="8dp"
             android:contentDescription="@string/mapa_afastar"
             app:srcCompat="@drawable/ic_menos" />
+
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/btnLegenda"
+            style="@style/Widget.Material3.FloatingActionButton.Small.Surface"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:contentDescription="@string/mapa_legenda"
+            app:srcCompat="@drawable/ic_legenda" />
     </LinearLayout>
 
     <LinearLayout

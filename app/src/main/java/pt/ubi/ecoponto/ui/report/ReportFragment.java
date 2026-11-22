@@ -22,6 +22,7 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.location.Priority;
@@ -44,6 +45,7 @@ public class ReportFragment extends Fragment {
     private static final String ESTADO_LAT = "lat", ESTADO_LNG = "lng", ESTADO_TEM = "temLocal";
 
     private FragmentReportBinding b;
+    private ReportViewModel vm;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Handler principal = new Handler(Looper.getMainLooper());
 
@@ -67,6 +69,19 @@ public class ReportFragment extends Fragment {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        vm = new ViewModelProvider(this).get(ReportViewModel.class);
+        vm.aEnviar.observe(getViewLifecycleOwner(), this::ocupado);
+        vm.enviado.observe(getViewLifecycleOwner(), ev -> {
+            if (ev.porTratar() != null) enviadoComSucesso();
+        });
+        vm.erro.observe(getViewLifecycleOwner(), ev -> {
+            String e = ev.porTratar();
+            if (e != null) {
+                Toast.makeText(requireContext(), getString(R.string.report_falha, e),
+                        Toast.LENGTH_LONG).show();
+            }
+        });
+
         File pasta = new File(requireContext().getCacheDir(), "fotos");
         //noinspection ResultOfMethodCallIgnored
         pasta.mkdirs();
@@ -163,8 +178,7 @@ public class ReportFragment extends Fragment {
                 pedirPermissao.launch(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,
                         Manifest.permission.ACCESS_COARSE_LOCATION});
             } else {
-                b.localizacao.setText("Sem permissão de localização. Ativa-a nas definições "
-                        + "do telemóvel para poderes reportar.");
+                b.localizacao.setText(R.string.report_sem_permissao_gps);
             }
             return;
         }
@@ -174,14 +188,13 @@ public class ReportFragment extends Fragment {
                 .addOnSuccessListener(l -> {
                     if (b == null) return;
                     if (l == null) {
-                        b.localizacao.setText("Não foi possível obter a localização. "
-                                + "Confirma que o GPS está ligado.");
+                        b.localizacao.setText(R.string.report_gps_desligado);
                         return;
                     }
                     guardarLocal(l);
                 })
                 .addOnFailureListener(e -> {
-                    if (b != null) b.localizacao.setText("Erro ao obter a localização.");
+                    if (b != null) b.localizacao.setText(R.string.report_gps_erro);
                 });
     }
 
@@ -195,8 +208,7 @@ public class ReportFragment extends Fragment {
     }
 
     private void mostrarLocal() {
-        b.localizacao.setText(String.format(Locale.getDefault(),
-                "📍 Localização GPS: %.5f, %.5f", lat, lng));
+        b.localizacao.setText(getString(R.string.report_localizacao, lat, lng));
     }
 
     // ------------------------------------------------------------------ envio
@@ -206,54 +218,31 @@ public class ReportFragment extends Fragment {
         String descricao = b.descricao.getText() == null
                 ? "" : b.descricao.getText().toString().trim();
 
-        b.campoTipo.setError(tipo.isEmpty() ? "Escolhe o tipo de ocorrência" : null);
+        b.campoTipo.setError(tipo.isEmpty() ? getString(R.string.report_erro_tipo) : null);
         if (tipo.isEmpty()) return;
         if (!temFoto()) {
-            Toast.makeText(requireContext(), "Tira uma fotografia do problema.",
-                    Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), R.string.report_erro_foto, Toast.LENGTH_SHORT).show();
             return;
         }
         if (!temLocal) {
-            Toast.makeText(requireContext(), "Ainda não temos a tua localização GPS.",
-                    Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), R.string.report_erro_gps, Toast.LENGTH_SHORT).show();
             return;
         }
 
-        ocupado(true);
-        final double latEnvio = lat, lngEnvio = lng;
-        // A compressão da imagem é pesada: corre em segundo plano.
-        executor.execute(() -> {
-            String foto;
-            try {
-                foto = Imagens.paraBase64(Imagens.ler(ficheiroFoto, 800));
-            } catch (IOException e) {
-                principal.post(() -> terminou("Não foi possível ler a fotografia.", false));
-                return;
-            }
-            principal.post(() -> new UserRepository().criarReport(tipo, descricao,
-                    latEnvio, lngEnvio, foto,
-                    (comPontos, erro) -> terminou(erro, Boolean.TRUE.equals(comPontos))));
-        });
+        vm.enviar(tipo, descricao, lat, lng, ficheiroFoto);
     }
 
-    private void ocupado(boolean sim) {
+    private void ocupado(Boolean sim) {
         if (b == null) return;
-        b.progresso.setVisibility(sim ? View.VISIBLE : View.INVISIBLE);
-        b.btnEnviar.setEnabled(!sim);
+        boolean ocupado = Boolean.TRUE.equals(sim);
+        b.progresso.setVisibility(ocupado ? View.VISIBLE : View.INVISIBLE);
+        b.btnEnviar.setEnabled(!ocupado);
     }
 
-    private void terminou(@Nullable String erro, boolean comPontos) {
+    private void enviadoComSucesso() {
         if (b == null || !isAdded()) return;
-        ocupado(false);
-        if (erro != null) {
-            Toast.makeText(requireContext(), "Falha ao enviar: " + erro, Toast.LENGTH_LONG).show();
-            return;
-        }
-        Toast.makeText(requireContext(), comPontos
-                ? "Reporte enviado. +" + Gamification.PONTOS_REPORT + " pontos. Obrigado!"
-                : "Reporte enviado. Obrigado! (Já atingiste o limite de "
-                + Gamification.MAX_REPORTES_PONTOS_DIA + " reportes com pontos hoje.)",
-                Toast.LENGTH_LONG).show();
+        Toast.makeText(requireContext(), getString(R.string.report_enviado,
+                Gamification.PONTOS_REPORT), Toast.LENGTH_LONG).show();
         //noinspection ResultOfMethodCallIgnored
         ficheiroFoto.delete();
         b.foto.setImageDrawable(null);

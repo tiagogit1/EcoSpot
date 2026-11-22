@@ -9,22 +9,22 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.google.android.material.tabs.TabLayout;
 
 import pt.ubi.ecoponto.R;
-import pt.ubi.ecoponto.data.repo.UserRepository;
+import pt.ubi.ecoponto.data.repo.UserRepository.Periodo;
 import pt.ubi.ecoponto.databinding.FragmentRankingBinding;
 import pt.ubi.ecoponto.ui.common.LinhaAdapter;
 
-/** Tabela de classificação por semana, mês ou total. */
+/** Tabela de classificação por semana, mês ou total (estado no RankingViewModel). */
 public class RankingFragment extends Fragment {
 
     private FragmentRankingBinding b;
+    private RankingViewModel vm;
     private final LinhaAdapter adaptador = new LinhaAdapter();
-    private final UserRepository repo = new UserRepository();
-    private int pedidoAtual;
 
     @Nullable
     @Override
@@ -36,6 +36,7 @@ public class RankingFragment extends Fragment {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        vm = new ViewModelProvider(this).get(RankingViewModel.class);
         b.lista.setLayoutManager(new LinearLayoutManager(requireContext()));
         b.lista.setAdapter(adaptador);
 
@@ -45,7 +46,7 @@ public class RankingFragment extends Fragment {
         b.separadores.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
-                carregar(tab.getPosition());
+                vm.carregar(Periodo.values()[tab.getPosition()], false);
             }
 
             @Override
@@ -54,32 +55,30 @@ public class RankingFragment extends Fragment {
 
             @Override
             public void onTabReselected(TabLayout.Tab tab) {
-                carregar(tab.getPosition());
+                vm.carregar(Periodo.values()[tab.getPosition()], true); // atualizar
             }
         });
-        carregar(0);
+
+        vm.aCarregar.observe(getViewLifecycleOwner(), sim ->
+                b.progresso.setVisibility(Boolean.TRUE.equals(sim) ? View.VISIBLE : View.INVISIBLE));
+        vm.linhas.observe(getViewLifecycleOwner(), linhas -> {
+            adaptador.definir(linhas);
+            b.vazio.setVisibility(linhas.isEmpty() ? View.VISIBLE : View.GONE);
+        });
+        vm.erro.observe(getViewLifecycleOwner(), ev -> {
+            String e = ev.porTratar();
+            if (e != null) {
+                Toast.makeText(requireContext(), getString(R.string.ranking_erro, e),
+                        Toast.LENGTH_LONG).show();
+            }
+        });
+
+        vm.carregar(Periodo.values()[b.separadores.getSelectedTabPosition()], false);
     }
 
     @Override
     public void onDestroyView() {
         super.onDestroyView();
         b = null;
-    }
-
-    private void carregar(int posicao) {
-        final int pedido = ++pedidoAtual;
-        b.progresso.setVisibility(View.VISIBLE);
-        repo.ranking(UserRepository.Periodo.values()[posicao], (linhas, erro) -> {
-            // Ignora respostas atrasadas de um separador que já não está selecionado.
-            if (b == null || pedido != pedidoAtual) return;
-            b.progresso.setVisibility(View.INVISIBLE);
-            if (erro != null) {
-                Toast.makeText(requireContext(), "Erro ao carregar o ranking: " + erro,
-                        Toast.LENGTH_LONG).show();
-                return;
-            }
-            adaptador.definir(linhas);
-            b.vazio.setVisibility(linhas.isEmpty() ? View.VISIBLE : View.GONE);
-        });
     }
 }

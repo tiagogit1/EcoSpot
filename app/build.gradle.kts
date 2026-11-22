@@ -76,6 +76,8 @@ dependencies {
 
     // Mapa, localização e leitor de códigos de barras
     implementation("com.google.android.gms:play-services-maps:20.0.0")
+    // Agrupamento de marcadores (clustering) quando o mapa está afastado
+    implementation("com.google.maps.android:android-maps-utils:3.20.1")
     implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
 
@@ -98,4 +100,6 @@ dependencies {
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 
     testImplementation("junit:junit:4.13.2")
+    // Servidor HTTP simulado para testar as APIs remotas (erros, lentidão, JSON inválido)
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
 }

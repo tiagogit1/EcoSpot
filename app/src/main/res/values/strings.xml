@@ -35,6 +35,7 @@
         <item>Pilhas</item>
         <item>Óleos</item>
         <item>Roupa</item>
+        <item>Lixo comum</item>
     </string-array>
     <string name="mapa_aproximar">Aproximar o mapa</string>
     <string name="mapa_afastar">Afastar o mapa</string>
@@ -104,4 +105,110 @@
     <string name="gestao_estado">Estado</string>
     <string name="gestao_resposta">Resposta ao munícipe</string>
     <string name="gestao_guardar">Guardar</string>
+
+    <!-- Reportes e prémios -->
+    <string name="report_enviado">Reporte enviado. Obrigado! Recebes +%1$d pontos quando a Câmara o resolver.</string>
+    <string name="report_foto_ilegivel">Não foi possível ler a fotografia.</string>
+    <plurals name="premios_reportes">
+        <item quantity="one">A Câmara resolveu %1$d reporte teu: +%2$d pontos!</item>
+        <item quantity="other">A Câmara resolveu %1$d reportes teus: +%2$d pontos!</item>
+    </plurals>
+
+    <!-- Mapa: legenda e dicas -->
+    <string name="mapa_legenda">Legenda das cores</string>
+    <string name="mapa_legenda_rodape">Um ecoponto com vários contentores aparece dividido em fatias. Os números são grupos de ecopontos: toca para aproximar.</string>
+    <string name="mapa_dica_adicionar">Falta um ecoponto? Mantém o dedo no mapa para o adicionar.</string>
+    <string name="legenda_embalagens">Embalagens (amarelo)</string>
+    <string name="legenda_papel">Papel e cartão (azul)</string>
+    <string name="legenda_vidro">Vidro (verde)</string>
+    <string name="legenda_pilhas">Pilhas (vermelho)</string>
+    <string name="legenda_oleos">Óleos alimentares (laranja)</string>
+    <string name="legenda_roupa">Roupa (roxo)</string>
+    <string name="legenda_lixo">Lixo comum (verde-escuro)</string>
+    <string name="legenda_sem_info">Sem informação (cinzento)</string>
+    <string name="ok">OK</string>
+
+    <!-- Textos gerais -->
+    <string name="cancelar">Cancelar</string>
+    <string name="adicionar">Adicionar</string>
+    <string name="ecoponto">Ecoponto</string>
+    <string name="campo_obrigatorio">Campo obrigatório</string>
+
+    <!-- Mapa -->
+    <string name="mapa_espera_gps">À espera da tua localização…</string>
+    <string name="mapa_so_concelho">Só é possível adicionar ecopontos no concelho da Covilhã.</string>
+    <string name="mapa_fora_concelho">Estás fora do concelho da Covilhã: a app só mostra os ecopontos do concelho.</string>
+    <string name="mapa_adicionar_longe">Só podes adicionar ecopontos a menos de %1$.0f m de ti.</string>
+    <string name="mapa_adicionar_titulo">Adicionar ecoponto aqui</string>
+    <string name="mapa_escolhe_material">Escolhe pelo menos um material.</string>
+    <string name="mapa_nenhum_concelho">Não há ecopontos conhecidos no concelho.</string>
+    <string name="mapa_nenhum_material">Não há ecopontos de %1$s conhecidos. Se conheceres um, mantém o dedo no mapa para o adicionar.</string>
+    <string name="mapa_linha_reta">Em linha reta: %1$s</string>
+    <string name="mapa_a_pe">A pé: %1$s · %2$d min</string>
+    <string name="mapa_dica_lixo_comum">Contentor do lixo comum: deitar lixo indiferenciado não dá pontos.</string>
+    <string name="mapa_dica_comunidade">Ecopontos adicionados pela comunidade não dão pontos.</string>
+    <string name="mapa_dica_ja_visitado">Já ganhaste pontos neste ecoponto hoje. Volta amanhã!</string>
+    <string name="mapa_dica_simulada">Localização simulada detetada: não é possível ganhar pontos.</string>
+    <string name="mapa_dica_perto">Estás junto do ecoponto. Recicla e ganha %1$d pontos!</string>
+    <string name="mapa_dica_longe">Aproxima-te a menos de %1$.0f m do ecoponto para ganhar pontos.</string>
+    <string name="mapa_pontos_ganhos">+%1$d pontos! Obrigado por reciclares.</string>
+    <string name="mapa_sem_oficiais">Não foi possível obter os ecopontos oficiais. A mostrar os do OpenStreetMap.</string>
+    <string name="mapa_ecoponto_adicionado">Ecoponto adicionado. Obrigado por ajudares a comunidade!</string>
+    <string name="mapa_ecoponto_falhou">Não foi possível adicionar: %1$s</string>
+    <string name="mapa_rota_falhou">Não foi possível calcular a rota. Verifica a ligação.</string>
+    <plurals name="mapa_oficiais_carregados">
+        <item quantity="one">%1$d ecoponto oficial do concelho da Covilhã carregado.</item>
+        <item quantity="other">%1$d ecopontos oficiais do concelho da Covilhã carregados.</item>
+    </plurals>
+
+    <!-- Reporte -->
+    <string name="report_erro_tipo">Escolhe o tipo de ocorrência</string>
+    <string name="report_erro_foto">Tira uma fotografia do problema.</string>
+    <string name="report_erro_gps">Ainda não temos a tua localização GPS.</string>
+    <string name="report_localizacao">📍 Localização GPS: %1$.5f, %2$.5f</string>
+    <string name="report_falha">Falha ao enviar: %1$s</string>
+
+    <!-- Triagem -->
+    <string name="triagem_leitor_falhou">Não foi possível abrir o leitor. Escreve o código manualmente.</string>
+
+    <!-- Ranking e perfil -->
+    <string name="ranking_erro">Erro ao carregar o ranking: %1$s</string>
+    <string name="perfil_streak_valor">🔥 %1$d</string>
+    <string name="perfil_nivel">Nível: %1$s</string>
+    <string name="perfil_nivel_maximo">Chegaste ao nível máximo!</string>
+    <string name="perfil_faltam">Faltam %1$d pontos para %2$s</string>
+    <string name="perfil_hoje">Hoje: %1$d/%2$d visitas · %3$d/%4$d reportes premiados</string>
+
+    <!-- Volumosos -->
+    <string name="volumosos_registado">Pedido de recolha registado.</string>
+    <string name="volumosos_falha">Falha ao enviar o pedido: %1$s</string>
+
+    <!-- Login -->
+    <string name="login_erro_nome">Indica o teu nome</string>
+    <string name="login_erro_email">Email inválido</string>
+    <string name="login_erro_password">Mínimo de 6 caracteres</string>
+    <string name="login_google_inativo">Ativa o login Google na consola Firebase e volta a descarregar o google-services.json.</string>
+    <string name="login_falhou">Não foi possível entrar: %1$s</string>
+
+    <!-- Gestão (Câmara) -->
+    <string name="gestao_reportes">Reportes</string>
+    <string name="gestao_recolhas">Recolhas de volumosos</string>
+    <string name="gestao_estado_atualizado">Estado atualizado: %1$s</string>
+    <string name="gestao_erro_carregar">Não foi possível carregar: %1$s</string>
+    <string name="gestao_criado_em">Criado em %1$s</string>
+    <string name="gestao_morada_data">Morada: %1$s\nData pedida: %2$s</string>
+    <string name="gestao_sem_app_mapas">Não há nenhuma app de mapas instalada.</string>
+    <string name="gestao_sem_alteracoes">Não alteraste o estado nem a resposta.</string>
+    <string name="gestao_erro_guardar">Não foi possível guardar: %1$s</string>
+    <string name="triagem_nao_encontrado">Produto %1$s não encontrado. Procura o símbolo de reciclagem na embalagem.</string>
+    <string name="triagem_sem_ligacao">Não foi possível consultar o produto (sem ligação ou serviço indisponível). Os produtos já consultados continuam disponíveis offline.</string>
+    <string name="report_gps_erro">Erro ao obter a localização.</string>
+    <string name="report_sem_permissao_gps">Sem permissão de localização. Ativa-a nas definições do telemóvel para poderes reportar.</string>
+    <string name="report_gps_desligado">Não foi possível obter a localização. Confirma que o GPS está ligado.</string>
+    <string name="gestao_sem_descricao">Sem descrição</string>
+    <string name="gestao_recolha_em">Recolha em %1$s · %2$s</string>
+    <string name="gestao_linha">%1$s%2$s</string>
+    <string name="mapa_tipos_fonte">%1$s\n%2$s</string>
+    <string name="triagem_codigo_invalido">Código inválido: tem de ter 8 a 14 algarismos (código de barras do produto).</string>
+    <string name="triagem_varios_materiais">Embalagem com vários materiais: separa-os antes de depositar.</string>
 </resources>

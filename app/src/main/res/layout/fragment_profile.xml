@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -46,7 +48,7 @@
                         android:id="@+id/pontos"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="0"
+                        tools:text="0"
                         android:textAppearance="?attr/textAppearanceDisplaySmall" />
 
                     <TextView
@@ -66,7 +68,7 @@
                         android:id="@+id/streak"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="🔥 0"
+                        tools:text="🔥 0"
                         android:textAppearance="?attr/textAppearanceDisplaySmall" />
 
                     <TextView
@@ -144,12 +146,20 @@
         android:layout_weight="1" />
 
     <!-- Terminar sessão fica sempre no fundo: a lista acima ocupa o espaço que sobra. -->
+    <!-- Terminar sessão: retângulo arredondado a vermelho, separado do resto. -->
     <Button
         android:id="@+id/btnSair"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
-        android:backgroundTint="@color/verde_medio"
-        android:textColor="@color/branco"
-        android:text="@string/perfil_sair" />
+        android:layout_marginTop="8dp"
+        android:backgroundTint="?attr/colorError"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:minHeight="52dp"
+        android:text="@string/perfil_sair"
+        android:textColor="?attr/colorOnError"
+        app:cornerRadius="12dp"
+        app:icon="@drawable/ic_sair"
+        app:iconGravity="textStart"
+        app:iconTint="?attr/colorOnError" />
 </LinearLayout>

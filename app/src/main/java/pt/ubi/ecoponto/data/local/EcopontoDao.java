@@ -33,14 +33,14 @@ public interface EcopontoDao {
     /** Troca todos os ecopontos do OpenStreetMap de uma só vez (tudo ou nada). */
     @Transaction
     default void substituirOsm(List<Ecoponto> novos) {
-        apagarAbaixo(Ecoponto.BASE_ID_EGF);
+        apagarAbaixo(Ecoponto.BASE_ID_EGF_LIXO);
         guardar(novos);
     }
 
     /** Troca todos os ecopontos da EGF de uma só vez (tudo ou nada). */
     @Transaction
     default void substituirEgf(List<Ecoponto> novos) {
-        apagarDesde(Ecoponto.BASE_ID_EGF);
+        apagarDesde(Ecoponto.BASE_ID_EGF_LIXO);
         guardar(novos);
     }
 }

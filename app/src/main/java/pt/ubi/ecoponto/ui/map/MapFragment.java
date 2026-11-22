@@ -5,7 +5,6 @@ import android.annotation.SuppressLint;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.location.Location;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Looper;
 import android.view.LayoutInflater;
@@ -18,6 +17,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.core.location.LocationCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
@@ -43,11 +43,12 @@ import com.google.android.gms.maps.model.Polyline;
 import com.google.android.gms.maps.model.PolylineOptions;
 import com.google.android.gms.maps.model.RoundCap;
 import com.google.android.material.chip.Chip;
+import com.google.maps.android.clustering.ClusterManager;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Iterator;
+import java.util.Objects;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -55,6 +56,7 @@ import java.util.Map;
 import pt.ubi.ecoponto.R;
 import pt.ubi.ecoponto.data.model.Ecoponto;
 import pt.ubi.ecoponto.data.model.Rota;
+import pt.ubi.ecoponto.data.repo.EcopontoRepository;
 import pt.ubi.ecoponto.data.repo.UserRepository;
 import pt.ubi.ecoponto.databinding.FragmentMapBinding;
 import pt.ubi.ecoponto.util.AreaGeografica;
@@ -77,7 +79,10 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
     private FusedLocationProviderClient gps;
     private MarcadorEcoponto icones;
 
-    private final Map<Long, Marker> marcadores = new HashMap<>();
+    /** Agrupa os marcadores quando o mapa está afastado (android-maps-utils). */
+    private ClusterManager<ItemEcoponto> grupos;
+    private RenderizadorEcopontos renderizador;
+    private final Map<Long, ItemEcoponto> itens = new HashMap<>();
     private final List<Polyline> linhasRota = new ArrayList<>();
     private Location posicao;
     private Ecoponto selecionado;
@@ -124,10 +129,9 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
 
         vm.aCarregar.observe(getViewLifecycleOwner(),
                 sim -> b.progresso.setVisibility(Boolean.TRUE.equals(sim) ? View.VISIBLE : View.GONE));
-        vm.mensagem.observe(getViewLifecycleOwner(), m -> {
-            if (m == null) return;
-            Toast.makeText(requireContext(), m, Toast.LENGTH_LONG).show();
-            vm.mensagem.setValue(null); // evento de uso único
+        vm.mensagem.observe(getViewLifecycleOwner(), ev -> {
+            String m = ev.porTratar(); // evento de uso único (não se repete ao rodar)
+            if (m != null) Toast.makeText(requireContext(), m, Toast.LENGTH_LONG).show();
         });
         vm.ecopontos.observe(getViewLifecycleOwner(), lista -> desenharMarcadores());
         vm.rota.observe(getViewLifecycleOwner(), r -> {
@@ -148,6 +152,7 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
         b.btnAproximar.setOnClickListener(v -> {
             if (mapa != null) mapa.animateCamera(CameraUpdateFactory.zoomIn());
         });
+        b.btnLegenda.setOnClickListener(v -> mostrarLegenda());
         b.btnAfastar.setOnClickListener(v -> {
             if (mapa != null) mapa.animateCamera(CameraUpdateFactory.zoomOut());
         });
@@ -185,7 +190,9 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
-        marcadores.clear();
+        itens.clear();
+        grupos = null;
+        renderizador = null;
         linhasRota.clear();
         mapa = null;
         b = null;
@@ -245,12 +252,21 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
                 new LatLng(c.centroLat(), c.centroLon()), ZOOM_MINIMO + 0.5f));
         desenharLimiteConcelho();
 
-        mapa.setOnMarkerClickListener(m -> {
-            if (m.getTag() instanceof Ecoponto) {
-                selecionar((Ecoponto) m.getTag());
-                mapa.animateCamera(CameraUpdateFactory.newLatLng(m.getPosition()));
-            }
+        grupos = new ClusterManager<>(requireContext(), mapa);
+        renderizador = new RenderizadorEcopontos(requireContext(), mapa, grupos, icones);
+        grupos.setRenderer(renderizador);
+        mapa.setOnMarkerClickListener(grupos);
+        grupos.setOnClusterItemClickListener(item -> {
+            selecionar(item.ecoponto);
+            mapa.animateCamera(CameraUpdateFactory.newLatLng(item.getPosition()));
             return true; // os detalhes aparecem no cartão inferior
+        });
+        // Tocar num grupo aproxima o mapa até se verem os ecopontos separados.
+        grupos.setOnClusterClickListener(grupo -> {
+            LatLngBounds.Builder limites = new LatLngBounds.Builder();
+            for (ItemEcoponto i : grupo.getItems()) limites.include(i.getPosition());
+            mapa.animateCamera(CameraUpdateFactory.newLatLngBounds(limites.build(), 160));
+            return true;
         });
         mapa.setOnMapClickListener(p -> selecionar(null));
         mapa.setOnMapLongClickListener(this::pedirNovoEcoponto);
@@ -258,6 +274,7 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
         // Como só há os do concelho (algumas centenas), podem ver-se todos de uma vez.
         mapa.setOnCameraIdleListener(() -> {
             if (mapa == null) return;
+            if (grupos != null) grupos.onCameraIdle();
             LatLngBounds v = mapa.getProjection().getVisibleRegion().latLngBounds;
             vm.areaVisivel(v.southwest.latitude, v.northeast.latitude,
                     v.southwest.longitude, v.northeast.longitude);
@@ -288,56 +305,90 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
     }
 
     /**
-     * Sincroniza os marcadores com a lista atual: só cria os novos e remove os
-     * que saíram (por filtro ou por já não existirem), em vez de redesenhar tudo.
+     * Sincroniza os ecopontos do mapa com a lista atual (já filtrada). Só refaz os
+     * grupos quando o conjunto muda, para não piscar ao arrastar o mapa.
      */
     private void desenharMarcadores() {
-        if (mapa == null) return;
+        if (mapa == null || grupos == null) return;
         List<Ecoponto> lista = vm.ecopontos.getValue();
         Map<Long, Ecoponto> visiveis = new HashMap<>();
         if (lista != null) {
             for (Ecoponto e : lista) if (passaFiltro(e)) visiveis.put(e.id, e);
         }
-        Iterator<Map.Entry<Long, Marker>> it = marcadores.entrySet().iterator();
-        while (it.hasNext()) {
-            Map.Entry<Long, Marker> m = it.next();
-            if (!visiveis.containsKey(m.getKey())) {
-                m.getValue().remove();
-                it.remove();
+        boolean mudou = visiveis.size() != itens.size();
+        if (!mudou) {
+            for (Map.Entry<Long, Ecoponto> e : visiveis.entrySet()) {
+                ItemEcoponto atual = itens.get(e.getKey());
+                if (atual == null || !Objects.equals(atual.ecoponto.tipos, e.getValue().tipos)) {
+                    mudou = true;
+                    break;
+                }
             }
         }
-        for (Ecoponto e : visiveis.values()) {
-            if (marcadores.containsKey(e.id)) continue;
-            boolean escolhido = selecionado != null && selecionado.id == e.id;
-            Marker m = mapa.addMarker(new MarkerOptions()
-                    .position(new LatLng(e.lat, e.lon))
-                    .title(e.nome)
-                    .anchor(0.5f, 0.5f)
-                    .zIndex(escolhido ? 2f : 1f)
-                    .icon(icones.icone(e.tipos, escolhido)));
-            if (m != null) {
-                m.setTag(e);
-                marcadores.put(e.id, m);
+        if (mudou) {
+            itens.clear();
+            grupos.clearItems();
+            for (Ecoponto e : visiveis.values()) {
+                ItemEcoponto item = new ItemEcoponto(e);
+                itens.put(e.id, item);
+                grupos.addItem(item);
             }
+            grupos.cluster();
         }
         if (!vm.dicaMostrada && !visiveis.isEmpty()) {
             vm.dicaMostrada = true;
-            Toast.makeText(requireContext(),
-                    "Falta um ecoponto? Mantém o dedo no mapa para o adicionar.",
-                    Toast.LENGTH_LONG).show();
+            Toast.makeText(requireContext(), R.string.mapa_dica_adicionar, Toast.LENGTH_LONG).show();
         }
+    }
+
+    /** Legenda: que material corresponde a cada cor dos marcadores. */
+    private void mostrarLegenda() {
+        int[][] linhas = {
+                {R.color.ecoponto_amarelo, R.string.legenda_embalagens},
+                {R.color.ecoponto_azul, R.string.legenda_papel},
+                {R.color.ecoponto_verde, R.string.legenda_vidro},
+                {R.color.ecoponto_vermelho, R.string.legenda_pilhas},
+                {R.color.ecoponto_laranja, R.string.legenda_oleos},
+                {R.color.ecoponto_roxo, R.string.legenda_roupa},
+                {R.color.ecoponto_verde_escuro, R.string.legenda_lixo},
+                {R.color.ecoponto_cinza, R.string.legenda_sem_info},
+        };
+        float dp = getResources().getDisplayMetrics().density;
+        android.widget.LinearLayout lista = new android.widget.LinearLayout(requireContext());
+        lista.setOrientation(android.widget.LinearLayout.VERTICAL);
+        lista.setPadding((int) (24 * dp), (int) (8 * dp), (int) (24 * dp), 0);
+        for (int[] l : linhas) {
+            android.widget.TextView t = new android.widget.TextView(requireContext());
+            t.setText(l[1]);
+            t.setTextSize(16);
+            t.setPadding(0, (int) (6 * dp), 0, (int) (6 * dp));
+            t.setCompoundDrawablePadding((int) (12 * dp));
+            android.graphics.drawable.GradientDrawable bola = new android.graphics.drawable.GradientDrawable();
+            bola.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            bola.setColor(ContextCompat.getColor(requireContext(), l[0]));
+            bola.setSize((int) (18 * dp), (int) (18 * dp));
+            t.setCompoundDrawablesRelativeWithIntrinsicBounds(bola, null, null, null);
+            lista.addView(t);
+        }
+        android.widget.TextView rodape = new android.widget.TextView(requireContext());
+        rodape.setText(R.string.mapa_legenda_rodape);
+        rodape.setPadding(0, (int) (12 * dp), 0, 0);
+        lista.addView(rodape);
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.mapa_legenda)
+                .setView(lista)
+                .setPositiveButton(R.string.ok, null)
+                .show();
     }
 
     /** Toque longo no mapa: adicionar um ecoponto que não aparece. */
     private void pedirNovoEcoponto(LatLng ponto) {
         if (posicao == null) {
-            Toast.makeText(requireContext(), "Ainda à espera da tua localização…",
-                    Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), R.string.mapa_espera_gps, Toast.LENGTH_SHORT).show();
             return;
         }
         if (!vm.concelho.contem(ponto.latitude, ponto.longitude)) {
-            Toast.makeText(requireContext(), "Só é possível adicionar ecopontos no concelho "
-                    + "da Covilhã.", Toast.LENGTH_LONG).show();
+            Toast.makeText(requireContext(), R.string.mapa_so_concelho, Toast.LENGTH_LONG).show();
             return;
         }
         float[] d = new float[1];
@@ -345,26 +396,25 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
                 ponto.latitude, ponto.longitude, d);
         // Só se pode adicionar perto de onde se está: evita registos inventados.
         if (d[0] > DISTANCIA_MAX_ADICIONAR) {
-            Toast.makeText(requireContext(), String.format(Locale.getDefault(),
-                    "Só podes adicionar ecopontos a menos de %.0f m de ti.",
+            Toast.makeText(requireContext(), getString(R.string.mapa_adicionar_longe,
                     DISTANCIA_MAX_ADICIONAR), Toast.LENGTH_LONG).show();
             return;
         }
         String[] materiais = getResources().getStringArray(R.array.filtros_materiais);
         boolean[] escolhidos = new boolean[materiais.length];
         new MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Adicionar ecoponto aqui")
+                .setTitle(R.string.mapa_adicionar_titulo)
                 .setMultiChoiceItems(materiais, escolhidos, (dlg, i, marcado) -> escolhidos[i] = marcado)
-                .setNegativeButton("Cancelar", null)
-                .setPositiveButton("Adicionar", (dlg, w) -> {
+                .setNegativeButton(R.string.cancelar, null)
+                .setPositiveButton(R.string.adicionar, (dlg, w) -> {
                     List<String> tipos = new ArrayList<>();
                     for (int i = 0; i < materiais.length; i++) if (escolhidos[i]) tipos.add(materiais[i]);
                     if (tipos.isEmpty()) {
-                        Toast.makeText(requireContext(), "Escolhe pelo menos um material.",
+                        Toast.makeText(requireContext(), R.string.mapa_escolhe_material,
                                 Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    vm.adicionarEcoponto("Ecoponto", ponto.latitude, ponto.longitude,
+                    vm.adicionarEcoponto(getString(R.string.ecoponto), ponto.latitude, ponto.longitude,
                             String.join(", ", tipos));
                 })
                 .show();
@@ -447,8 +497,7 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
         if (!camaraCentrada && mapa != null) {
             camaraCentrada = true;
             if (!vm.concelho.contem(l.getLatitude(), l.getLongitude())) {
-                Toast.makeText(requireContext(), "Estás fora do concelho da Covilhã: a app "
-                        + "só mostra os ecopontos do concelho.", Toast.LENGTH_LONG).show();
+                Toast.makeText(requireContext(), R.string.mapa_fora_concelho, Toast.LENGTH_LONG).show();
                 atualizarCartao();
                 return;
             }
@@ -466,8 +515,7 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
 
     private void irParaMaisProximo() {
         if (posicao == null) {
-            Toast.makeText(requireContext(), "Ainda à espera da tua localização…",
-                    Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), R.string.mapa_espera_gps, Toast.LENGTH_SHORT).show();
             return;
         }
         final Location daqui = posicao;
@@ -475,10 +523,9 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
             if (b == null) return;
             if (melhor == null) {
                 Toast.makeText(requireContext(), filtro == null
-                        ? "Não há ecopontos conhecidos a menos de 5 km."
-                        : "Não há ecopontos de " + filtro.toLowerCase(Locale.ROOT)
-                        + " conhecidos a menos de 5 km. Se conheceres um, mantém o dedo "
-                        + "no mapa para o adicionar.", Toast.LENGTH_LONG).show();
+                        ? getString(R.string.mapa_nenhum_concelho)
+                        : getString(R.string.mapa_nenhum_material, filtro.toLowerCase(Locale.ROOT)),
+                        Toast.LENGTH_LONG).show();
                 return;
             }
             selecionar(melhor);
@@ -501,8 +548,12 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
     }
 
     private void realcar(Ecoponto e, boolean sim) {
-        Marker m = marcadores.get(e.id);
-        if (m == null) return;
+        if (renderizador == null) return;
+        if (sim) renderizador.setSelecionado(e.id);
+        else if (selecionado == null) renderizador.setSelecionado(Long.MIN_VALUE);
+        ItemEcoponto item = itens.get(e.id);
+        Marker m = item == null ? null : renderizador.getMarker(item);
+        if (m == null) return; // está dentro de um grupo
         m.setIcon(icones.icone(e.tipos, sim));
         m.setZIndex(sim ? 2f : 1f);
     }
@@ -517,10 +568,10 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
         }
         b.cartao.setVisibility(View.VISIBLE);
         b.nome.setText(selecionado.nome);
-        b.tipos.setText(selecionado.tipos + "\n" + selecionado.fonte());
+        b.tipos.setText(getString(R.string.mapa_tipos_fonte, selecionado.tipos, selecionado.fonte()));
 
         if (posicao == null) {
-            b.distancia.setText("À espera do GPS…");
+            b.distancia.setText(R.string.mapa_espera_gps);
             b.btnRota.setEnabled(false);
             b.btnPontos.setEnabled(false);
             b.dica.setText("");
@@ -529,35 +580,36 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
         b.btnRota.setEnabled(true);
 
         float d = distanciaAte(selecionado);
-        String texto = "Em linha reta: " + formatarDistancia(d);
+        String texto = getString(R.string.mapa_linha_reta, formatarDistancia(d));
         if (rotaAtual != null) {
-            texto += "\nA pé: " + formatarDistancia(rotaAtual.distanciaMetros) + " · "
-                    + Math.max(1, Math.round(rotaAtual.duracaoSegundos / 60)) + " min";
+            texto += "\n" + getString(R.string.mapa_a_pe, formatarDistancia(rotaAtual.distanciaMetros),
+                    Math.max(1, Math.round(rotaAtual.duracaoSegundos / 60)));
         }
         b.distancia.setText(texto);
+        if (selecionado.soLixoComum() || EcopontoRepository.LIXO_COMUM.equals(selecionado.tipos)) {
+            b.btnPontos.setEnabled(false);
+            b.dica.setText(R.string.mapa_dica_lixo_comum);
+            return;
+        }
         if (selecionado.comunidade) {
             b.btnPontos.setEnabled(false);
-            b.dica.setText("Ecopontos adicionados pela comunidade não dão pontos.");
+            b.dica.setText(R.string.mapa_dica_comunidade);
             return;
         }
 
         // Validação de presença: dentro do raio e com uma localização verdadeira.
-        boolean simulada = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-                ? posicao.isMock() : posicao.isFromMockProvider();
+        boolean simulada = LocationCompat.isMock(posicao);
         boolean perto = d <= Gamification.RAIO_METROS;
         boolean jaVisitado = vm.visitadosHoje.contains(chaveVisita(selecionado));
         b.btnPontos.setEnabled(perto && !simulada && !jaVisitado);
         if (jaVisitado) {
-            b.dica.setText("Já ganhaste pontos neste ecoponto hoje. Volta amanhã!");
+            b.dica.setText(R.string.mapa_dica_ja_visitado);
         } else if (simulada) {
-            b.dica.setText("Localização simulada detetada: não é possível ganhar pontos.");
+            b.dica.setText(R.string.mapa_dica_simulada);
         } else if (perto) {
-            b.dica.setText("Estás junto do ecoponto. Recicla e ganha "
-                    + Gamification.PONTOS_CHECKIN + " pontos!");
+            b.dica.setText(getString(R.string.mapa_dica_perto, Gamification.PONTOS_CHECKIN));
         } else {
-            b.dica.setText(String.format(Locale.getDefault(),
-                    "Aproxima-te a menos de %.0f m do ecoponto para ganhar pontos.",
-                    Gamification.RAIO_METROS));
+            b.dica.setText(getString(R.string.mapa_dica_longe, Gamification.RAIO_METROS));
         }
     }
 
@@ -573,7 +625,8 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
     }
 
     private void ganharPontos() {
-        if (selecionado == null || selecionado.comunidade) return;
+        if (selecionado == null || selecionado.comunidade
+                || EcopontoRepository.LIXO_COMUM.equals(selecionado.tipos)) return;
         if (posicao == null) return;
         final Ecoponto visitado = selecionado;
         b.btnPontos.setEnabled(false);
@@ -582,7 +635,7 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
             if (!isAdded() || b == null) return;
             if (erro == null) vm.visitadosHoje.add(chaveVisita(visitado));
             Toast.makeText(requireContext(), erro == null
-                    ? "+" + Gamification.PONTOS_CHECKIN + " pontos! Obrigado por reciclares."
+                    ? getString(R.string.mapa_pontos_ganhos, Gamification.PONTOS_CHECKIN)
                     : erro, Toast.LENGTH_LONG).show();
             atualizarCartao();
         });

@@ -2,8 +2,12 @@ rules_version = '2';
 // Regras de segurança do Cloud Firestore para a app EcoPonto.
 //
 // Sistema de pontos: a app propõe as alterações, mas é o servidor que decide.
-//  - Os pontos só sobem em valores fixos (+20 por visita, +10 por reporte) e
-//    sempre na MESMA operação em que se cria o registo da visita/reporte.
+//  - Os pontos só sobem em valores fixos e sempre na MESMA operação em que se
+//    cria o registo que os justifica:
+//      +20 por visita (registo em users/{uid}/checkins);
+//      +10 por reporte, só depois de a Câmara o marcar "Resolvido"
+//      (registo em reports/{id}/premio/p, criado uma única vez).
+//  - Contentores do lixo comum não dão pontos (intervalos de ids reservados).
 //  - O dia, a semana e o mês vêm do relógio do servidor (request.time), por isso
 //    mudar a data do telemóvel não serve de nada.
 //  - Limites diários: 5 visitas e 3 reportes com pontos.
@@ -64,6 +68,7 @@ service cloud.firestore {
       return ['pontos', 'semana', 'pontosSemana', 'mes', 'pontosMes',
               'dia', 'visitasHoje', 'reportesHoje'];
     }
+
     // O documento público do ranking tem de ser cópia exata dos pontos do perfil.
     function espelhaPerfil(uid, r) {
       let u = getAfter(/databases/$(database)/documents/users/$(uid)).data;
@@ -73,6 +78,8 @@ service cloud.firestore {
         && r.semana == u.semana && r.pontosSemana == u.pontosSemana
         && r.mes == u.mes && r.pontosMes == u.pontosMes;
     }
+
+    // Gestores (Câmara/Resiestrela): contas registadas em /gestores, criadas
     // à mão na consola do Firebase; a app não os consegue escrever.
     function gestor() {
       return autenticado()
@@ -89,8 +96,7 @@ service cloud.firestore {
         && d.atualizadoEm == request.time;
     }
 
-
-    // --------------------------- alterações permitidas ao perfil
+    // ------------------------------------------- alterações permitidas ao perfil
 
     // Mudar só o nome.
     function soNome(d, o) {
@@ -120,21 +126,29 @@ service cloud.firestore {
         && existsAfter(/databases/$(database)/documents/users/$(uid)/checkins/$(d.ultimaVisita));
     }
 
-    // +10 por reporte (até 3 por dia): exige criar o reporte na mesma operação.
+    // +10 por reporte RESOLVIDO pela Câmara (até 3 por dia): exige criar, na mesma
+    // operação, o prémio desse reporte, que só pode existir uma vez.
     function reporte(uid, d, o) {
       return d.diff(o).affectedKeys().hasOnly(camposPontos().concat(['ultimoReport']))
         && somaPontos(d, o, 10)
         && d.reportesHoje == reportesAntes(o) + 1 && d.reportesHoje <= 3
         && d.visitasHoje == visitasAntes(o)
         && d.ultimoReport is string
-        && !exists(/databases/$(database)/documents/reports/$(d.ultimoReport))
-        && existsAfter(/databases/$(database)/documents/reports/$(d.ultimoReport))
-        && getAfter(/databases/$(database)/documents/reports/$(d.ultimoReport)).data.uid == uid;
+        && get(/databases/$(database)/documents/reports/$(d.ultimoReport)).data.uid == uid
+        && get(/databases/$(database)/documents/reports/$(d.ultimoReport)).data.estado == 'Resolvido'
+        && !exists(/databases/$(database)/documents/reports/$(d.ultimoReport)/premio/p)
+        && existsAfter(/databases/$(database)/documents/reports/$(d.ultimoReport)/premio/p);
+    }
+
+    // Ids reservados a contentores do lixo comum (ver Ecoponto.java): não dão pontos.
+    function contentorLixoComum(id) {
+      return (id >= 20000000000000 && id < 30000000000000)
+        || (id >= 8500000000000000000 && id < 9000000000000000000);
     }
 
     // ------------------------------------------------------------ coleções
 
-    // Perfil público (nome e pontos): todos os autenticados leem (ranking).
+    // Perfil completo: só o dono lê (o ranking público está em /ranking).
     match /users/{uid} {
       allow read: if dono(uid);
       allow create: if dono(uid) && perfilInicial(request.resource.data, 0);
@@ -146,45 +160,78 @@ service cloud.firestore {
         || reporte(uid, request.resource.data, resource.data));
       allow delete: if false;
 
-
-
       // Visitas a ecopontos: id = "<ecopontoId>_<dia do servidor>", por isso só
       // pode haver uma por ecoponto por dia. Não se alteram nem apagam.
+      // Ecopontos da comunidade (id negativo) e contentores do lixo comum não contam.
       match /checkins/{id} {
         allow read: if dono(uid);
         allow create: if dono(uid)
           && request.resource.data.keys().hasOnly(['ecopontoId', 'nome', 'dia', 'lat', 'lng', 'criadoEm'])
-          && request.resource.data.ecopontoId is int && request.resource.data.ecopontoId > 0
+          && request.resource.data.ecopontoId is int
+          && request.resource.data.ecopontoId > 0
+          && !contentorLixoComum(request.resource.data.ecopontoId)
           && request.resource.data.dia == hoje()
           && request.resource.data.criadoEm == request.time
           && id == string(request.resource.data.ecopontoId) + '_' + string(hoje())
           && getAfter(/databases/$(database)/documents/users/$(uid)).data.ultimaVisita == id;
       }
     }
-      match /ranking/{uid} {
-            allow read: if autenticado();
-            allow create, update: if dono(uid) && espelhaPerfil(uid, request.resource.data);
-            allow delete: if false;
-          }
-// Lista de gestores: cada um só vê o seu próprio registo (para a app saber se é gestor).
+
+    // Ranking público: só nome e pontos, cópia exata do perfil do próprio.
+    match /ranking/{uid} {
+      allow read: if autenticado();
+      allow create, update: if dono(uid) && espelhaPerfil(uid, request.resource.data);
+      allow delete: if false;
+    }
+
+    // Lista de gestores: cada um só vê o seu próprio registo (para a app saber se é
+    // gestor). Criada à mão na consola do Firebase; a app nunca a escreve.
     match /gestores/{uid} {
-       allow read: if dono(uid);
-       allow write: if false;
-}
-    // Reportes: cada utilizador cria e lê apenas os seus; o estado começa "Pendente".
+      allow read: if dono(uid);
+      allow write: if false;
+    }
+
+    // Reportes: cada munícipe cria e lê os seus; o gestor lê todos e muda o estado.
     match /reports/{id} {
-          allow read: if autenticado() && (resource.data.uid == request.auth.uid || gestor());
-          allow create: if autenticado()
-            && request.resource.data.uid == request.auth.uid
-            && request.resource.data.keys().hasOnly(['uid', 'tipo', 'descricao', 'lat', 'lng', 'foto', 'estado', 'criadoEm'])
-            && request.resource.data.estado == 'Pendente'
-            && request.resource.data.tipo is string && request.resource.data.tipo.size() <= 50
-            && request.resource.data.descricao is string && request.resource.data.descricao.size() <= 300
-            && request.resource.data.foto is string && request.resource.data.foto.size() < 900000
-            && request.resource.data.lat is number && request.resource.data.lng is number
-            && request.resource.data.criadoEm == request.time;
-          allow update: if mudaEstado(['Pendente', 'Em resolução', 'Resolvido', 'Rejeitado']);
-        }
+      allow read: if autenticado() && (resource.data.uid == request.auth.uid || gestor());
+      allow create: if autenticado()
+        && request.resource.data.uid == request.auth.uid
+        // "foto" só nos reportes antigos; os novos guardam-na em /foto/imagem.
+        && request.resource.data.keys().hasOnly(['uid', 'tipo', 'descricao', 'lat', 'lng', 'foto', 'estado', 'criadoEm'])
+        && request.resource.data.estado == 'Pendente'
+        && request.resource.data.tipo is string && request.resource.data.tipo.size() <= 50
+        && request.resource.data.descricao is string && request.resource.data.descricao.size() <= 300
+        && (!('foto' in request.resource.data)
+            || (request.resource.data.foto is string && request.resource.data.foto.size() < 900000))
+        && request.resource.data.lat is number && request.resource.data.lng is number
+        && request.resource.data.criadoEm == request.time;
+      allow update: if mudaEstado(['Pendente', 'Em resolução', 'Resolvido', 'Rejeitado']);
+
+      // Fotografia à parte, para a lista do gestor não a descarregar.
+      match /foto/{f} {
+        allow read: if autenticado()
+          && (get(/databases/$(database)/documents/reports/$(id)).data.uid == request.auth.uid
+              || gestor());
+        allow create: if autenticado() && f == 'imagem'
+          && getAfter(/databases/$(database)/documents/reports/$(id)).data.uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['base64'])
+          && request.resource.data.base64 is string
+          && request.resource.data.base64.size() < 900000;
+      }
+
+      // Prémio do reporte: criado uma única vez, pelo autor, depois de resolvido,
+      // na mesma operação em que recebe os +10 pontos.
+      match /premio/{p} {
+        allow read: if autenticado()
+          && get(/databases/$(database)/documents/reports/$(id)).data.uid == request.auth.uid;
+        allow create: if autenticado() && p == 'p'
+          && get(/databases/$(database)/documents/reports/$(id)).data.uid == request.auth.uid
+          && get(/databases/$(database)/documents/reports/$(id)).data.estado == 'Resolvido'
+          && request.resource.data.keys().hasOnly(['criadoEm'])
+          && request.resource.data.criadoEm == request.time
+          && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.ultimoReport == id;
+      }
+    }
 
     // Ecopontos adicionados pelos munícipes: todos os autenticados leem;
     // cada um só cria registos em seu nome, com dados válidos, e só apaga os seus.
@@ -206,14 +253,14 @@ service cloud.firestore {
     }
 
     // Pedidos de recolha de volumosos.
-        match /recolhas/{id} {
-          allow read: if autenticado() && (resource.data.uid == request.auth.uid || gestor());
-          allow create: if autenticado()
-            && request.resource.data.uid == request.auth.uid
-            && request.resource.data.estado == 'Pendente'
-            && request.resource.data.morada is string && request.resource.data.morada.size() <= 200
-            && request.resource.data.descricao is string && request.resource.data.descricao.size() <= 200;
-          allow update: if mudaEstado(['Pendente', 'Agendada', 'Recolhida', 'Rejeitada']);
-        }
+    match /recolhas/{id} {
+      allow read: if autenticado() && (resource.data.uid == request.auth.uid || gestor());
+      allow create: if autenticado()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.estado == 'Pendente'
+        && request.resource.data.morada is string && request.resource.data.morada.size() <= 200
+        && request.resource.data.descricao is string && request.resource.data.descricao.size() <= 200;
+      allow update: if mudaEstado(['Pendente', 'Agendada', 'Recolhida', 'Rejeitada']);
+    }
   }
 }

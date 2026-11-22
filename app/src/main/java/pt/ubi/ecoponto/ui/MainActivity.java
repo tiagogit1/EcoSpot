@@ -2,6 +2,10 @@ package pt.ubi.ecoponto.ui;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
@@ -13,6 +17,7 @@ import com.google.firebase.auth.FirebaseUser;
 import pt.ubi.ecoponto.R;
 import pt.ubi.ecoponto.data.repo.UserRepository;
 import pt.ubi.ecoponto.databinding.ActivityMainBinding;
+import pt.ubi.ecoponto.util.Gamification;
 import pt.ubi.ecoponto.ui.common.Ecra;
 import pt.ubi.ecoponto.ui.map.MapFragment;
 import pt.ubi.ecoponto.ui.profile.ProfileFragment;
@@ -47,10 +52,33 @@ public class MainActivity extends AppCompatActivity {
         if (savedInstanceState == null) mostrar(R.id.nav_mapa);
 
         // Conta o uso de hoje para o streak (e cria o perfil no primeiro login).
-        if (savedInstanceState == null) {
-            new UserRepository().registarUsoDiario(nomeDe(user), (v, erro) -> {
-            });
-        }
+        if (savedInstanceState == null) registarUso(nomeDe(user), 0);
+    }
+
+    /**
+     * Regista o uso de hoje (streak) e atualiza a entrada no ranking. Se falhar (por
+     * exemplo, sem rede), tenta outra vez até 3 vezes, com espera crescente.
+     */
+    private void registarUso(String nome, int tentativa) {
+        UserRepository repo = new UserRepository();
+        repo.registarUsoDiario(nome, (v, erro) -> {
+            if (erro == null) {
+                // Pontos dos reportes que a Câmara entretanto resolveu.
+                repo.reclamarPremiosReportes((n, e) -> {
+                    if (n != null && n > 0 && !isFinishing()) {
+                        Toast.makeText(this, getResources().getQuantityString(
+                                R.plurals.premios_reportes, n, n, n * Gamification.PONTOS_REPORT),
+                                Toast.LENGTH_LONG).show();
+                    }
+                });
+                return;
+            }
+            Log.w("EcoPonto", "Falha a registar o uso diário (tentativa " + (tentativa + 1) + "): " + erro);
+            if (tentativa < 2 && !isFinishing()) {
+                new Handler(Looper.getMainLooper()).postDelayed(
+                        () -> registarUso(nome, tentativa + 1), 5000L * (tentativa + 1));
+            }
+        });
     }
 
     private void mostrar(int idMenu) {

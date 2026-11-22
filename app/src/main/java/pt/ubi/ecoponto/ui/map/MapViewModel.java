@@ -4,6 +4,7 @@ import android.app.Application;
 import android.content.SharedPreferences;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.MutableLiveData;
 
@@ -22,8 +23,10 @@ import java.util.concurrent.TimeUnit;
 import pt.ubi.ecoponto.data.model.Ecoponto;
 import pt.ubi.ecoponto.data.model.Rota;
 import pt.ubi.ecoponto.data.repo.ComunidadeRepository;
+import pt.ubi.ecoponto.R;
 import pt.ubi.ecoponto.data.local.Concelho;
 import pt.ubi.ecoponto.data.repo.EcopontoRepository;
+import pt.ubi.ecoponto.ui.common.Evento;
 import pt.ubi.ecoponto.util.AreaGeografica;
 import pt.ubi.ecoponto.util.Distancia;
 import pt.ubi.ecoponto.util.FusaoEcopontos;
@@ -44,8 +47,9 @@ public class MapViewModel extends AndroidViewModel {
 
     private static final long VALIDADE_MS = TimeUnit.DAYS.toMillis(7);
     // "_covilha": versão dos dados só com o concelho (obriga a nova descarga).
-    private static final String PREF_EGF = "egf_atualizado_em_covilha";
-    private static final String PREF_OSM = "osm_atualizado_em_covilha";
+    // "_v2": passou a incluir o contentor do lixo comum (obriga a nova descarga).
+    private static final String PREF_EGF = "egf_atualizado_em_covilha_v2";
+    private static final String PREF_OSM = "osm_atualizado_em_covilha_v2";
 
     private final ExecutorService executor = Executors.newFixedThreadPool(3);
     private final EcopontoRepository repo;
@@ -57,7 +61,7 @@ public class MapViewModel extends AndroidViewModel {
 
     public final MutableLiveData<List<Ecoponto>> ecopontos = new MutableLiveData<>(new ArrayList<>());
     public final MutableLiveData<Boolean> aCarregar = new MutableLiveData<>(false);
-    public final MutableLiveData<String> mensagem = new MutableLiveData<>();
+    public final MutableLiveData<Evento<String>> mensagem = new MutableLiveData<>();
     public final MutableLiveData<Rota> rota = new MutableLiveData<>();
 
     // Acedidos só na thread principal.
@@ -94,13 +98,21 @@ public class MapViewModel extends AndroidViewModel {
         ecopontos.setValue(todos);
     }
 
+    private void avisar(String texto) {
+        mensagem.setValue(new Evento<>(texto));
+    }
+
+    private String texto(int id) {
+        return getApplication().getString(id);
+    }
+
     private void ocupado(int delta) {
         pedidosEmCurso += delta;
         aCarregar.setValue(pedidosEmCurso > 0);
     }
 
     private void naPrincipal(Runnable r) {
-        getApplication().getMainExecutor().execute(r);
+        ContextCompat.getMainExecutor(getApplication()).execute(r);
     }
 
     // ------------------------------------------------------- dados oficiais EGF
@@ -116,7 +128,8 @@ public class MapViewModel extends AndroidViewModel {
                 prefs.edit().putLong(PREF_EGF, System.currentTimeMillis()).apply();
                 naPrincipal(() -> {
                     if (!tinha) {
-                        mensagem.setValue(n + " ecopontos oficiais do concelho da Covilhã carregados.");
+                        avisar(getApplication().getResources().getQuantityString(
+                                R.plurals.mapa_oficiais_carregados, n, n));
                     }
                     ocupado(-1);
                     reconsultar();
@@ -124,8 +137,7 @@ public class MapViewModel extends AndroidViewModel {
             } catch (IOException | RuntimeException e) {
                 naPrincipal(() -> {
                     if (!tinha) {
-                        mensagem.setValue("Não foi possível obter os ecopontos oficiais. "
-                                + "A mostrar os do OpenStreetMap.");
+                        avisar(texto(R.string.mapa_sem_oficiais));
                     }
                     ocupado(-1);
                 });
@@ -218,15 +230,14 @@ public class MapViewModel extends AndroidViewModel {
 
     public void adicionarEcoponto(String nome, double lat, double lon, String tipos) {
         if (!concelho.contem(lat, lon)) {
-            mensagem.setValue("Só é possível adicionar ecopontos no concelho da Covilhã.");
+            avisar(texto(R.string.mapa_so_concelho));
             return;
         }
         ocupado(+1);
         comunidade.adicionar(nome, lat, lon, tipos, (v, erro) -> {
             ocupado(-1);
-            mensagem.setValue(erro == null
-                    ? "Ecoponto adicionado. Obrigado por ajudares a comunidade!"
-                    : "Não foi possível adicionar: " + erro);
+            avisar(erro == null ? texto(R.string.mapa_ecoponto_adicionado)
+                    : getApplication().getString(R.string.mapa_ecoponto_falhou, erro));
         });
     }
 
@@ -243,7 +254,7 @@ public class MapViewModel extends AndroidViewModel {
                 });
             } catch (IOException e) {
                 naPrincipal(() -> {
-                    mensagem.setValue("Não foi possível calcular a rota. Verifica a ligação.");
+                    avisar(texto(R.string.mapa_rota_falhou));
                     ocupado(-1);
                 });
             }

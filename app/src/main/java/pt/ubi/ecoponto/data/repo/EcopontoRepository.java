@@ -4,12 +4,12 @@ import android.content.Context;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.TimeUnit;
 
 import pt.ubi.ecoponto.data.local.AppDatabase;
 import pt.ubi.ecoponto.data.local.Concelho;
@@ -17,11 +17,11 @@ import pt.ubi.ecoponto.data.local.EcopontoDao;
 import pt.ubi.ecoponto.data.model.Ecoponto;
 import pt.ubi.ecoponto.data.model.Rota;
 import pt.ubi.ecoponto.data.remote.ApiClient;
+import pt.ubi.ecoponto.data.remote.ClienteOverpass;
 import pt.ubi.ecoponto.data.remote.EgfResponse;
 import pt.ubi.ecoponto.data.remote.OsrmResponse;
 import pt.ubi.ecoponto.data.remote.OverpassResponse;
 import pt.ubi.ecoponto.util.AreaGeografica;
-import retrofit2.Call;
 import retrofit2.Response;
 
 /**
@@ -36,6 +36,9 @@ public class EcopontoRepository {
             "https://overpass-api.de/api/interpreter",
             "https://overpass.private.coffee/api/interpreter",
     };
+
+    /** Nome do material "resíduos indiferenciados" (contentor verde-escuro). */
+    public static final String LIXO_COMUM = "Lixo comum";
 
     private final EcopontoDao dao;
 
@@ -52,7 +55,7 @@ public class EcopontoRepository {
     }
 
     public boolean temDadosEgf() {
-        return dao.contarDesde(Ecoponto.BASE_ID_EGF) > 0;
+        return dao.contarDesde(Ecoponto.BASE_ID_EGF_LIXO) > 0;
     }
 
     /**
@@ -105,7 +108,14 @@ public class EcopontoRepository {
             e.tipos = "Vidro";
         } else if (t.contains("Ecoponto") || t.contains("Ilha") || t.contains("Ecolugar")) {
             e.nome = t.contains("RSU") ? "Ecoponto (com contentor de lixo comum)" : "Ecoponto";
-            e.tipos = "Embalagens, Papel e cartão, Vidro";
+            // "RSU" = resíduos urbanos indiferenciados: o contentor verde-escuro ao lado.
+            e.tipos = t.contains("RSU")
+                    ? "Embalagens, Papel e cartão, Vidro, " + LIXO_COMUM
+                    : "Embalagens, Papel e cartão, Vidro";
+        } else if (t.equals("RSU")) {
+            e.id = Ecoponto.BASE_ID_EGF_LIXO + l.id; // intervalo sem pontos
+            e.nome = "Contentor do lixo comum";
+            e.tipos = LIXO_COMUM;
         } else {
             return null; // "Particulares e Provisórios" e outros que não são para o público
         }
@@ -122,10 +132,14 @@ public class EcopontoRepository {
      */
     public int atualizarOsm() throws IOException {
         String query = String.format(Locale.ROOT,
-                "[out:json][timeout:25];area(%d)->.c;nwr[\"amenity\"=\"recycling\"](area.c);out center 3000;",
+                "[out:json][timeout:25];area(%d)->.c;(nwr[\"amenity\"=\"recycling\"](area.c);"
+                        // Contentores do lixo comum (verde-escuros) sem ecoponto ao lado.
+                        + "nwr[\"amenity\"=\"waste_disposal\"][\"waste\"!~\"organic|biowaste|food\"](area.c););"
+                        + "out center 3000;",
                 Concelho.AREA_OVERPASS);
 
-        OverpassResponse corpo = pedirComAlternativas(query);
+        OverpassResponse corpo = new ClienteOverpass(Arrays.asList(SERVIDORES), ApiClient.overpass(),
+                SEGUNDOS_POR_SERVIDOR).pedir(query);
         List<Ecoponto> lista = new ArrayList<>();
         if (corpo.elements != null) {
             for (OverpassResponse.Elemento el : corpo.elements) {
@@ -133,6 +147,10 @@ public class EcopontoRepository {
                 // Os IDs de nós, vias e relações podem coincidir: separa-os por tipo.
                 e.id = "way".equals(el.type) ? el.id + 4_000_000_000_000L
                         : "relation".equals(el.type) ? el.id + 8_000_000_000_000L : el.id;
+                // Contentores do lixo comum: intervalo de ids reservado (sem pontos).
+                if (el.tags != null && "waste_disposal".equals(el.tags.get("amenity"))) {
+                    e.id += Ecoponto.BASE_ID_OSM_LIXO;
+                }
                 boolean temCentro = el.center != null;
                 e.lat = temCentro ? el.center.lat : el.lat;
                 e.lon = temCentro ? el.center.lon : el.lon;
@@ -146,34 +164,22 @@ public class EcopontoRepository {
         return lista.size();
     }
 
-    /**
-     * Os servidores públicos do Overpass ficam por vezes cheios ou em baixo.
-     * Tenta cada servidor espelho por ordem, com um limite de tempo curto por
-     * pedido, e só desiste quando todos falharem.
-     */
-    private OverpassResponse pedirComAlternativas(String query) throws IOException {
-        IOException ultimoErro = new IOException("Nenhum servidor de ecopontos disponível");
-        for (String servidor : SERVIDORES) {
-            try {
-                Call<OverpassResponse> pedido = ApiClient.overpass().procurar(servidor, query);
-                pedido.timeout().timeout(SEGUNDOS_POR_SERVIDOR, TimeUnit.SECONDS);
-                Response<OverpassResponse> r = pedido.execute();
-                if (r.isSuccessful() && r.body() != null) return r.body();
-                ultimoErro = new IOException("Servidor ocupado (HTTP " + r.code() + ")");
-            } catch (IOException e) {
-                ultimoErro = e;
-            }
-        }
-        throw ultimoErro;
-    }
-
     /** Percurso a pé mais rápido entre dois pontos. */
     public Rota rota(double latDe, double lonDe, double latPara, double lonPara) throws IOException {
         String coords = String.format(Locale.ROOT, "%f,%f;%f,%f", lonDe, latDe, lonPara, latPara);
-        Response<OsrmResponse> r = ApiClient.osrm().rota(coords).execute();
-        OsrmResponse corpo = r.body();
-        if (!r.isSuccessful() || corpo == null || corpo.routes == null || corpo.routes.isEmpty()) {
-            throw new IOException("Não foi possível calcular a rota (HTTP " + r.code() + ")");
+        Response<OsrmResponse> r;
+        try {
+            r = ApiClient.osrm().rota(coords).execute();
+        } catch (RuntimeException e) {
+            throw new IOException("Resposta inválida do serviço de rotas", e); // JSON inválido
+        }
+        return deOsrm(r.isSuccessful() ? r.body() : null, r.code());
+    }
+
+    /** Converte a resposta do OSRM ([lon, lat]) numa Rota ({lat, lon}). Testada à parte. */
+    public static Rota deOsrm(OsrmResponse corpo, int codigoHttp) throws IOException {
+        if (corpo == null || corpo.routes == null || corpo.routes.isEmpty()) {
+            throw new IOException("Não foi possível calcular a rota (HTTP " + codigoHttp + ")");
         }
         OsrmResponse.Percurso p = corpo.routes.get(0);
         List<double[]> pontos = new ArrayList<>();
@@ -187,6 +193,7 @@ public class EcopontoRepository {
 
     private static String nome(Map<String, String> tags) {
         if (tags != null) {
+            if ("waste_disposal".equals(tags.get("amenity"))) return "Contentor do lixo comum";
             String tipo = tags.get("recycling_type");
             if ("centre".equals(tipo)) {
                 return tags.get("name") != null ? tags.get("name") : "Ecocentro";
@@ -199,8 +206,10 @@ public class EcopontoRepository {
     }
 
     /** Traduz as etiquetas "recycling:xxx=yes" do OSM para materiais legíveis. */
-    private static String tipos(Map<String, String> tags) {
+    /** Etiquetas do OpenStreetMap -> materiais legíveis (package-private para testes). */
+    static String tipos(Map<String, String> tags) {
         Set<String> r = new LinkedHashSet<>();
+        if (tags != null && "waste_disposal".equals(tags.get("amenity"))) return LIXO_COMUM;
         if (tags != null && "reverse_vending_machine".equals(tags.get("recycling_type"))) {
             // Máquinas de depósito: garrafas de plástico e latas (embalagens).
             r.add("Embalagens");
