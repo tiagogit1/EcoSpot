@@ -17,6 +17,7 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import pt.ubi.ecoponto.R;
 import pt.ubi.ecoponto.data.repo.GestaoRepository;
 import pt.ubi.ecoponto.data.repo.GestaoRepository.Pedido;
 import pt.ubi.ecoponto.databinding.ActivityDetalhePedidoBinding;
@@ -80,8 +81,8 @@ public class DetalhePedidoActivity extends AppCompatActivity {
 
     private void mostrar(Pedido p) {
         b.tipo.setText(p.tipo);
-        b.criado.setText(p.criadoEm == null ? "" : "Criado em " + new SimpleDateFormat(
-                "dd/MM/yyyy HH:mm", Locale.getDefault()).format(p.criadoEm.toDate()));
+        b.criado.setText(p.criadoEm == null ? "" : getString(R.string.gestao_criado_em,
+                new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(p.criadoEm.toDate())));
         b.descricao.setText(p.descricao == null || p.descricao.isEmpty()
                 ? "(sem descrição)" : p.descricao);
 
@@ -89,9 +90,16 @@ public class DetalhePedidoActivity extends AppCompatActivity {
             b.local.setText(String.format(Locale.getDefault(),
                     "📍 Localização: %.5f, %.5f", p.lat, p.lng));
             b.btnMapa.setVisibility(View.VISIBLE);
-            mostrarFoto(p.foto);
+            if (p.foto != null && !p.foto.isEmpty()) {
+                mostrarFoto(p.foto); // reporte antigo: foto dentro do documento
+            } else {
+                // Reportes novos: a foto está num documento à parte (só se carrega aqui).
+                repo.obterFoto(p.id, (base64, erro) -> {
+                    if (!isDestroyed()) mostrarFoto(base64);
+                });
+            }
         } else {
-            b.local.setText("Morada: " + p.morada + "\nData pedida: " + p.data);
+            b.local.setText(getString(R.string.gestao_morada_data, p.morada, p.data));
             b.btnMapa.setVisibility(View.GONE);
             b.foto.setVisibility(View.GONE);
         }
@@ -135,7 +143,7 @@ public class DetalhePedidoActivity extends AppCompatActivity {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, uri));
         } catch (ActivityNotFoundException e) {
-            Toast.makeText(this, "Não há nenhuma app de mapas instalada.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.gestao_sem_app_mapas, Toast.LENGTH_LONG).show();
         }
     }
 
@@ -145,7 +153,7 @@ public class DetalhePedidoActivity extends AppCompatActivity {
         String resposta = b.resposta.getText() == null ? "" : b.resposta.getText().toString().trim();
         String respostaAtual = pedido.resposta == null ? "" : pedido.resposta;
         if (estado.equals(pedido.estado) && resposta.equals(respostaAtual)) {
-            Toast.makeText(this, "Não alteraste o estado nem a resposta.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.gestao_sem_alteracoes, Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -154,7 +162,7 @@ public class DetalhePedidoActivity extends AppCompatActivity {
             if (isDestroyed()) return;
             ocupado(false);
             if (erro != null) {
-                Toast.makeText(this, "Não foi possível guardar: " + erro, Toast.LENGTH_LONG).show();
+                Toast.makeText(this, getString(R.string.gestao_erro_guardar, erro), Toast.LENGTH_LONG).show();
                 return;
             }
             Intent dados = new Intent();

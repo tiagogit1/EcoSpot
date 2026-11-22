@@ -11,6 +11,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.Query;
 import com.google.firebase.firestore.QuerySnapshot;
+import com.google.firebase.firestore.WriteBatch;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -34,7 +35,9 @@ import pt.ubi.ecoponto.util.Gamification;
  *   users/{uid}/checkins/{id}   id = "ecopontoId_dia": um por ecoponto e por dia
  *   ranking/{uid}               nome, pontos, semana, pontosSemana, mes, pontosMes
  *                               (cópia pública do perfil; users/{uid} só é lido pelo dono)
- *   reports/{id}                uid, tipo, descricao, lat, lng, foto (Base64), estado, criadoEm
+ *   reports/{id}                uid, tipo, descricao, lat, lng, estado, criadoEm
+ *   reports/{id}/foto/imagem    base64 (fotografia à parte, para a lista do gestor ser leve)
+ *   reports/{id}/premio/p       criadoEm (os +10 pontos, dados uma vez depois de resolvido)
  *                               (+ resposta, atualizadoEm, escritos pelo gestor)
  *   recolhas/{id}               uid, tipo, descricao, morada, data, estado, criadoEm
  *                               (+ resposta, atualizadoEm, escritos pelo gestor)
@@ -202,6 +205,10 @@ public class UserRepository {
      * os pontos são escritos juntos, numa transação (o servidor exige as duas coisas).
      */
     public void checkin(Ecoponto e, double lat, double lng, Callback<Void> cb) {
+        if (e.soLixoComum() || EcopontoRepository.LIXO_COMUM.equals(e.tipos)) {
+            cb.onResult(null, "Contentores do lixo comum não dão pontos.");
+            return;
+        }
         if (e.comunidade || e.id <= 0) {
             cb.onResult(null, "Ecopontos adicionados pela comunidade não dão pontos.");
             return;
@@ -242,41 +249,104 @@ public class UserRepository {
     // ---------------------------------------------------------------- reports
 
     /**
-     * Cria um reporte. Os primeiros {@value Gamification#MAX_REPORTES_PONTOS_DIA}
-     * do dia valem pontos; os seguintes são aceites, mas sem pontos.
-     *
-     * @param cb recebe true se o reporte deu pontos
+     * Cria um reporte (sem pontos imediatos). A fotografia vai para um documento à
+     * parte (reports/{id}/foto/imagem), para a lista do gestor não a descarregar.
+     * Os +10 pontos só chegam quando a Câmara marca o reporte "Resolvido"
+     * (ver {@link #reclamarPremiosReportes}).
      */
     public void criarReport(String tipo, String descricao, double lat, double lng,
-                            String fotoBase64, Callback<Boolean> cb) {
-        DocumentReference ref = userRef();
+                            String fotoBase64, Callback<Void> cb) {
         DocumentReference novo = db.collection("reports").document();
+        Map<String, Object> d = new HashMap<>();
+        d.put("uid", uid());
+        d.put("tipo", tipo);
+        d.put("descricao", descricao);
+        d.put("lat", lat);
+        d.put("lng", lng);
+        d.put("estado", "Pendente");
+        d.put("criadoEm", FieldValue.serverTimestamp());
+        Map<String, Object> foto = new HashMap<>();
+        foto.put("base64", fotoBase64);
+
+        WriteBatch lote = db.batch();
+        lote.set(novo, d);
+        lote.set(novo.collection("foto").document("imagem"), foto);
+        lote.commit()
+                .addOnSuccessListener(v -> cb.onResult(null, null))
+                .addOnFailureListener(e -> cb.onResult(null, mensagem(e)));
+    }
+
+    private boolean aReclamar;
+
+    /**
+     * Dá os +10 pontos dos reportes que a Câmara já resolveu e que ainda não foram
+     * premiados (no máximo {@value Gamification#MAX_REPORTES_PONTOS_DIA} por dia).
+     * Cada prémio é um documento reports/{id}/premio/p, que só pode existir uma vez.
+     *
+     * @param cb recebe o número de reportes premiados agora
+     */
+    public void reclamarPremiosReportes(Callback<Integer> cb) {
+        if (aReclamar) return;
+        aReclamar = true;
+        db.collection("reports").whereEqualTo("uid", uid())
+                .whereEqualTo("estado", "Resolvido").get()
+                .addOnSuccessListener(q -> {
+                    List<String> ids = new ArrayList<>();
+                    for (DocumentSnapshot d : q.getDocuments()) ids.add(d.getId());
+                    premiar(ids, 0, 0, cb);
+                })
+                .addOnFailureListener(e -> {
+                    aReclamar = false;
+                    cb.onResult(0, mensagem(e));
+                });
+    }
+
+    /** Um reporte de cada vez (transações em sequência), para não haver conflitos. */
+    private void premiar(List<String> ids, int i, int premiados, Callback<Integer> cb) {
+        if (i >= ids.size()) {
+            aReclamar = false;
+            cb.onResult(premiados, null);
+            return;
+        }
+        String id = ids.get(i);
+        DocumentReference ref = userRef();
+        DocumentReference premio = db.collection("reports").document(id)
+                .collection("premio").document("p");
         db.runTransaction(t -> {
+                    if (t.get(premio).exists()) return false; // já premiado
                     DocumentSnapshot s = t.get(ref);
                     long agora = System.currentTimeMillis();
-                    boolean comPontos = s.getLong("versao") != null
-                            && contadorHoje(s, "reportesHoje", Gamification.dia(agora))
-                            < Gamification.MAX_REPORTES_PONTOS_DIA;
-
-                    Map<String, Object> d = new HashMap<>();
-                    d.put("uid", uid());
-                    d.put("tipo", tipo);
-                    d.put("descricao", descricao);
-                    d.put("lat", lat);
-                    d.put("lng", lng);
-                    d.put("foto", fotoBase64);
-                    d.put("estado", "Pendente");
-                    d.put("criadoEm", FieldValue.serverTimestamp());
-                    t.set(novo, d);
-
-                    if (comPontos) {
-                        Map<String, Object> p = somaPontos(s, Gamification.PONTOS_REPORT, agora, 0, 1);
-                        p.put("ultimoReport", novo.getId());
-                        t.update(ref, p);
-                        t.set(rankingRef(), espelho(s, p));
+                    if (s.getLong("versao") == null || contadorHoje(s, "reportesHoje",
+                            Gamification.dia(agora)) >= Gamification.MAX_REPORTES_PONTOS_DIA) {
+                        return false; // limite do dia: fica para amanhã
                     }
-                    return comPontos;
-                }).addOnSuccessListener(comPontos -> cb.onResult(comPontos, null))
+                    Map<String, Object> pr = new HashMap<>();
+                    pr.put("criadoEm", FieldValue.serverTimestamp());
+                    t.set(premio, pr);
+                    Map<String, Object> d = somaPontos(s, Gamification.PONTOS_REPORT, agora, 0, 1);
+                    d.put("ultimoReport", id);
+                    t.update(ref, d);
+                    t.set(rankingRef(), espelho(s, d));
+                    return true;
+                })
+                .addOnSuccessListener(ok -> premiar(ids, i + 1,
+                        premiados + (Boolean.TRUE.equals(ok) ? 1 : 0), cb))
+                .addOnFailureListener(e -> premiar(ids, i + 1, premiados, cb));
+    }
+
+    /**
+     * Garante que a entrada pública no ranking está igual ao perfil. Chamado ao
+     * abrir o ranking, para quem falhou a sincronização no arranque não ficar de fora.
+     */
+    public void sincronizarRanking(Callback<Void> cb) {
+        DocumentReference ref = userRef();
+        db.runTransaction(t -> {
+                    DocumentSnapshot s = t.get(ref);
+                    if (!s.exists() || s.getLong("versao") == null) return null;
+                    t.set(rankingRef(), espelho(s, new HashMap<>()));
+                    return null;
+                })
+                .addOnSuccessListener(v -> cb.onResult(null, null))
                 .addOnFailureListener(e -> cb.onResult(null, mensagem(e)));
     }
 
