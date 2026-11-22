@@ -12,6 +12,7 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.tabs.TabLayout;
 
 import pt.ubi.ecoponto.R;
@@ -73,7 +74,45 @@ public class RankingFragment extends Fragment {
             }
         });
 
+        // Privacidade: o interruptor mostra o estado guardado no perfil.
+        vm.oculto.observe(getViewLifecycleOwner(), this::mostrarPrivacidade);
+        vm.aGuardar.observe(getViewLifecycleOwner(), sim -> {
+            boolean ocupado = Boolean.TRUE.equals(sim);
+            b.aparecer.setEnabled(!ocupado && vm.oculto.getValue() != null);
+            b.progresso.setVisibility(ocupado || Boolean.TRUE.equals(vm.aCarregar.getValue())
+                    ? View.VISIBLE : View.INVISIBLE);
+        });
+        vm.erroPrivacidade.observe(getViewLifecycleOwner(), ev -> {
+            String e = ev.porTratar();
+            if (e != null) {
+                Toast.makeText(requireContext(), getString(R.string.ranking_privacidade_erro, e),
+                        Toast.LENGTH_LONG).show();
+            }
+        });
+        b.aparecer.setOnCheckedChangeListener((botao, ligado) -> {
+            if (!botao.isPressed()) return; // só reage ao toque, não às mudanças feitas pelo código
+            if (ligado) {
+                vm.definirOculto(false);
+            } else {
+                new MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(R.string.ranking_ocultar_titulo)
+                        .setMessage(R.string.ranking_ocultar_texto)
+                        .setNegativeButton(R.string.cancelar, (d, w) -> b.aparecer.setChecked(true))
+                        .setOnCancelListener(d -> b.aparecer.setChecked(true))
+                        .setPositiveButton(R.string.ranking_ocultar, (d, w) -> vm.definirOculto(true))
+                        .show();
+            }
+        });
+
         vm.carregar(Periodo.values()[b.separadores.getSelectedTabPosition()], false);
+    }
+
+    private void mostrarPrivacidade(Boolean oculto) {
+        if (b == null || oculto == null) return;
+        b.aparecer.setEnabled(!Boolean.TRUE.equals(vm.aGuardar.getValue()));
+        b.aparecer.setChecked(!oculto);
+        b.iconePrivacidade.setImageResource(oculto ? R.drawable.ic_oculto : R.drawable.ic_visivel);
+        b.estadoPrivacidade.setText(oculto ? R.string.ranking_oculto_info : R.string.ranking_visivel_info);
     }
 
     @Override

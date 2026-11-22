@@ -207,13 +207,15 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
 
         for (int i = 0; i < opcoes.size(); i++) {
             String nome = opcoes.get(i);
+            final String valor = i == 0 ? null : nome;
             Chip chip = new Chip(requireContext(), null,
                     com.google.android.material.R.attr.chipStyle);
             chip.setText(nome);
             chip.setCheckable(true);
             chip.setCheckedIconVisible(false);
             chip.setId(View.generateViewId());
-            final String valor = i == 0 ? null : nome;
+            pintarFiltro(chip, valor == null ? R.color.verde : MarcadorEcoponto.corDe(nome),
+                    valor != null);
             chip.setChecked(valor == null ? filtro == null : valor.equals(filtro));
             chip.setOnCheckedChangeListener((c, marcado) -> {
                 if (!marcado) return;
@@ -222,6 +224,79 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
                 desenharMarcadores();
             });
             b.filtros.addView(chip);
+        }
+    }
+
+    /**
+     * Filtro com a cor do material: bolinha da cor à esquerda e, quando está
+     * escolhido, fundo e contorno nessa cor. Fundo opaco para se ler sobre o mapa.
+     */
+    private void pintarFiltro(Chip chip, int corRes, boolean comBola) {
+        int cor = ContextCompat.getColor(requireContext(), corRes);
+        int superficie = corDoTema(com.google.android.material.R.attr.colorSurface);
+        int texto = corDoTema(com.google.android.material.R.attr.colorOnSurface);
+        int[][] estados = {{android.R.attr.state_checked}, {}};
+        float dp = getResources().getDisplayMetrics().density;
+
+        chip.setChipBackgroundColor(new android.content.res.ColorStateList(estados,
+                new int[]{misturar(cor, superficie, 0.22f), superficie}));
+        chip.setChipStrokeColor(new android.content.res.ColorStateList(estados,
+                new int[]{cor, corDoTema(com.google.android.material.R.attr.colorOutlineVariant)}));
+        chip.setChipStrokeWidth(dp * 1.2f);
+        chip.setTextColor(texto);
+        chip.setElevation(dp * 2);
+        if (comBola) {
+            android.graphics.drawable.GradientDrawable bola = new android.graphics.drawable.GradientDrawable();
+            bola.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            bola.setColor(cor);
+            bola.setStroke(Math.round(dp), 0x33000000);
+            chip.setChipIcon(bola);
+            chip.setChipIconSize(dp * 12);
+            chip.setChipIconVisible(true);
+            chip.setIconStartPadding(dp * 6);
+        }
+    }
+
+    private int corDoTema(int atributo) {
+        android.util.TypedValue v = new android.util.TypedValue();
+        requireContext().getTheme().resolveAttribute(atributo, v, true);
+        return v.resourceId != 0 ? ContextCompat.getColor(requireContext(), v.resourceId) : v.data;
+    }
+
+    /** Mistura a cor com o fundo (0 = só fundo, 1 = só cor). */
+    private static int misturar(int cor, int fundo, float quanto) {
+        return androidx.core.graphics.ColorUtils.blendARGB(fundo, cor, quanto);
+    }
+
+    /** Etiquetas coloridas com os materiais do ecoponto escolhido (não clicáveis). */
+    private void mostrarMateriais(String tipos) {
+        b.materiais.removeAllViews();
+        if (tipos == null) return;
+        float dp = getResources().getDisplayMetrics().density;
+        int superficie = corDoTema(com.google.android.material.R.attr.colorSurface);
+        for (String m : tipos.split(",\\s*")) {
+            if (m.isEmpty()) continue;
+            int cor = ContextCompat.getColor(requireContext(), MarcadorEcoponto.corDe(m));
+            Chip c = new Chip(requireContext(), null,
+                    com.google.android.material.R.attr.chipStyle);
+            c.setText(m);
+            c.setClickable(false);
+            c.setFocusable(false);
+            c.setCheckable(false);
+            c.setEnsureMinTouchTargetSize(false);
+            c.setChipMinHeight(dp * 28);
+            c.setTextSize(13);
+            c.setChipBackgroundColor(android.content.res.ColorStateList.valueOf(
+                    misturar(cor, superficie, 0.18f)));
+            c.setChipStrokeColor(android.content.res.ColorStateList.valueOf(cor));
+            c.setChipStrokeWidth(dp);
+            android.graphics.drawable.GradientDrawable bola = new android.graphics.drawable.GradientDrawable();
+            bola.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            bola.setColor(cor);
+            c.setChipIcon(bola);
+            c.setChipIconSize(dp * 10);
+            c.setChipIconVisible(true);
+            b.materiais.addView(c);
         }
     }
 
@@ -350,6 +425,7 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
                 {R.color.ecoponto_vermelho, R.string.legenda_pilhas},
                 {R.color.ecoponto_laranja, R.string.legenda_oleos},
                 {R.color.ecoponto_roxo, R.string.legenda_roupa},
+                {R.color.ecoponto_castanho, R.string.legenda_eletricos},
                 {R.color.ecoponto_verde_escuro, R.string.legenda_lixo},
                 {R.color.ecoponto_cinza, R.string.legenda_sem_info},
         };
@@ -370,6 +446,18 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
             t.setCompoundDrawablesRelativeWithIntrinsicBounds(bola, null, null, null);
             lista.addView(t);
         }
+        // Forma do marcador: quadrado = ponto de entrega dentro de uma loja.
+        android.widget.TextView loja = new android.widget.TextView(requireContext());
+        loja.setText(R.string.legenda_loja);
+        loja.setTextSize(16);
+        loja.setPadding(0, (int) (10 * dp), 0, (int) (6 * dp));
+        loja.setCompoundDrawablePadding((int) (12 * dp));
+        android.graphics.drawable.GradientDrawable quadrado = new android.graphics.drawable.GradientDrawable();
+        quadrado.setCornerRadius(4 * dp);
+        quadrado.setColor(ContextCompat.getColor(requireContext(), R.color.ecoponto_vermelho));
+        quadrado.setSize((int) (18 * dp), (int) (18 * dp));
+        loja.setCompoundDrawablesRelativeWithIntrinsicBounds(quadrado, null, null, null);
+        lista.addView(loja);
         android.widget.TextView rodape = new android.widget.TextView(requireContext());
         rodape.setText(R.string.mapa_legenda_rodape);
         rodape.setPadding(0, (int) (12 * dp), 0, 0);
@@ -554,7 +642,7 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
         ItemEcoponto item = itens.get(e.id);
         Marker m = item == null ? null : renderizador.getMarker(item);
         if (m == null) return; // está dentro de um grupo
-        m.setIcon(icones.icone(e.tipos, sim));
+        m.setIcon(icones.icone(e.tipos, sim, e.daLoja()));
         m.setZIndex(sim ? 2f : 1f);
     }
 
@@ -567,8 +655,13 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
             return;
         }
         b.cartao.setVisibility(View.VISIBLE);
+        b.categoria.setText(selecionado.comunidade ? R.string.mapa_categoria_comunidade
+                : selecionado.daLoja() ? R.string.mapa_categoria_loja
+                : selecionado.soLixoComum() ? R.string.mapa_categoria_lixo
+                : R.string.mapa_categoria_rua);
         b.nome.setText(selecionado.nome);
-        b.tipos.setText(getString(R.string.mapa_tipos_fonte, selecionado.tipos, selecionado.fonte()));
+        mostrarMateriais(selecionado.tipos);
+        b.fonte.setText(selecionado.fonte());
 
         if (posicao == null) {
             b.distancia.setText(R.string.mapa_espera_gps);

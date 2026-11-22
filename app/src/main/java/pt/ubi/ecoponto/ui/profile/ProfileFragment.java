@@ -53,6 +53,8 @@ public class ProfileFragment extends Fragment {
         if (u != null) b.email.setText(u.getEmail());
         mostrar(u == null ? null : u.getDisplayName(), 0, 0);
 
+        b.btnDefinicoes.setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), DefinicoesActivity.class)));
         b.btnVolumosos.setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), BulkyActivity.class)));
         b.btnGestao.setOnClickListener(v ->

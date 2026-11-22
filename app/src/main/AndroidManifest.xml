@@ -19,12 +19,19 @@
     </queries>
 
     <application
+        android:name=".EcoSpotApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
-        android:theme="@style/Theme.EcoPonto">
+        android:theme="@style/Theme.EcoSpot">
+
+        <!-- Descarrega o leitor de códigos de barras do Google Play logo ao instalar a app
+             (sem isto, a primeira leitura pode falhar enquanto o módulo é descarregado). -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="barcode_ui" />
 
         <!-- Valor preenchido na compilação a partir de local.properties (fora do Git). -->
         <meta-data
@@ -42,6 +49,11 @@
         </activity>
 
         <activity
+            android:name=".ui.RecuperarActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".ui.MainActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
@@ -50,6 +62,11 @@
             android:name=".ui.bulky.BulkyActivity"
             android:exported="false"
             android:label="@string/volumosos_titulo"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.profile.DefinicoesActivity"
+            android:exported="false"
+            android:label="@string/definicoes_titulo"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.gestao.GestaoActivity"

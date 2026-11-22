@@ -47,7 +47,8 @@ public final class FusaoEcopontos {
             Ecoponto oficial = maisProximoOficial(e, grelha);
             // As máquinas de depósito são equipamentos à parte: mostram-se sempre.
             boolean maquina = e.nome != null && e.nome.startsWith("Máquina");
-            if (oficial == null || maquina) {
+            // As lojas também: o pilhão está lá dentro, não no ecoponto da rua.
+            if (oficial == null || maquina || e.daLoja()) {
                 soOsm.add(e);
             } else {
                 for (String m : materiais(e.tipos)) {

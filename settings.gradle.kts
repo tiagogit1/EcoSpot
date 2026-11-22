@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "EcoPonto"
+rootProject.name = "EcoSpot"
 include(":app")

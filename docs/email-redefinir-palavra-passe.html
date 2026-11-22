@@ -1,0 +1,49 @@
+<!--
+  Modelo do email "Redefinir palavra-passe" do Firebase Authentication (EcoSpot).
+
+  Onde colar: Consola do Firebase → Authentication → Templates → Password reset → ✏️
+    • Idioma do modelo (Template language): Português (Portugal), se existir na lista
+    • Nome do remetente: EcoSpot
+    • Responder para: (deixar vazio)
+    • Assunto: 🌱 EcoSpot · Cria uma nova palavra-passe
+    • Mensagem: tudo o que está abaixo desta linha de comentário
+    • Personalizar URL de ação (Customize action URL): https://ecoponto-pdm.firebaseapp.com/conta/__/auth/action
+
+  %LINK%, %EMAIL% e %APP_NAME% são substituídos pelo Firebase.
+
+  ATENÇÃO (22/11/2026): no projeto ecoponto-pdm a consola responde "As atualizações
+  de modelos de e-mail não estão disponíveis para este projeto" (o Google bloqueia a
+  edição em projetos novos, contra phishing). Fica como proposta: só se usa se o
+  suporte do Firebase desbloquear, ou com envio próprio (Cloud Functions, plano Blaze).
+-->
+<div style="background:#F6F9F4;padding:24px 12px;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#18221A">
+  <div style="max-width:480px;margin:0 auto;background:#FFFFFF;border:1px solid #DCE5DA;border-radius:24px;overflow:hidden">
+    <div style="background:#2E7D32;padding:22px 24px;color:#FFFFFF">
+      <div style="font-size:22px;font-weight:800;letter-spacing:-0.3px">🌱 EcoSpot</div>
+      <div style="font-size:13px;opacity:0.85;margin-top:2px">Reciclar na Covilhã dá pontos</div>
+    </div>
+    <div style="padding:26px 24px 8px">
+      <p style="margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#2E7D32">Recuperar acesso</p>
+      <h1 style="margin:0 0 12px;font-size:22px;line-height:1.25">Vamos criar uma palavra-passe nova</h1>
+      <p style="margin:0 0 18px;font-size:15px;line-height:1.55;color:#55625A">
+        Pediste para mudar a palavra-passe da conta <strong style="color:#18221A">%EMAIL%</strong> na app EcoSpot.
+        Toca no botão para escolheres uma nova. Os teus pontos, o nível e o streak ficam todos guardados.
+      </p>
+      <p style="margin:0 0 22px;text-align:center">
+        <a href="%LINK%" style="display:inline-block;background:#2E7D32;color:#FFFFFF;text-decoration:none;font-weight:700;font-size:16px;padding:14px 28px;border-radius:999px">Criar nova palavra-passe</a>
+      </p>
+      <div style="background:#E3F4E1;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.5;color:#18221A;margin-bottom:18px">
+        ⏱️ O link só funciona uma vez e expira ao fim de uma hora.<br>
+        🔒 Não foste tu? Ignora este email: a tua palavra-passe continua igual.
+      </div>
+      <p style="margin:0 0 20px;font-size:12px;line-height:1.5;color:#7A867D">
+        Se o botão não funcionar, copia este endereço para o navegador:<br>
+        <a href="%LINK%" style="color:#2E7D32;word-break:break-all">%LINK%</a>
+      </p>
+    </div>
+    <div style="border-top:1px solid #DCE5DA;padding:14px 24px;font-size:12px;color:#7A867D">
+      EcoSpot · Gestão inteligente de resíduos no concelho da Covilhã<br>
+      Programação de Dispositivos Móveis 2026/27 · Este email é automático, não respondas.
+    </div>
+  </div>
+</div>

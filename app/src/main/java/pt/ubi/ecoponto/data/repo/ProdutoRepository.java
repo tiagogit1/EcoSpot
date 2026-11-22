@@ -3,7 +3,9 @@ package pt.ubi.ecoponto.data.repo;
 import android.content.Context;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import pt.ubi.ecoponto.data.local.AppDatabase;
 import pt.ubi.ecoponto.data.local.ProdutoDao;
@@ -13,8 +15,17 @@ import pt.ubi.ecoponto.data.remote.OffResponse;
 import pt.ubi.ecoponto.util.Triagem;
 import retrofit2.Response;
 
-/** Consulta de produtos por código de barras, com cache local (cache-first). */
+/**
+ * Consulta de produtos por código de barras, com cache local.
+ *
+ * A cache guarda a versão das regras de triagem: quando as regras melhoram, os
+ * produtos antigos voltam a ser consultados (sem rede, usa-se o que está guardado).
+ */
 public class ProdutoRepository {
+
+    /** Sobe quando as regras da Triagem mudam (invalida as respostas antigas). */
+    static final String VERSAO_REGRAS = "2";
+    private static final long VALIDADE_MS = TimeUnit.DAYS.toMillis(30);
 
     private final ProdutoDao dao;
 
@@ -27,14 +38,48 @@ public class ProdutoRepository {
     }
 
     /**
-     * Procura primeiro na cache e só depois na API.
+     * Procura primeiro na cache (se estiver atual) e depois no Open Food Facts.
      *
-     * @return o produto, ou null se o código não existir na base de dados pública.
+     * @return o produto, ou null se o código não existir na base de dados pública
+     * @throws IOException sem rede e sem nada guardado para este código
      */
     public ProdutoCache procurar(String codigo) throws IOException {
         ProdutoCache emCache = dao.porCodigo(codigo);
-        if (emCache != null) return emCache;
+        if (emCache != null && atual(emCache)) return emCache;
 
+        OffResponse.Produto p;
+        try {
+            p = pedir(codigo);
+            // UPC-E (8 algarismos): alguns produtos só existem com o código longo.
+            String longo = Triagem.upcEparaUpcA(codigo);
+            if (p == null && longo != null && !Triagem.controloCerto(codigo)) p = pedir(longo);
+        } catch (IOException e) {
+            if (emCache != null) return emCache; // sem rede: serve a resposta antiga
+            throw e;
+        }
+        if (p == null) return null;
+
+        ProdutoCache novo = new ProdutoCache();
+        novo.codigo = codigo;
+        novo.nome = nome(p, codigo);
+        novo.contentores = VERSAO_REGRAS + ":" + Triagem.paraTexto(Triagem.decidir(
+                texto(p), p.materiais, partes(p)));
+        novo.consultadoEm = System.currentTimeMillis();
+        // Guarda sempre (aparece nas consultas recentes); um produto "sem informação"
+        // volta a ser pedido quando a cache expirar, porque o Open Food Facts vai sendo completado.
+        dao.guardar(novo);
+        return novo;
+    }
+
+    private static boolean atual(ProdutoCache c) {
+        boolean versao = c.contentores != null && c.contentores.startsWith(VERSAO_REGRAS + ":");
+        boolean recente = System.currentTimeMillis() - c.consultadoEm < VALIDADE_MS;
+        // Respostas com informação não mudam; as "sem informação" expiram.
+        return versao && (recente || !Triagem.deTexto(c.contentores).contains(Triagem.Contentor.DESCONHECIDO));
+    }
+
+    /** @return o produto, ou null se não existir */
+    private static OffResponse.Produto pedir(String codigo) throws IOException {
         Response<OffResponse> r;
         try {
             r = ApiClient.openFoodFacts().produto(codigo).execute();
@@ -48,22 +93,32 @@ public class ProdutoRepository {
         if (!r.isSuccessful() || corpo == null) {
             throw new IOException("Erro do servidor (HTTP " + r.code() + ")");
         }
-        if (corpo.status != 1 || corpo.product == null) return null;
+        return corpo.status == 1 ? corpo.product : null;
+    }
 
-        OffResponse.Produto p = corpo.product;
-        StringBuilder embalagem = new StringBuilder();
-        if (p.packaging != null) embalagem.append(p.packaging).append(' ');
-        if (p.packagingText != null) embalagem.append(p.packagingText).append(' ');
-        if (p.packagingTags != null) embalagem.append(String.join(" ", p.packagingTags));
+    /** Nome em português, se houver; senão o principal, o genérico ou a marca. */
+    static String nome(OffResponse.Produto p, String codigo) {
+        for (String n : new String[]{p.nomePt, p.nome, p.nomeGenerico, p.brands}) {
+            if (n != null && !n.trim().isEmpty()) return n.trim();
+        }
+        return "Produto " + codigo;
+    }
 
-        ProdutoCache novo = new ProdutoCache();
-        novo.codigo = codigo;
-        novo.nome = (p.nome == null || p.nome.trim().isEmpty()) ? "Produto " + codigo : p.nome.trim();
-        novo.contentores = Triagem.paraTexto(Triagem.decidir(embalagem.toString()));
-        novo.consultadoEm = System.currentTimeMillis();
-        // Só se guarda quando há informação: um produto "sem informação" volta a ser
-        // consultado da próxima vez (o Open Food Facts vai sendo completado).
-        if (!novo.contentores.isEmpty()) dao.guardar(novo);
-        return novo;
+    static String texto(OffResponse.Produto p) {
+        StringBuilder t = new StringBuilder();
+        if (p.packaging != null) t.append(p.packaging).append(' ');
+        if (p.packagingText != null) t.append(p.packagingText).append(' ');
+        if (p.packagingTags != null) t.append(String.join(" ", p.packagingTags));
+        return t.toString();
+    }
+
+    static List<Triagem.Parte> partes(OffResponse.Produto p) {
+        List<Triagem.Parte> r = new ArrayList<>();
+        if (p.packagings != null) {
+            for (OffResponse.Parte x : p.packagings) {
+                if (x != null) r.add(new Triagem.Parte(x.material, x.shape, x.recycling));
+            }
+        }
+        return r;
     }
 }

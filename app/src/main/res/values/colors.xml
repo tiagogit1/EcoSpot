@@ -16,5 +16,7 @@
     <color name="ecoponto_roxo">#8E44AD</color>
     <!-- Contentor do lixo comum (indiferenciado) -->
     <color name="ecoponto_verde_escuro">#1E3A2B</color>
+    <!-- Pequenos equipamentos elétricos e lâmpadas -->
+    <color name="ecoponto_castanho">#8D6E63</color>
     <color name="rota">#1A73E8</color>
 </resources>

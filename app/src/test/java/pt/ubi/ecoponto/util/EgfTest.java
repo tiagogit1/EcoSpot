@@ -60,4 +60,32 @@ public class EgfTest {
         t.put("amenity", "waste_disposal");
         assertEquals("Lixo comum", EcopontoRepositoryTestAccess.tipos(t));
     }
+
+    @Test
+    public void supermercadoRecebePilhas() {
+        java.util.Map<String, String> t = new java.util.HashMap<>();
+        t.put("shop", "supermarket");
+        t.put("name", "Pingo Doce");
+        assertEquals("Pilhas", EcopontoRepositoryTestAccess.tipos(t));
+    }
+
+    @Test
+    public void lojaDeEletronicaRecebePilhasEEquipamentos() {
+        java.util.Map<String, String> t = new java.util.HashMap<>();
+        t.put("shop", "electronics");
+        t.put("name", "Worten");
+        assertEquals("Pilhas, Equipamentos elétricos", EcopontoRepositoryTestAccess.tipos(t));
+    }
+
+    @Test
+    public void filtroDasLojasApanhaAsCadeiasDaCovilha() {
+        java.util.regex.Pattern nomes = java.util.regex.Pattern.compile(
+                EcopontoRepositoryTestAccess.lojasNomes(), java.util.regex.Pattern.CASE_INSENSITIVE);
+        for (String n : new String[]{"Continente Bom Dia", "Intermarché Covilhã", "Lidl", "Aldi",
+                "Mercadona", "Meu Super", "Leroy Merlin", "Bricomarché", "Radio Popular", "Worten"}) {
+            assertTrue(n, nomes.matcher(n).find());
+        }
+        // Lojas pequenas sem marca conhecida ficam de fora (podem não vender pilhas).
+        assertTrue(!nomes.matcher("China Shopping").find());
+    }
 }

@@ -10,6 +10,7 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.Query;
+import com.google.firebase.firestore.Transaction;
 import com.google.firebase.firestore.QuerySnapshot;
 import com.google.firebase.firestore.WriteBatch;
 
@@ -78,6 +79,17 @@ public class UserRepository {
         return r;
     }
 
+    /** O utilizador escolheu não aparecer no ranking público. */
+    public static boolean ocultoNoRanking(DocumentSnapshot s) {
+        return s != null && Boolean.TRUE.equals(s.getBoolean("ocultoRanking"));
+    }
+
+    /** Atualiza a entrada do ranking, exceto para quem escolheu ficar oculto. */
+    private void espelhar(Transaction t, DocumentSnapshot s, Map<String, Object> novo) {
+        if (ocultoNoRanking(s)) return;
+        t.set(rankingRef(), espelho(s, novo));
+    }
+
     private static long num(DocumentSnapshot s, String campo) {
         Long v = s.getLong(campo);
         return v == null ? 0 : v;
@@ -138,13 +150,13 @@ public class UserRepository {
                     if (!s.exists()) {
                         Map<String, Object> p = perfilInicial(nome, 0, agora);
                         t.set(ref, p);
-                        t.set(rankingRef(), espelho(s, p));
+                        espelhar(t, s, p);
                     } else if (s.getLong("versao") == null) {
                         String atual = s.getString("nome");
                         Map<String, Object> p = perfilInicial(atual == null || atual.isEmpty() ? nome : atual,
                                 num(s, "pontos"), agora);
                         t.set(ref, p);
-                        t.set(rankingRef(), espelho(s, p));
+                        espelhar(t, s, p);
                     } else {
                         Long ultimo = s.getLong("ultimoDia");
                         Map<String, Object> d = new HashMap<>();
@@ -154,8 +166,46 @@ public class UserRepository {
                             t.update(ref, d);
                         }
                         // Sempre: garante que quem já tinha conta passa a aparecer no ranking.
-                        t.set(rankingRef(), espelho(s, d));
+                        espelhar(t, s, d);
                     }
+                    return null;
+                }).addOnSuccessListener(v -> cb.onResult(null, null))
+                .addOnFailureListener(e -> cb.onResult(null, mensagem(e)));
+    }
+
+    /**
+     * Muda o nome público (perfil e ranking na mesma transação: as regras exigem
+     * que o ranking seja cópia exata do perfil).
+     */
+    public void mudarNome(String nome, Callback<Void> cb) {
+        DocumentReference ref = userRef();
+        db.runTransaction(t -> {
+                    DocumentSnapshot s = t.get(ref);
+                    if (!s.exists()) throw recusa("O perfil ainda não foi criado. Tenta outra vez.");
+                    Map<String, Object> d = new HashMap<>();
+                    d.put("nome", nome);
+                    t.update(ref, d);
+                    espelhar(t, s, d);
+                    return null;
+                }).addOnSuccessListener(v -> cb.onResult(null, null))
+                .addOnFailureListener(e -> cb.onResult(null, mensagem(e)));
+    }
+
+    /**
+     * Aparecer ou não no ranking. Oculto: a entrada pública é apagada, por isso o
+     * nome não aparece e não ocupa posição. Os pontos continuam no perfil e voltam
+     * ao ranking se a opção for ligada outra vez.
+     */
+    public void definirOcultoRanking(boolean oculto, Callback<Void> cb) {
+        DocumentReference ref = userRef();
+        db.runTransaction(t -> {
+                    DocumentSnapshot s = t.get(ref);
+                    if (!s.exists()) throw recusa("O perfil ainda não foi criado. Tenta outra vez.");
+                    Map<String, Object> d = new HashMap<>();
+                    d.put("ocultoRanking", oculto);
+                    t.update(ref, d);
+                    if (oculto) t.delete(rankingRef());
+                    else t.set(rankingRef(), espelho(s, new HashMap<>()));
                     return null;
                 }).addOnSuccessListener(v -> cb.onResult(null, null))
                 .addOnFailureListener(e -> cb.onResult(null, mensagem(e)));
@@ -240,7 +290,7 @@ public class UserRepository {
                     Map<String, Object> d = somaPontos(s, Gamification.PONTOS_CHECKIN, agora, 1, 0);
                     d.put("ultimaVisita", id);
                     t.update(ref, d);
-                    t.set(rankingRef(), espelho(s, d));
+                    espelhar(t, s, d);
                     return null;
                 }).addOnSuccessListener(x -> cb.onResult(null, null))
                 .addOnFailureListener(ex -> cb.onResult(null, mensagem(ex)));
@@ -326,7 +376,7 @@ public class UserRepository {
                     Map<String, Object> d = somaPontos(s, Gamification.PONTOS_REPORT, agora, 0, 1);
                     d.put("ultimoReport", id);
                     t.update(ref, d);
-                    t.set(rankingRef(), espelho(s, d));
+                    espelhar(t, s, d);
                     return true;
                 })
                 .addOnSuccessListener(ok -> premiar(ids, i + 1,
@@ -343,7 +393,7 @@ public class UserRepository {
         db.runTransaction(t -> {
                     DocumentSnapshot s = t.get(ref);
                     if (!s.exists() || s.getLong("versao") == null) return null;
-                    t.set(rankingRef(), espelho(s, new HashMap<>()));
+                    espelhar(t, s, new HashMap<>());
                     return null;
                 })
                 .addOnSuccessListener(v -> cb.onResult(null, null))

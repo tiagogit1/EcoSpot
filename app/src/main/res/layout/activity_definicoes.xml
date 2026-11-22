@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/raiz"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/colorSurface">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="24dp">
+
+        <!-- Cabeçalho com voltar -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="4dp"
+            android:paddingVertical="8dp">
+
+            <ImageButton
+                android:id="@+id/btnVoltar"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/voltar"
+                android:src="@drawable/ic_voltar"
+                app:tint="?attr/colorOnSurface" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="@string/definicoes_titulo"
+                android:textAppearance="?attr/textAppearanceHeadlineSmall" />
+        </LinearLayout>
+
+        <!-- ============================== Conta -->
+        <TextView
+            style="@style/Definicoes.Seccao"
+            android:text="@string/definicoes_conta" />
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Definicoes.Cartao">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/linhaNome"
+                    style="@style/Definicoes.Linha">
+
+                    <ImageView
+                        style="@style/Definicoes.Icone"
+                        android:src="@drawable/ic_perfil" />
+
+                    <LinearLayout style="@style/Definicoes.Textos">
+
+                        <TextView
+                            style="@style/Definicoes.Titulo"
+                            android:text="@string/definicoes_nome" />
+
+                        <TextView
+                            android:id="@+id/nomeAtual"
+                            style="@style/Definicoes.Subtitulo" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <com.google.android.material.divider.MaterialDivider style="@style/Definicoes.Divisor" />
+
+                <LinearLayout
+                    android:id="@+id/linhaEmail"
+                    style="@style/Definicoes.Linha"
+                    android:clickable="false"
+                    android:focusable="false">
+
+                    <ImageView
+                        style="@style/Definicoes.Icone"
+                        android:src="@drawable/ic_email" />
+
+                    <LinearLayout style="@style/Definicoes.Textos">
+
+                        <TextView
+                            style="@style/Definicoes.Titulo"
+                            android:text="@string/definicoes_email" />
+
+                        <TextView
+                            android:id="@+id/emailAtual"
+                            style="@style/Definicoes.Subtitulo" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <com.google.android.material.divider.MaterialDivider style="@style/Definicoes.Divisor" />
+
+                <LinearLayout
+                    android:id="@+id/linhaPalavraPasse"
+                    style="@style/Definicoes.Linha">
+
+                    <ImageView
+                        style="@style/Definicoes.Icone"
+                        android:src="@drawable/ic_cadeado" />
+
+                    <LinearLayout style="@style/Definicoes.Textos">
+
+                        <TextView
+                            style="@style/Definicoes.Titulo"
+                            android:text="@string/definicoes_palavra_passe" />
+
+                        <TextView
+                            android:id="@+id/palavraPasseInfo"
+                            style="@style/Definicoes.Subtitulo"
+                            android:text="@string/definicoes_palavra_passe_info" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- ============================== Aparência -->
+        <TextView
+            style="@style/Definicoes.Seccao"
+            android:text="@string/definicoes_aparencia" />
+
+        <com.google.android.material.card.MaterialCardView style="@style/Definicoes.Cartao">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    style="@style/Definicoes.Titulo"
+                    android:text="@string/definicoes_tema" />
+
+                <TextView
+                    style="@style/Definicoes.Subtitulo"
+                    android:text="@string/definicoes_tema_info" />
+
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/tema"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    app:selectionRequired="true"
+                    app:singleSelection="true">
+
+                    <Button
+                        android:id="@+id/temaSistema"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/definicoes_tema_sistema" />
+
+                    <Button
+                        android:id="@+id/temaClaro"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/definicoes_tema_claro" />
+
+                    <Button
+                        android:id="@+id/temaEscuro"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/definicoes_tema_escuro" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- ============================== Sobre -->
+        <TextView
+            style="@style/Definicoes.Seccao"
+            android:text="@string/definicoes_sobre" />
+
+        <com.google.android.material.card.MaterialCardView style="@style/Definicoes.Cartao">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/linhaFontes"
+                    style="@style/Definicoes.Linha">
+
+                    <ImageView
+                        style="@style/Definicoes.Icone"
+                        android:src="@drawable/ic_mapa" />
+
+                    <LinearLayout style="@style/Definicoes.Textos">
+
+                        <TextView
+                            style="@style/Definicoes.Titulo"
+                            android:text="@string/definicoes_fontes" />
+
+                        <TextView
+                            style="@style/Definicoes.Subtitulo"
+                            android:text="@string/definicoes_fontes_info" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <com.google.android.material.divider.MaterialDivider style="@style/Definicoes.Divisor" />
+
+                <LinearLayout
+                    style="@style/Definicoes.Linha"
+                    android:clickable="false"
+                    android:focusable="false">
+
+                    <ImageView
+                        style="@style/Definicoes.Icone"
+                        android:src="@drawable/ic_info" />
+
+                    <LinearLayout style="@style/Definicoes.Textos">
+
+                        <TextView
+                            style="@style/Definicoes.Titulo"
+                            android:text="@string/definicoes_versao" />
+
+                        <TextView
+                            android:id="@+id/versao"
+                            style="@style/Definicoes.Subtitulo" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

@@ -65,6 +65,19 @@ public class FusaoEcopontosTest {
     }
 
     @Test
+    public void lojaAoLadoDeUmEcopontoNuncaEJuntada() {
+        // Supermercado com um ecoponto no parque: o pilhão está dentro da loja.
+        Ecoponto oficial = ponto(EGF, "Ecoponto", 40.27, -7.50, "Vidro");
+        Ecoponto loja = ponto(Ecoponto.BASE_ID_OSM_LOJA + 7, "Lidl · ponto de entrega",
+                40.27001, -7.50, "Pilhas");
+
+        List<Ecoponto> r = FusaoEcopontos.fundir(Arrays.asList(oficial, loja));
+        assertEquals(2, r.size());
+        assertEquals("Vidro", r.get(0).tipos);
+        assertTrue(r.get(1).daLoja());
+    }
+
+    @Test
     public void distanciaHaversine() {
         // 0,001 graus de latitude ≈ 111 m
         assertEquals(111.2, Distancia.metros(40.0, -7.5, 40.001, -7.5), 0.5);

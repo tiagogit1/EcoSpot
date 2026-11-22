@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2E7D32">
+<title>EcoSpot · Palavra-passe alterada</title>
+<!--
+  Página final da recuperação de palavra-passe. A página do Google (bloqueada para
+  edição neste projeto) mostra um botão "Continuar" que traz para aqui: é o
+  "continueUrl" pedido pela app em RecuperarActivity.continuacao().
+-->
+<style>
+  :root {
+    --verde: #2E7D32; --verde-escuro: #1B5E20; --verde-claro: #E3F4E1; --folha: #66BB6A;
+    --fundo: #F6F9F4; --cartao: #FFFFFF; --texto: #18221A; --texto-2: #55625A; --linha: #DCE5DA;
+    --sombra: 0 18px 50px rgba(27, 94, 32, .14); --no-botao: #FFFFFF;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --verde: #8BD68E; --verde-escuro: #B7F0B9; --verde-claro: #1F3A22;
+      --fundo: #0F1511; --cartao: #18201A; --texto: #E6EEE5; --texto-2: #A6B3A8; --linha: #2C3A2F;
+      --sombra: 0 18px 50px rgba(0, 0, 0, .45); --no-botao: #0F1511;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--fundo); color: var(--texto);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background-image: radial-gradient(circle at 15% -10%, var(--verde-claro) 0, transparent 45%),
+                      radial-gradient(circle at 110% 20%, var(--verde-claro) 0, transparent 35%);
+  }
+  main { max-width: 440px; margin: 0 auto; padding: 32px 16px 40px; }
+  .marca { display: flex; align-items: center; gap: 10px; justify-content: center; margin-bottom: 22px; }
+  .marca svg { width: 34px; height: 34px; }
+  .marca span { font-weight: 800; font-size: 22px; letter-spacing: -.02em; color: var(--verde-escuro); }
+  .cartao { background: var(--cartao); border: 1px solid var(--linha); border-radius: 28px;
+            box-shadow: var(--sombra); padding: 28px 22px 24px; }
+  .selo { width: 84px; height: 84px; border-radius: 50%; margin: 0 auto 18px; display: grid; place-items: center;
+          background: var(--verde-claro); position: relative; animation: entra .5s ease-out both; }
+  .selo svg { width: 42px; height: 42px; fill: var(--verde); }
+  .selo .folha { position: absolute; right: -4px; bottom: -2px; width: 30px; height: 30px; fill: var(--folha);
+                 transform: rotate(-12deg); }
+  @keyframes entra { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .selo { animation: none; } }
+  .passos { display: flex; gap: 6px; margin: 0 0 8px; }
+  .passos i { flex: 1; height: 6px; border-radius: 4px; background: var(--verde); }
+  .etiqueta { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--verde); }
+  h1 { font-size: 26px; line-height: 1.2; letter-spacing: -.02em; margin: 10px 0 8px; }
+  p { margin: 0 0 14px; color: var(--texto-2); }
+  ol { margin: 4px 0 0; padding-left: 20px; color: var(--texto); }
+  ol li { margin: 6px 0; }
+  .botao { display: block; width: 100%; margin-top: 20px; padding: 16px; border-radius: 999px; background: var(--verde);
+           color: var(--no-botao); font-weight: 700; text-align: center; text-decoration: none; }
+  .dica { margin-top: 18px; padding: 14px; border-radius: 16px; background: var(--verde-claro); font-size: 14px; }
+  footer { text-align: center; margin-top: 22px; font-size: 13px; color: var(--texto-2); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="marca" aria-hidden="true">
+    <svg viewBox="0 0 24 24"><path fill="#66BB6A" d="M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66.95-2.3c.48.17.98.3 1.34.3C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75C7 8 17 8 17 8z"/></svg>
+    <span>EcoSpot</span>
+  </div>
+
+  <section class="cartao">
+    <div class="selo" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+      <svg class="folha" viewBox="0 0 24 24"><path d="M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66.95-2.3c.48.17.98.3 1.34.3C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75C7 8 17 8 17 8z"/></svg>
+    </div>
+    <div class="passos" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="etiqueta">Concluído</div>
+    <h1>Palavra&#8209;passe alterada</h1>
+    <p>Está tudo pronto. Os teus pontos, o nível e o streak continuam guardados.</p>
+    <ol>
+      <li>Abre a app EcoSpot.</li>
+      <li>Entra com o teu email e a palavra&#8209;passe nova.</li>
+      <li>Continua a reciclar e a ganhar&nbsp;pontos&nbsp;🌱</li>
+    </ol>
+    <a class="botao" id="abrirApp" href="#" hidden>Abrir a app EcoSpot</a>
+    <div class="dica">Por segurança, as sessões antigas terminam: se tiveres a app aberta noutro telemóvel, vais ter de voltar a entrar.</div>
+  </section>
+
+  <footer>EcoSpot · Covilhã · PDM 2026/27</footer>
+</main>
+<script>
+  // Em Android, o botão abre diretamente a app instalada.
+  if (/Android/i.test(navigator.userAgent)) {
+    const b = document.getElementById('abrirApp');
+    b.href = 'intent://#Intent;package=pt.ubi.ecoponto;end';
+    b.hidden = false;
+  }
+</script>
+</body>
+</html>

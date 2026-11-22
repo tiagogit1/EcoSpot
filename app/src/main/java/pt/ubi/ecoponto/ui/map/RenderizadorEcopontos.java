@@ -43,7 +43,7 @@ final class RenderizadorEcopontos extends DefaultClusterRenderer<ItemEcoponto> {
     protected void onBeforeClusterItemRendered(@NonNull ItemEcoponto item,
                                                @NonNull MarkerOptions opcoes) {
         boolean escolhido = item.ecoponto.id == selecionadoId;
-        opcoes.icon(icones.icone(item.ecoponto.tipos, escolhido))
+        opcoes.icon(icones.icone(item.ecoponto.tipos, escolhido, item.ecoponto.daLoja()))
                 .anchor(0.5f, 0.5f)
                 .zIndex(escolhido ? 2f : 1f)
                 .title(item.ecoponto.nome);
@@ -52,7 +52,7 @@ final class RenderizadorEcopontos extends DefaultClusterRenderer<ItemEcoponto> {
     @Override
     protected void onClusterItemUpdated(@NonNull ItemEcoponto item, @NonNull Marker marcador) {
         boolean escolhido = item.ecoponto.id == selecionadoId;
-        marcador.setIcon(icones.icone(item.ecoponto.tipos, escolhido));
+        marcador.setIcon(icones.icone(item.ecoponto.tipos, escolhido, item.ecoponto.daLoja()));
         marcador.setZIndex(escolhido ? 2f : 1f);
     }
 

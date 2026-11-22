@@ -10,7 +10,7 @@ import retrofit2.converter.gson.GsonConverterFactory;
 /** Ponto único de criação dos clientes Retrofit (um OkHttpClient partilhado). */
 public final class ApiClient {
 
-    private static final String USER_AGENT = "EcoPontoApp/1.0 (trabalho academico PDM)";
+    private static final String USER_AGENT = "EcoSpotApp/1.0 (trabalho academico PDM)";
 
     private static OkHttpClient http;
     private static OverpassApi overpass;

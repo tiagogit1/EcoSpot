@@ -321,6 +321,39 @@ describe('ranking', () => {
   test('ninguém escreve no ranking de outra pessoa', async () => {
     await assertFails(setDoc(doc(rui(), 'ranking/ana'), publico(perfil(40))));
   });
+
+  test('pode-se sair do ranking: perfil marcado e entrada apagada', async () => {
+    await semRegras((db) => setDoc(doc(db, 'ranking/ana'), publico(perfil(40))));
+    const db = ana();
+    const b = writeBatch(db);
+    b.update(doc(db, 'users/ana'), { ocultoRanking: true });
+    b.delete(doc(db, 'ranking/ana'));
+    await assertSucceeds(b.commit());
+  });
+
+  test('quem está oculto não volta a aparecer no ranking sem desligar a opção', async () => {
+    await semRegras((db) => setDoc(doc(db, 'users/ana'), { ...perfil(40), ocultoRanking: true }));
+    await assertFails(setDoc(doc(ana(), 'ranking/ana'), publico(perfil(40))));
+  });
+
+  test('voltar ao ranking: desliga a opção e recria a entrada', async () => {
+    await semRegras((db) => setDoc(doc(db, 'users/ana'), { ...perfil(40), ocultoRanking: true }));
+    const db = ana();
+    const b = writeBatch(db);
+    b.update(doc(db, 'users/ana'), { ocultoRanking: false });
+    b.set(doc(db, 'ranking/ana'), publico(perfil(40)));
+    await assertSucceeds(b.commit());
+  });
+
+  test('ninguém apaga a entrada de outra pessoa no ranking', async () => {
+    await semRegras((db) => setDoc(doc(db, 'ranking/ana'), publico(perfil(40))));
+    await assertFails(deleteDoc(doc(rui(), 'ranking/ana')));
+  });
+
+  test('a opção de privacidade não serve para mexer nos pontos', async () => {
+    await assertFails(updateDoc(doc(ana(), 'users/ana'), { ocultoRanking: 'sim' }));
+    await assertFails(updateDoc(doc(ana(), 'users/ana'), { ocultoRanking: true, pontos: 9999 }));
+  });
 });
 describe('gestão (Câmara)', () => {
   beforeEach(() => semRegras(async (db) => {

@@ -12,6 +12,10 @@ public final class EcopontoRepositoryTestAccess {
         return EcopontoRepository.tipos(tags);
     }
 
+    public static String lojasNomes() {
+        return EcopontoRepository.LOJAS_NOMES;
+    }
+
     public static Ecoponto deEgf(EgfResponse.Local l) {
         return EcopontoRepository.deEgf(l);
     }
