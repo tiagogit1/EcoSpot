@@ -19,13 +19,13 @@
     </queries>
 
     <application
-        android:name=".EcoPontoApp"
+        android:name=".EcoSpotApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
-        android:theme="@style/Theme.EcoPonto">
+        android:theme="@style/Theme.EcoSpot">
 
         <!-- Descarrega o leitor de códigos de barras do Google Play logo ao instalar a app
              (sem isto, a primeira leitura pode falhar enquanto o módulo é descarregado). -->

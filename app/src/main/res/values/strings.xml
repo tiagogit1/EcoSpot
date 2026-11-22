@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <resources>
-    <string name="app_name">EcoPonto</string>
+    <string name="app_name">EcoSpot</string>
     <string name="app_lema">Gestão inteligente de resíduos</string>
 
     <!-- Navegação -->
@@ -264,7 +264,7 @@
     <string name="definicoes_fontes_info">De onde vêm os ecopontos e os produtos</string>
     <string name="definicoes_fontes_texto">• Ecopontos oficiais: Linha da Reciclagem (Grupo EGF / Resiestrela).\n• Pilhões, roupa e lojas: © contribuidores do OpenStreetMap (licença ODbL).\n• Rotas a pé: OSRM.\n• Produtos: Open Food Facts (licença ODbL).\n• Mapa: Google Maps.\n\nAs lojas que vendem pilhas têm de receber as usadas gratuitamente (Regulamento UE 2023/1542).</string>
     <string name="definicoes_versao">Versão</string>
-    <string name="definicoes_versao_valor">EcoPonto %1$s · Grupo 08, PDM 2026/27</string>
+    <string name="definicoes_versao_valor">EcoSpot %1$s · PDM 2026/27</string>
 
     <!-- Ranking: privacidade -->
     <string name="ranking_aparecer">Aparecer no ranking</string>
@@ -283,7 +283,7 @@
     <string name="recuperar_texto">Acontece a todos. Diz-nos o email da tua conta e enviamos-te um link para criares uma palavra-passe nova. Os teus pontos ficam guardados.</string>
     <string name="recuperar_enviar">Enviar link</string>
     <string name="recuperar_enviado_titulo">Vê o teu email</string>
-    <string name="recuperar_enviado_texto">Se existir uma conta EcoPonto com %1$s, vais receber um link nos próximos minutos.</string>
+    <string name="recuperar_enviado_texto">Se existir uma conta EcoSpot com %1$s, vais receber um link nos próximos minutos.</string>
     <string name="recuperar_dica1">Abre o link e escolhe uma palavra-passe nova.</string>
     <string name="recuperar_dica2">Não chegou? Procura também no spam ou em Promoções.</string>
     <string name="recuperar_dica3">Depois volta aqui e entra com a palavra-passe nova.</string>

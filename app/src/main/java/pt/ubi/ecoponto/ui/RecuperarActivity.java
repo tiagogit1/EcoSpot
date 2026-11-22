@@ -110,7 +110,7 @@ public class RecuperarActivity extends AppCompatActivity {
 
     /**
      * Envia o email de recuperação. Com "continuação", a página do Google mostra no
-     * fim um botão "Continuar" que leva à página da EcoPonto (palavra-passe alterada).
+     * fim um botão "Continuar" que leva à página da EcoSpot (palavra-passe alterada).
      * Se o Firebase recusar esse endereço, envia o email simples.
      */
     private void pedirEmail(String email, boolean comContinuacao) {
@@ -143,7 +143,7 @@ public class RecuperarActivity extends AppCompatActivity {
                 });
     }
 
-    /** Página final da EcoPonto, aberta pelo botão "Continuar" da página do Google. */
+    /** Página final da EcoSpot, aberta pelo botão "Continuar" da página do Google. */
     static ActionCodeSettings continuacao() {
         return ActionCodeSettings.newBuilder()
                 .setUrl(URL_CONCLUIDO)

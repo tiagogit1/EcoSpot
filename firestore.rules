@@ -1,5 +1,5 @@
 rules_version = '2';
-// Regras de segurança do Cloud Firestore para a app EcoPonto.
+// Regras de segurança do Cloud Firestore para a app EcoSpot.
 //
 // Sistema de pontos: a app propõe as alterações, mas é o servidor que decide.
 //  - Os pontos só sobem em valores fixos e sempre na MESMA operação em que se

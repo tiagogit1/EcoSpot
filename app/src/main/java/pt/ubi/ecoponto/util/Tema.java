@@ -7,7 +7,7 @@ import androidx.appcompat.app.AppCompatDelegate;
 
 /**
  * Tema da app escolhido nas Definições: igual ao sistema, sempre claro ou
- * sempre escuro. Guardado nas preferências e aplicado ao arrancar (EcoPontoApp).
+ * sempre escuro. Guardado nas preferências e aplicado ao arrancar (EcoSpotApp).
  */
 public final class Tema {
 

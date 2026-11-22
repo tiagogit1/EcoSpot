@@ -73,7 +73,7 @@ public class MainActivity extends AppCompatActivity {
                 });
                 return;
             }
-            Log.w("EcoPonto", "Falha a registar o uso diário (tentativa " + (tentativa + 1) + "): " + erro);
+            Log.w("EcoSpot", "Falha a registar o uso diário (tentativa " + (tentativa + 1) + "): " + erro);
             if (tentativa < 2 && !isFinishing()) {
                 new Handler(Looper.getMainLooper()).postDelayed(
                         () -> registarUso(nome, tentativa + 1), 5000L * (tentativa + 1));

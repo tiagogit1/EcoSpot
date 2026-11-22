@@ -6,10 +6,10 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#2E7D32">
-<title>EcoPonto · Nova palavra-passe</title>
+<title>EcoSpot · Nova palavra-passe</title>
 <!--
   Página de ação do Firebase Authentication (redefinir palavra-passe), com a
-  imagem da app EcoPonto. Recebe na URL: mode, oobCode e apiKey (chave pública
+  imagem da app EcoSpot. Recebe na URL: mode, oobCode e apiKey (chave pública
   da web do projeto, a mesma que vai no link do email). Fala diretamente com a
   API REST do Identity Toolkit: não precisa do SDK nem de chaves no repositório.
 -->
@@ -94,7 +94,7 @@
 <main>
   <div class="marca" aria-hidden="true">
     <svg viewBox="0 0 24 24"><path fill="#66BB6A" d="M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66.95-2.3c.48.17.98.3 1.34.3C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75C7 8 17 8 17 8z"/></svg>
-    <span>EcoPonto</span>
+    <span>EcoSpot</span>
   </div>
 
   <section class="cartao" aria-live="polite">
@@ -147,8 +147,8 @@
       <div class="passos" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="etiqueta">Concluído</div>
       <h1>Palavra&#8209;passe alterada</h1>
-      <p>Já podes voltar à app EcoPonto e entrar com <span class="email" id="emailSucesso"></span> e a palavra-passe nova.</p>
-      <a class="botao" id="abrirApp" href="#" hidden>Abrir a app EcoPonto</a>
+      <p>Já podes voltar à app EcoSpot e entrar com <span class="email" id="emailSucesso"></span> e a palavra-passe nova.</p>
+      <a class="botao" id="abrirApp" href="#" hidden>Abrir a app EcoSpot</a>
       <div class="dica">Por segurança, as sessões antigas terminam: se tiveres a app aberta noutro telemóvel, vais ter de voltar a entrar.</div>
     </div>
 
@@ -159,11 +159,11 @@
       </div>
       <h1 id="erroTitulo">Este link já não é válido</h1>
       <p id="erroTexto">Os links para mudar a palavra-passe só funcionam uma vez e expiram ao fim de uma hora.</p>
-      <div class="dica">Abre a app EcoPonto, toca em <strong>“Esqueceste-te da palavra-passe?”</strong> e pede um link novo.</div>
+      <div class="dica">Abre a app EcoSpot, toca em <strong>“Esqueceste-te da palavra-passe?”</strong> e pede um link novo.</div>
     </div>
   </section>
 
-  <footer>EcoPonto · Covilhã · Grupo 08, PDM 2026/27</footer>
+  <footer>EcoSpot · Covilhã · PDM 2026/27</footer>
 </main>
 
 <script>
@@ -270,7 +270,7 @@
   // Arranque: confirma que o link é válido e mostra o email da conta.
   (async () => {
     if (modo !== 'resetPassword') {
-      erro('Link desconhecido', 'Este endereço só serve para criar uma nova palavra-passe da app EcoPonto.');
+      erro('Link desconhecido', 'Este endereço só serve para criar uma nova palavra-passe da app EcoSpot.');
       return;
     }
     if (!codigo || !chave || !/^[A-Za-z0-9_-]{20,60}$/.test(chave)) { erro(); return; }

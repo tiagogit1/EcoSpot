@@ -1,4 +1,4 @@
-# EcoPonto — Gestão Inteligente de Resíduos
+# EcoSpot — Gestão Inteligente de Resíduos
 
 App Android nativa em **Java** (Grupo 08, Programação de Dispositivos Móveis 2026/27).
 Os munícipes veem o ecoponto mais próximo, reportam caixotes cheios e ganham
