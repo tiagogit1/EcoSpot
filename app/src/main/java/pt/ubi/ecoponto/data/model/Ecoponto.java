@@ -9,7 +9,7 @@ import androidx.room.PrimaryKey;
  * Ecoponto guardado em cache local (Room). Vem de uma de três fontes, que se
  * distinguem pelo intervalo do id:
  * <ul>
- *   <li>Linha da Reciclagem (Grupo EGF): id &ge; {@link #BASE_ID_EGF}</li>
+ *   <li>Linha da Reciclagem (Grupo EGF): id &ge; {@link #BASE_ID_EGF_LIXO}</li>
  *   <li>OpenStreetMap: id positivo abaixo disso</li>
  *   <li>Comunidade (Firestore, não guardado no Room): id negativo</li>
  * </ul>
@@ -18,6 +18,11 @@ import androidx.room.PrimaryKey;
 public class Ecoponto {
 
     public static final long BASE_ID_EGF = 9_000_000_000_000_000L;
+    /** Contentores só de lixo comum da EGF (não dão pontos: ver firestore.rules). */
+    public static final long BASE_ID_EGF_LIXO = 8_500_000_000_000_000L;
+    /** Contentores do lixo comum do OpenStreetMap: [20e12, 30e12) (não dão pontos). */
+    public static final long BASE_ID_OSM_LIXO = 20_000_000_000_000L;
+    public static final long FIM_ID_OSM_LIXO = 30_000_000_000_000L;
 
     @PrimaryKey
     public long id;
@@ -31,7 +36,13 @@ public class Ecoponto {
     public boolean comunidade;
 
     public boolean daEgf() {
-        return id >= BASE_ID_EGF;
+        return id >= BASE_ID_EGF_LIXO;
+    }
+
+    /** Contentor só de lixo comum (indiferenciado): não dá pontos. */
+    public boolean soLixoComum() {
+        return (id >= BASE_ID_OSM_LIXO && id < FIM_ID_OSM_LIXO)
+                || (id >= BASE_ID_EGF_LIXO && id < BASE_ID_EGF);
     }
 
     /** Texto da origem dos dados, mostrado no cartão do ecoponto. */

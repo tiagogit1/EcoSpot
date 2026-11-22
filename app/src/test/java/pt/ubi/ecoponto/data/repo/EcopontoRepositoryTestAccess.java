@@ -8,6 +8,10 @@ public final class EcopontoRepositoryTestAccess {
     private EcopontoRepositoryTestAccess() {
     }
 
+    public static String tipos(java.util.Map<String, String> tags) {
+        return EcopontoRepository.tipos(tags);
+    }
+
     public static Ecoponto deEgf(EgfResponse.Local l) {
         return EcopontoRepository.deEgf(l);
     }
