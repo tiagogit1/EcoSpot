@@ -6,13 +6,13 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.google.android.material.datepicker.CalendarConstraints;
 import com.google.android.material.datepicker.DateValidatorPointForward;
 import com.google.android.material.datepicker.MaterialDatePicker;
 import com.google.android.material.textfield.TextInputLayout;
-import com.google.firebase.firestore.ListenerRegistration;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -20,7 +20,6 @@ import java.util.Locale;
 import java.util.TimeZone;
 
 import pt.ubi.ecoponto.R;
-import pt.ubi.ecoponto.data.repo.UserRepository;
 import pt.ubi.ecoponto.databinding.ActivityBulkyBinding;
 import pt.ubi.ecoponto.ui.common.Ecra;
 import pt.ubi.ecoponto.ui.common.LinhaAdapter;
@@ -33,9 +32,8 @@ import pt.ubi.ecoponto.ui.common.LinhaAdapter;
 public class BulkyActivity extends AppCompatActivity {
 
     private ActivityBulkyBinding b;
-    private final UserRepository repo = new UserRepository();
+    private BulkyViewModel vm;
     private final LinhaAdapter adaptador = new LinhaAdapter();
-    private ListenerRegistration registo;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -50,21 +48,28 @@ public class BulkyActivity extends AppCompatActivity {
 
         b.data.setOnClickListener(v -> escolherData());
         b.btnPedir.setOnClickListener(v -> pedir());
-    }
 
-    @Override
-    protected void onStart() {
-        super.onStart();
-        registo = repo.ouvirMinhasRecolhas((linhas, erro) -> {
-            if (linhas != null) adaptador.definir(linhas);
+        // A lista e o envio vivem no ViewModel: sobrevivem à rotação do ecrã.
+        vm = new ViewModelProvider(this).get(BulkyViewModel.class);
+        vm.pedidos.observe(this, adaptador::definir);
+        vm.aEnviar.observe(this, sim -> {
+            boolean ocupado = Boolean.TRUE.equals(sim);
+            b.progresso.setVisibility(ocupado ? View.VISIBLE : View.INVISIBLE);
+            b.btnPedir.setEnabled(!ocupado);
         });
-    }
-
-    @Override
-    protected void onStop() {
-        super.onStop();
-        if (registo != null) registo.remove();
-        registo = null;
+        vm.enviado.observe(this, ev -> {
+            if (ev.porTratar() == null) return;
+            Toast.makeText(this, R.string.volumosos_registado, Toast.LENGTH_LONG).show();
+            b.tipo.setText("", false);
+            b.descricao.setText("");
+            b.data.setText("");
+        });
+        vm.erro.observe(this, ev -> {
+            String e = ev.porTratar();
+            if (e != null) {
+                Toast.makeText(this, getString(R.string.volumosos_falha, e), Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     private void escolherData() {
@@ -85,7 +90,7 @@ public class BulkyActivity extends AppCompatActivity {
     /** Devolve o texto do campo e marca o erro se estiver vazio. */
     private static String obrigatorio(TextView campo, TextInputLayout caixa) {
         String t = campo.getText() == null ? "" : campo.getText().toString().trim();
-        caixa.setError(t.isEmpty() ? "Campo obrigatório" : null);
+        caixa.setError(t.isEmpty() ? caixa.getContext().getString(R.string.campo_obrigatorio) : null);
         return t;
     }
 
@@ -96,21 +101,6 @@ public class BulkyActivity extends AppCompatActivity {
         String data = obrigatorio(b.data, b.campoData);
         if (tipo.isEmpty() || descricao.isEmpty() || morada.isEmpty() || data.isEmpty()) return;
 
-        b.progresso.setVisibility(View.VISIBLE);
-        b.btnPedir.setEnabled(false);
-        repo.criarRecolha(tipo, descricao, morada, data, (v, erro) -> {
-            b.progresso.setVisibility(View.INVISIBLE);
-            b.btnPedir.setEnabled(true);
-            if (erro != null) {
-                Toast.makeText(this, "Falha ao enviar o pedido: " + erro,
-                        Toast.LENGTH_LONG).show();
-                return;
-            }
-            // A lista atualiza-se sozinha (listener em tempo real).
-            Toast.makeText(this, "Pedido de recolha registado.", Toast.LENGTH_LONG).show();
-            b.tipo.setText("", false);
-            b.descricao.setText("");
-            b.data.setText("");
-        });
+        vm.pedir(tipo, descricao, morada, data);
     }
 }
