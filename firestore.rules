@@ -103,6 +103,16 @@ service cloud.firestore {
       return d.diff(o).affectedKeys().hasOnly(['nome']) && nomeValido(d.nome);
     }
 
+    // Privacidade: aparecer ou não no ranking público (só muda esse campo).
+    function privacidade(d, o) {
+      return d.diff(o).affectedKeys().hasOnly(['ocultoRanking']) && d.ocultoRanking is bool;
+    }
+
+    // Quem escolheu ficar oculto não tem entrada no ranking (nem conta para as posições).
+    function ocultoNoRanking(uid) {
+      return getAfter(/databases/$(database)/documents/users/$(uid)).data.get('ocultoRanking', false) == true;
+    }
+
     // Primeira utilização do dia: atualiza o streak (dias consecutivos).
     function usoDiario(d, o) {
       return d.diff(o).affectedKeys().hasOnly(['streak', 'ultimoDia'])
@@ -154,6 +164,7 @@ service cloud.firestore {
       allow create: if dono(uid) && perfilInicial(request.resource.data, 0);
       allow update: if dono(uid) && (
            soNome(request.resource.data, resource.data)
+        || privacidade(request.resource.data, resource.data)
         || usoDiario(request.resource.data, resource.data)
         || migracao(request.resource.data, resource.data)
         || visita(uid, request.resource.data, resource.data)
@@ -180,8 +191,10 @@ service cloud.firestore {
     // Ranking público: só nome e pontos, cópia exata do perfil do próprio.
     match /ranking/{uid} {
       allow read: if autenticado();
-      allow create, update: if dono(uid) && espelhaPerfil(uid, request.resource.data);
-      allow delete: if false;
+      allow create, update: if dono(uid) && !ocultoNoRanking(uid)
+        && espelhaPerfil(uid, request.resource.data);
+      // Cada um pode retirar a sua própria entrada (opção "Aparecer no ranking").
+      allow delete: if dono(uid);
     }
 
     // Lista de gestores: cada um só vê o seu próprio registo (para a app saber se é

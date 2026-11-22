@@ -7,6 +7,8 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
+import com.google.firebase.firestore.ListenerRegistration;
+
 import pt.ubi.ecoponto.data.model.Linha;
 import pt.ubi.ecoponto.data.repo.UserRepository;
 import pt.ubi.ecoponto.data.repo.UserRepository.Periodo;
@@ -26,6 +28,34 @@ public class RankingViewModel extends ViewModel {
     public final MutableLiveData<List<Linha>> linhas = new MutableLiveData<>();
     public final MutableLiveData<Boolean> aCarregar = new MutableLiveData<>(false);
     public final MutableLiveData<Evento<String>> erro = new MutableLiveData<>();
+    /** true = o utilizador escolheu não aparecer no ranking (null = ainda a ler). */
+    public final MutableLiveData<Boolean> oculto = new MutableLiveData<>();
+    public final MutableLiveData<Boolean> aGuardar = new MutableLiveData<>(false);
+    public final MutableLiveData<Evento<String>> erroPrivacidade = new MutableLiveData<>();
+
+    private final ListenerRegistration perfil = repo.ouvirPerfil((doc, e) -> {
+        if (doc != null && doc.exists()) oculto.setValue(UserRepository.ocultoNoRanking(doc));
+    });
+
+    @Override
+    protected void onCleared() {
+        perfil.remove();
+    }
+
+    /** Liga/desliga a presença no ranking e volta a carregar as posições. */
+    public void definirOculto(boolean sim) {
+        aGuardar.setValue(true);
+        repo.definirOcultoRanking(sim, (v, e) -> {
+            aGuardar.setValue(false);
+            if (e != null) {
+                erroPrivacidade.setValue(new Evento<>(e));
+                oculto.setValue(oculto.getValue()); // repõe o interruptor
+                return;
+            }
+            cache.clear();
+            if (pedido != null) carregar(pedido, true);
+        });
+    }
 
     /** @param forcar true para ignorar a cache (ex.: tocar outra vez no separador) */
     public void carregar(Periodo periodo, boolean forcar) {

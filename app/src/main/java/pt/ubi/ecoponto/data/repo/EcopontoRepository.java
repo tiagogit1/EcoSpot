@@ -39,6 +39,17 @@ public class EcopontoRepository {
 
     /** Nome do material "resíduos indiferenciados" (contentor verde-escuro). */
     public static final String LIXO_COMUM = "Lixo comum";
+    public static final String ELETRICOS = "Equipamentos elétricos";
+
+    /**
+     * Pontos de entrega em lojas. Pelo Regulamento (UE) 2023/1542 (art. 62.º),
+     * quem vende pilhas tem de receber as usadas sem obrigar a comprar nada; as
+     * lojas de eletrónica e bricolage recebem também pequenos equipamentos
+     * elétricos. Só se usam cadeias conhecidas, que vendem pilhas com certeza.
+     */
+    static final String LOJAS_SHOP = "^(supermarket|electronics|doityourself|hardware|department_store)$";
+    static final String LOJAS_NOMES = "Continente|Pingo Doce|Lidl|Aldi|Mercadona|Intermarch|Minipre"
+            + "|Meu Super|Worten|Radio Popular|Leroy Merlin|Bricomarch|AKI|Fnac|Staples";
 
     private final EcopontoDao dao;
 
@@ -134,7 +145,9 @@ public class EcopontoRepository {
         String query = String.format(Locale.ROOT,
                 "[out:json][timeout:25];area(%d)->.c;(nwr[\"amenity\"=\"recycling\"](area.c);"
                         // Contentores do lixo comum (verde-escuros) sem ecoponto ao lado.
-                        + "nwr[\"amenity\"=\"waste_disposal\"][\"waste\"!~\"organic|biowaste|food\"](area.c););"
+                        + "nwr[\"amenity\"=\"waste_disposal\"][\"waste\"!~\"organic|biowaste|food\"](area.c);"
+                        // Lojas das cadeias que vendem pilhas: são obrigadas a recebê-las.
+                        + "nwr[\"shop\"~\"" + LOJAS_SHOP + "\"][\"name\"~\"" + LOJAS_NOMES + "\",i](area.c););"
                         + "out center 3000;",
                 Concelho.AREA_OVERPASS);
 
@@ -150,6 +163,8 @@ public class EcopontoRepository {
                 // Contentores do lixo comum: intervalo de ids reservado (sem pontos).
                 if (el.tags != null && "waste_disposal".equals(el.tags.get("amenity"))) {
                     e.id += Ecoponto.BASE_ID_OSM_LIXO;
+                } else if (el.tags != null && el.tags.get("shop") != null) {
+                    e.id += Ecoponto.BASE_ID_OSM_LOJA;
                 }
                 boolean temCentro = el.center != null;
                 e.lat = temCentro ? el.center.lat : el.lat;
@@ -194,6 +209,10 @@ public class EcopontoRepository {
     private static String nome(Map<String, String> tags) {
         if (tags != null) {
             if ("waste_disposal".equals(tags.get("amenity"))) return "Contentor do lixo comum";
+            if (tags.get("shop") != null) {
+                String loja = tags.get("name") != null ? tags.get("name") : tags.get("brand");
+                return (loja != null ? loja : "Loja") + " · ponto de entrega";
+            }
             String tipo = tags.get("recycling_type");
             if ("centre".equals(tipo)) {
                 return tags.get("name") != null ? tags.get("name") : "Ecocentro";
@@ -210,6 +229,11 @@ public class EcopontoRepository {
     static String tipos(Map<String, String> tags) {
         Set<String> r = new LinkedHashSet<>();
         if (tags != null && "waste_disposal".equals(tags.get("amenity"))) return LIXO_COMUM;
+        if (tags != null && tags.get("shop") != null) {
+            String s = tags.get("shop");
+            boolean eletricos = s.equals("electronics") || s.equals("doityourself") || s.equals("hardware");
+            return eletricos ? "Pilhas, " + ELETRICOS : "Pilhas";
+        }
         if (tags != null && "reverse_vending_machine".equals(tags.get("recycling_type"))) {
             // Máquinas de depósito: garrafas de plástico e latas (embalagens).
             r.add("Embalagens");

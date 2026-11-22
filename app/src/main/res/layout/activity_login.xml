@@ -95,6 +95,14 @@
                 android:inputType="textPassword" />
         </com.google.android.material.textfield.TextInputLayout>
 
+        <Button
+            android:id="@+id/btnEsqueci"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:text="@string/login_esqueci" />
+
         <com.google.android.material.progressindicator.LinearProgressIndicator
             android:id="@+id/progresso"
             android:layout_width="match_parent"

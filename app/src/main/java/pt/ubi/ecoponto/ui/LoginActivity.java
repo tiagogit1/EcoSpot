@@ -59,6 +59,7 @@ public class LoginActivity extends AppCompatActivity {
             b.btnPrincipal.setEnabled(false);
             b.btnGoogle.setEnabled(false);
             b.btnAlternar.setEnabled(false);
+            b.btnEsqueci.setEnabled(false);
             return;
         }
 
@@ -77,6 +78,8 @@ public class LoginActivity extends AppCompatActivity {
         });
         b.btnPrincipal.setOnClickListener(v -> submeter());
         b.btnGoogle.setOnClickListener(v -> entrarComGoogle());
+        b.btnEsqueci.setOnClickListener(v -> startActivity(new Intent(this, RecuperarActivity.class)
+                .putExtra(RecuperarActivity.EXTRA_EMAIL, texto(b.email))));
     }
 
     @Override
@@ -87,6 +90,7 @@ public class LoginActivity extends AppCompatActivity {
 
     private void atualizarModo() {
         b.campoNome.setVisibility(modoRegisto ? View.VISIBLE : View.GONE);
+        b.btnEsqueci.setVisibility(modoRegisto ? View.GONE : View.VISIBLE);
         b.btnPrincipal.setText(modoRegisto ? R.string.login_criar_conta : R.string.login_entrar);
         b.btnAlternar.setText(modoRegisto ? R.string.login_ir_entrar : R.string.login_ir_registo);
     }

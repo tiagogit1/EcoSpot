@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Barra de cada passo (1 email · 2 caixa de correio · 3 nova palavra-passe) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <corners android:radius="4dp" />
+    <solid android:color="?attr/colorPrimary" />
+</shape>

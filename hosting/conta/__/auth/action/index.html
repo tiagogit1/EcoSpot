@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#2E7D32">
+<title>EcoPonto · Nova palavra-passe</title>
+<!--
+  Página de ação do Firebase Authentication (redefinir palavra-passe), com a
+  imagem da app EcoPonto. Recebe na URL: mode, oobCode e apiKey (chave pública
+  da web do projeto, a mesma que vai no link do email). Fala diretamente com a
+  API REST do Identity Toolkit: não precisa do SDK nem de chaves no repositório.
+-->
+<style>
+  :root {
+    --verde: #2E7D32; --verde-escuro: #1B5E20; --verde-claro: #E3F4E1; --folha: #66BB6A;
+    --fundo: #F6F9F4; --cartao: #FFFFFF; --texto: #18221A; --texto-2: #55625A;
+    --linha: #DCE5DA; --erro: #B3261E; --erro-fundo: #FCEBEA; --sombra: 0 18px 50px rgba(27, 94, 32, .14);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --verde: #8BD68E; --verde-escuro: #B7F0B9; --verde-claro: #1F3A22; --folha: #66BB6A;
+      --fundo: #0F1511; --cartao: #18201A; --texto: #E6EEE5; --texto-2: #A6B3A8;
+      --linha: #2C3A2F; --erro: #F2B8B5; --erro-fundo: #3A1D1B; --sombra: 0 18px 50px rgba(0, 0, 0, .45);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh; background: var(--fundo); color: var(--texto);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background-image: radial-gradient(circle at 15% -10%, var(--verde-claro) 0, transparent 45%),
+                      radial-gradient(circle at 110% 20%, var(--verde-claro) 0, transparent 35%);
+  }
+  main { max-width: 440px; margin: 0 auto; padding: 32px 16px 40px; }
+  .marca { display: flex; align-items: center; gap: 10px; justify-content: center; margin-bottom: 22px; }
+  .marca svg { width: 34px; height: 34px; }
+  .marca span { font-weight: 800; font-size: 22px; letter-spacing: -.02em; color: var(--verde-escuro); }
+  .cartao { background: var(--cartao); border: 1px solid var(--linha); border-radius: 28px;
+            box-shadow: var(--sombra); padding: 28px 22px 24px; }
+  .selo { width: 84px; height: 84px; border-radius: 50%; margin: 0 auto 18px; display: grid; place-items: center;
+          background: var(--verde-claro); position: relative; }
+  .selo svg { width: 40px; height: 40px; fill: var(--verde); }
+  .selo .folha { position: absolute; right: -4px; bottom: -2px; width: 30px; height: 30px; fill: var(--folha);
+                 transform: rotate(-12deg); }
+  .passos { display: flex; gap: 6px; margin: 0 0 8px; }
+  .passos i { flex: 1; height: 6px; border-radius: 4px; background: var(--verde); opacity: 1; }
+  .passos i.por-fazer { opacity: .18; }
+  .etiqueta { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--verde); }
+  h1 { font-size: 26px; line-height: 1.2; letter-spacing: -.02em; margin: 10px 0 8px; }
+  p { margin: 0 0 14px; color: var(--texto-2); }
+  .email { color: var(--texto); font-weight: 650; word-break: break-all; }
+  label { display: block; font-size: 14px; font-weight: 600; margin: 16px 0 6px; }
+  .campo { position: relative; }
+  input[type=password], input[type=text] {
+    width: 100%; font: inherit; color: var(--texto); background: transparent;
+    border: 1.5px solid var(--linha); border-radius: 16px; padding: 14px 52px 14px 16px; outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus { border-color: var(--verde); box-shadow: 0 0 0 4px color-mix(in srgb, var(--verde) 18%, transparent); }
+  .ver { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: none;
+         width: 44px; height: 44px; border-radius: 12px; cursor: pointer; color: var(--texto-2); }
+  .ver svg { width: 22px; height: 22px; fill: currentColor; }
+  ul.regras { list-style: none; padding: 0; margin: 12px 0 4px; display: grid; gap: 6px; }
+  ul.regras li { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--texto-2); }
+  ul.regras li::before { content: ""; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--linha);
+                         flex: none; transition: all .15s; }
+  ul.regras li.ok { color: var(--texto); }
+  ul.regras li.ok::before { border-color: var(--verde); background: var(--verde)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' d='M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z'/%3E%3C/svg%3E") center/12px no-repeat; }
+  .botao { display: block; width: 100%; margin-top: 20px; padding: 16px; border: 0; border-radius: 999px;
+           background: var(--verde); color: #fff; font: inherit; font-weight: 700; font-size: 16px;
+           cursor: pointer; text-align: center; text-decoration: none; transition: transform .1s, opacity .15s; }
+  @media (prefers-color-scheme: dark) { .botao { color: #0F1511; } }
+  .botao:active { transform: scale(.98); }
+  .botao:disabled { opacity: .45; cursor: default; }
+  .botao.secundario { background: transparent; color: var(--verde); border: 1.5px solid var(--linha); }
+  .aviso { display: none; margin-top: 14px; padding: 12px 14px; border-radius: 14px;
+           background: var(--erro-fundo); color: var(--erro); font-size: 14px; }
+  .aviso.visivel { display: block; }
+  .roda { width: 34px; height: 34px; margin: 30px auto; border-radius: 50%;
+          border: 3px solid var(--linha); border-top-color: var(--verde); animation: roda .8s linear infinite; }
+  @keyframes roda { to { transform: rotate(360deg); } }
+  .dica { margin-top: 18px; padding: 14px; border-radius: 16px; background: var(--verde-claro);
+          color: var(--texto); font-size: 14px; }
+  footer { text-align: center; margin-top: 22px; font-size: 13px; color: var(--texto-2); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="marca" aria-hidden="true">
+    <svg viewBox="0 0 24 24"><path fill="#66BB6A" d="M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66.95-2.3c.48.17.98.3 1.34.3C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75C7 8 17 8 17 8z"/></svg>
+    <span>EcoPonto</span>
+  </div>
+
+  <section class="cartao" aria-live="polite">
+    <!-- A verificar o link -->
+    <div id="aCarregar">
+      <div class="roda" role="progressbar" aria-label="A verificar o link"></div>
+      <p style="text-align:center">A verificar o teu link…</p>
+    </div>
+
+    <!-- Passo 3: escolher a nova palavra-passe -->
+    <form id="formulario" hidden novalidate>
+      <div class="selo" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1s3.1 1.39 3.1 3.1v2z"/></svg>
+        <svg class="folha" viewBox="0 0 24 24"><path d="M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66.95-2.3c.48.17.98.3 1.34.3C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75C7 8 17 8 17 8z"/></svg>
+      </div>
+      <div class="passos" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="etiqueta">Passo 3 de 3 · Nova palavra-passe</div>
+      <h1>Cria a tua nova palavra&#8209;passe</h1>
+      <p>Para a conta <span class="email" id="emailConta"></span>. Os teus pontos, o nível e o streak ficam todos guardados.</p>
+
+      <label for="nova">Nova palavra-passe</label>
+      <div class="campo">
+        <input id="nova" type="password" autocomplete="new-password" required>
+        <button class="ver" type="button" data-alvo="nova" aria-label="Mostrar a palavra-passe"><svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg></button>
+      </div>
+
+      <label for="repetir">Repetir a nova palavra-passe</label>
+      <div class="campo">
+        <input id="repetir" type="password" autocomplete="new-password" required>
+        <button class="ver" type="button" data-alvo="repetir" aria-label="Mostrar a palavra-passe"><svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg></button>
+      </div>
+
+      <!-- Mesmas regras da app (ValidacaoPalavraPasse.java) -->
+      <ul class="regras">
+        <li id="rTamanho">Pelo menos 8 caracteres</li>
+        <li id="rLetra">Tem letras</li>
+        <li id="rNumero">Tem números</li>
+        <li id="rIguais">As duas são iguais</li>
+      </ul>
+
+      <button class="botao" id="guardar" type="submit" disabled>Guardar palavra-passe</button>
+      <div class="aviso" id="avisoForm" role="alert"></div>
+    </form>
+
+    <!-- Sucesso -->
+    <div id="sucesso" hidden>
+      <div class="selo" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+      </div>
+      <div class="passos" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="etiqueta">Concluído</div>
+      <h1>Palavra&#8209;passe alterada</h1>
+      <p>Já podes voltar à app EcoPonto e entrar com <span class="email" id="emailSucesso"></span> e a palavra-passe nova.</p>
+      <a class="botao" id="abrirApp" href="#" hidden>Abrir a app EcoPonto</a>
+      <div class="dica">Por segurança, as sessões antigas terminam: se tiveres a app aberta noutro telemóvel, vais ter de voltar a entrar.</div>
+    </div>
+
+    <!-- Erro: link inválido, expirado ou já usado -->
+    <div id="erro" hidden>
+      <div class="selo" aria-hidden="true" style="background:var(--erro-fundo)">
+        <svg viewBox="0 0 24 24" style="fill:var(--erro)"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+      </div>
+      <h1 id="erroTitulo">Este link já não é válido</h1>
+      <p id="erroTexto">Os links para mudar a palavra-passe só funcionam uma vez e expiram ao fim de uma hora.</p>
+      <div class="dica">Abre a app EcoPonto, toca em <strong>“Esqueceste-te da palavra-passe?”</strong> e pede um link novo.</div>
+    </div>
+  </section>
+
+  <footer>EcoPonto · Covilhã · Grupo 08, PDM 2026/27</footer>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  const modo = q.get('mode');
+  const codigo = q.get('oobCode');
+  const chave = q.get('apiKey');
+  const API = 'https://identitytoolkit.googleapis.com/v1/accounts:resetPassword?key=';
+  const MINIMO = 8;
+
+  function mostrar(id) {
+    for (const s of ['aCarregar', 'formulario', 'sucesso', 'erro']) $(s).hidden = s !== id;
+  }
+
+  function erro(titulo, texto) {
+    if (titulo) $('erroTitulo').textContent = titulo;
+    if (texto) $('erroTexto').textContent = texto;
+    mostrar('erro');
+  }
+
+  /** Traduz os códigos de erro do Firebase para mensagens em português. */
+  function mensagem(codigoErro) {
+    const c = String(codigoErro || '');
+    if (c.startsWith('WEAK_PASSWORD')) return 'Palavra-passe demasiado fraca. Usa pelo menos 8 caracteres, com letras e números.';
+    if (c === 'TOO_MANY_ATTEMPTS_TRY_LATER') return 'Demasiadas tentativas. Espera uns minutos e tenta outra vez.';
+    if (c === 'USER_DISABLED') return 'Esta conta foi desativada.';
+    return 'Não foi possível guardar. Verifica a ligação à internet e tenta outra vez.';
+  }
+
+  async function pedir(corpo) {
+    // Sem resposta em 15 s (rede fraca): desiste em vez de ficar a rodar para sempre.
+    const parar = new AbortController();
+    const relogio = setTimeout(() => parar.abort(), 15000);
+    let r;
+    try {
+      r = await fetch(API + encodeURIComponent(chave), {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(corpo), signal: parar.signal,
+      });
+    } catch (e) {
+      throw new Error('SEM_REDE');
+    } finally {
+      clearTimeout(relogio);
+    }
+    const dados = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error((dados.error && dados.error.message) || 'ERRO');
+    return dados;
+  }
+
+  // Botões de mostrar/esconder a palavra-passe.
+  document.querySelectorAll('.ver').forEach((b) => b.addEventListener('click', () => {
+    const campo = $(b.dataset.alvo);
+    const mostra = campo.type === 'password';
+    campo.type = mostra ? 'text' : 'password';
+    b.setAttribute('aria-label', mostra ? 'Esconder a palavra-passe' : 'Mostrar a palavra-passe');
+  }));
+
+  // Regras verificadas enquanto se escreve.
+  function validar() {
+    const n = $('nova').value, r = $('repetir').value;
+    const regras = {
+      rTamanho: n.length >= MINIMO,
+      rLetra: /\p{L}/u.test(n),
+      rNumero: /\d/.test(n),
+      rIguais: n.length > 0 && n === r,
+    };
+    for (const [id, ok] of Object.entries(regras)) $(id).classList.toggle('ok', ok);
+    const tudo = Object.values(regras).every(Boolean);
+    $('guardar').disabled = !tudo;
+    return tudo;
+  }
+  $('nova').addEventListener('input', validar);
+  $('repetir').addEventListener('input', validar);
+
+  $('formulario').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    if (!validar()) return;
+    const botao = $('guardar');
+    botao.disabled = true;
+    botao.textContent = 'A guardar…';
+    $('avisoForm').classList.remove('visivel');
+    try {
+      await pedir({ oobCode: codigo, newPassword: $('nova').value });
+      $('emailSucesso').textContent = $('emailConta').textContent;
+      // Em Android, abre diretamente a app instalada.
+      if (/Android/i.test(navigator.userAgent)) {
+        $('abrirApp').href = 'intent://#Intent;package=pt.ubi.ecoponto;end';
+        $('abrirApp').hidden = false;
+      }
+      mostrar('sucesso');
+    } catch (e) {
+      const c = e.message;
+      if (c === 'EXPIRED_OOB_CODE' || c === 'INVALID_OOB_CODE') { erro(); return; }
+      $('avisoForm').textContent = mensagem(c);
+      $('avisoForm').classList.add('visivel');
+      botao.textContent = 'Guardar palavra-passe';
+      validar();
+    }
+  });
+
+  // Arranque: confirma que o link é válido e mostra o email da conta.
+  (async () => {
+    if (modo !== 'resetPassword') {
+      erro('Link desconhecido', 'Este endereço só serve para criar uma nova palavra-passe da app EcoPonto.');
+      return;
+    }
+    if (!codigo || !chave || !/^[A-Za-z0-9_-]{20,60}$/.test(chave)) { erro(); return; }
+    try {
+      const r = await pedir({ oobCode: codigo });
+      $('emailConta').textContent = r.email || 'a tua conta';
+      mostrar('formulario');
+      $('nova').focus();
+    } catch (e) {
+      if (e.message === 'SEM_REDE') {
+        erro('Sem ligação', 'Não foi possível contactar o servidor. Verifica a internet e abre outra vez o link do email.');
+      } else {
+        erro();
+      }
+    }
+  })();
+})();
+</script>
+</body>
+</html>

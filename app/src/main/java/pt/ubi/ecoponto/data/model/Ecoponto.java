@@ -23,6 +23,12 @@ public class Ecoponto {
     /** Contentores do lixo comum do OpenStreetMap: [20e12, 30e12) (não dão pontos). */
     public static final long BASE_ID_OSM_LIXO = 20_000_000_000_000L;
     public static final long FIM_ID_OSM_LIXO = 30_000_000_000_000L;
+    /**
+     * Lojas do OpenStreetMap que recebem pilhas (e, as de eletrónica e bricolage,
+     * pequenos equipamentos elétricos): [40e12, 50e12).
+     */
+    public static final long BASE_ID_OSM_LOJA = 40_000_000_000_000L;
+    public static final long FIM_ID_OSM_LOJA = 50_000_000_000_000L;
 
     @PrimaryKey
     public long id;
@@ -45,10 +51,17 @@ public class Ecoponto {
                 || (id >= BASE_ID_EGF_LIXO && id < BASE_ID_EGF);
     }
 
+    /** Ponto de entrega dentro de uma loja (supermercado, eletrónica, bricolage). */
+    public boolean daLoja() {
+        return id >= BASE_ID_OSM_LOJA && id < FIM_ID_OSM_LOJA;
+    }
+
     /** Texto da origem dos dados, mostrado no cartão do ecoponto. */
     public String fonte() {
         if (comunidade) return "Adicionado pela comunidade";
         if (daEgf()) return "Fonte: Linha da Reciclagem (Grupo EGF)";
+        if (daLoja()) return "Fonte: OpenStreetMap · as lojas que vendem pilhas têm de as receber "
+                + "gratuitamente (Regulamento UE 2023/1542). Confirma junto da caixa.";
         return "Fonte: OpenStreetMap";
     }
 }

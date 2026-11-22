@@ -35,6 +35,7 @@
         <item>Pilhas</item>
         <item>Óleos</item>
         <item>Roupa</item>
+        <item>Equipamentos elétricos</item>
         <item>Lixo comum</item>
     </string-array>
     <string name="mapa_aproximar">Aproximar o mapa</string>
@@ -116,7 +117,7 @@
 
     <!-- Mapa: legenda e dicas -->
     <string name="mapa_legenda">Legenda das cores</string>
-    <string name="mapa_legenda_rodape">Um ecoponto com vários contentores aparece dividido em fatias. Os números são grupos de ecopontos: toca para aproximar.</string>
+    <string name="mapa_legenda_rodape">Círculo: contentor na rua. Um ecoponto com vários contentores aparece dividido em fatias. Os números são grupos de ecopontos: toca para aproximar.</string>
     <string name="mapa_dica_adicionar">Falta um ecoponto? Mantém o dedo no mapa para o adicionar.</string>
     <string name="legenda_embalagens">Embalagens (amarelo)</string>
     <string name="legenda_papel">Papel e cartão (azul)</string>
@@ -124,6 +125,8 @@
     <string name="legenda_pilhas">Pilhas (vermelho)</string>
     <string name="legenda_oleos">Óleos alimentares (laranja)</string>
     <string name="legenda_roupa">Roupa (roxo)</string>
+    <string name="legenda_eletricos">Equipamentos elétricos e lâmpadas (castanho)</string>
+    <string name="legenda_loja">Quadrado: ponto de entrega dentro de uma loja</string>
     <string name="legenda_lixo">Lixo comum (verde-escuro)</string>
     <string name="legenda_sem_info">Sem informação (cinzento)</string>
     <string name="ok">OK</string>
@@ -200,7 +203,6 @@
     <string name="gestao_sem_app_mapas">Não há nenhuma app de mapas instalada.</string>
     <string name="gestao_sem_alteracoes">Não alteraste o estado nem a resposta.</string>
     <string name="gestao_erro_guardar">Não foi possível guardar: %1$s</string>
-    <string name="triagem_nao_encontrado">Produto %1$s não encontrado. Procura o símbolo de reciclagem na embalagem.</string>
     <string name="triagem_sem_ligacao">Não foi possível consultar o produto (sem ligação ou serviço indisponível). Os produtos já consultados continuam disponíveis offline.</string>
     <string name="report_gps_erro">Erro ao obter a localização.</string>
     <string name="report_sem_permissao_gps">Sem permissão de localização. Ativa-a nas definições do telemóvel para poderes reportar.</string>
@@ -208,7 +210,89 @@
     <string name="gestao_sem_descricao">Sem descrição</string>
     <string name="gestao_recolha_em">Recolha em %1$s · %2$s</string>
     <string name="gestao_linha">%1$s%2$s</string>
-    <string name="mapa_tipos_fonte">%1$s\n%2$s</string>
-    <string name="triagem_codigo_invalido">Código inválido: tem de ter 8 a 14 algarismos (código de barras do produto).</string>
+    <string name="mapa_categoria_rua">Ecoponto na rua</string>
+    <string name="mapa_categoria_loja">Ponto de entrega numa loja</string>
+    <string name="mapa_categoria_lixo">Contentor do lixo comum</string>
+    <string name="mapa_categoria_comunidade">Adicionado pela comunidade</string>
+    <string name="triagem_codigo_invalido">Código inválido: tem de ter 8, 12, 13 ou 14 algarismos (o número por baixo das barras).</string>
+    <string name="triagem_codigo_errado">Este código tem um algarismo errado. Confirma o número por baixo das barras.</string>
+    <string name="triagem_codigo_valor">Código %1$s</string>
+    <string name="triagem_sem_navegador">Não há nenhum navegador instalado.</string>
+    <string name="triagem_contribuir">Ajudar a completar no Open Food Facts</string>
+    <string name="triagem_fonte">Dados: Open Food Facts (ODbL)</string>
+    <string name="triagem_nao_encontrado_titulo">Produto não encontrado</string>
+    <string name="triagem_nao_encontrado_detalhe">Este código ainda não está no Open Food Facts. Procura o símbolo de reciclagem na embalagem; na dúvida, lixo indiferenciado.</string>
+    <string name="triagem_sem_info_detalhe">O produto existe, mas ainda ninguém indicou de que é feita a embalagem.</string>
+    <string name="triagem_leitor_a_instalar">O leitor de códigos está a ser instalado pelo Google Play. Tenta outra vez daqui a uns segundos.</string>
     <string name="triagem_varios_materiais">Embalagem com vários materiais: separa-os antes de depositar.</string>
+
+    <!-- Definições -->
+    <string name="perfil_definicoes">Definições</string>
+    <string name="definicoes_titulo">Definições</string>
+    <string name="voltar">Voltar</string>
+    <string name="guardar">Guardar</string>
+    <string name="definicoes_conta">Conta</string>
+    <string name="definicoes_nome">Nome público</string>
+    <string name="definicoes_nome_info">É o nome que os outros veem no ranking.</string>
+    <string name="definicoes_nome_vazio">Escreve um nome.</string>
+    <string name="definicoes_nome_ok">Nome atualizado.</string>
+    <string name="definicoes_email">Email</string>
+    <string name="definicoes_palavra_passe">Mudar palavra-passe</string>
+    <string name="definicoes_palavra_passe_info">Pede a palavra-passe atual por segurança.</string>
+    <string name="definicoes_pp_google">Entraste com a Google: a palavra-passe muda-se na tua conta Google.</string>
+    <string name="definicoes_pp_atual">Palavra-passe atual</string>
+    <string name="definicoes_pp_nova">Nova palavra-passe</string>
+    <string name="definicoes_pp_repetir">Repetir a nova palavra-passe</string>
+    <string name="definicoes_pp_regra">Pelo menos 8 caracteres, com letras e números.</string>
+    <string name="definicoes_pp_esqueci">Esqueci-me da palavra-passe atual</string>
+    <string name="definicoes_pp_falta_atual">Escreve a palavra-passe atual.</string>
+    <string name="definicoes_pp_curta">Tem de ter pelo menos %1$d caracteres.</string>
+    <string name="definicoes_pp_fraca">Usa letras e números.</string>
+    <string name="definicoes_pp_igual">A nova tem de ser diferente da atual.</string>
+    <string name="definicoes_pp_diferentes">As duas palavras-passe não são iguais.</string>
+    <string name="definicoes_pp_errada">A palavra-passe atual está errada.</string>
+    <string name="definicoes_pp_falhou">Não foi possível mudar. Verifica a ligação e tenta outra vez.</string>
+    <string name="definicoes_pp_ok">Palavra-passe alterada.</string>
+    <string name="definicoes_aparencia">Aparência</string>
+    <string name="definicoes_tema">Tema</string>
+    <string name="definicoes_tema_info">O mapa também muda de cor.</string>
+    <string name="definicoes_tema_sistema">Sistema</string>
+    <string name="definicoes_tema_claro">Claro</string>
+    <string name="definicoes_tema_escuro">Escuro</string>
+    <string name="definicoes_sobre">Sobre</string>
+    <string name="definicoes_fontes">Fontes dos dados</string>
+    <string name="definicoes_fontes_info">De onde vêm os ecopontos e os produtos</string>
+    <string name="definicoes_fontes_texto">• Ecopontos oficiais: Linha da Reciclagem (Grupo EGF / Resiestrela).\n• Pilhões, roupa e lojas: © contribuidores do OpenStreetMap (licença ODbL).\n• Rotas a pé: OSRM.\n• Produtos: Open Food Facts (licença ODbL).\n• Mapa: Google Maps.\n\nAs lojas que vendem pilhas têm de receber as usadas gratuitamente (Regulamento UE 2023/1542).</string>
+    <string name="definicoes_versao">Versão</string>
+    <string name="definicoes_versao_valor">EcoPonto %1$s · Grupo 08, PDM 2026/27</string>
+
+    <!-- Ranking: privacidade -->
+    <string name="ranking_aparecer">Aparecer no ranking</string>
+    <string name="ranking_visivel_info">Os outros veem o teu nome e os teus pontos.</string>
+    <string name="ranking_oculto_info">Estás oculto: o teu nome não aparece e não ocupas posição. Continuas a ganhar pontos no perfil.</string>
+    <string name="ranking_ocultar_titulo">Sair do ranking?</string>
+    <string name="ranking_ocultar_texto">O teu nome deixa de aparecer e não contas para as posições. Os pontos, o nível e o streak ficam no teu perfil e voltas ao ranking quando quiseres.</string>
+    <string name="ranking_ocultar">Ocultar-me</string>
+    <string name="ranking_privacidade_erro">Não foi possível mudar a tua presença no ranking: %1$s</string>
+
+    <!-- Recuperar acesso -->
+    <string name="login_esqueci">Esqueceste-te da palavra-passe?</string>
+    <string name="recuperar_passo1">Passo 1 de 3 · O teu email</string>
+    <string name="recuperar_passo2">Passo 2 de 3 · Abre o email</string>
+    <string name="recuperar_titulo">Recuperar acesso</string>
+    <string name="recuperar_texto">Acontece a todos. Diz-nos o email da tua conta e enviamos-te um link para criares uma palavra-passe nova. Os teus pontos ficam guardados.</string>
+    <string name="recuperar_enviar">Enviar link</string>
+    <string name="recuperar_enviado_titulo">Vê o teu email</string>
+    <string name="recuperar_enviado_texto">Se existir uma conta EcoPonto com %1$s, vais receber um link nos próximos minutos.</string>
+    <string name="recuperar_dica1">Abre o link e escolhe uma palavra-passe nova.</string>
+    <string name="recuperar_dica2">Não chegou? Procura também no spam ou em Promoções.</string>
+    <string name="recuperar_dica3">Depois volta aqui e entra com a palavra-passe nova.</string>
+    <string name="recuperar_abrir_email">Abrir o email</string>
+    <string name="recuperar_reenviar">Reenviar o link</string>
+    <string name="recuperar_reenviar_em">Reenviar daqui a %1$d s</string>
+    <string name="recuperar_outro_email">Usar outro email</string>
+    <string name="recuperar_voltar_login">Voltar ao início de sessão</string>
+    <string name="recuperar_sem_rede">Sem ligação à internet. Tenta outra vez.</string>
+    <string name="recuperar_muitos_pedidos">Demasiados pedidos. Espera uns minutos e tenta outra vez.</string>
+    <string name="recuperar_sem_app_email">Não há nenhuma app de email instalada.</string>
 </resources>

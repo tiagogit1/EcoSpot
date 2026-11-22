@@ -5,6 +5,8 @@ import retrofit2.http.GET;
 import retrofit2.http.Path;
 
 public interface OpenFoodFactsApi {
-    @GET("api/v2/product/{codigo}.json?fields=product_name,packaging,packaging_tags,packaging_text")
+    /** Só os campos usados: nome e embalagem (texto, materiais e partes). */
+    @GET("api/v2/product/{codigo}.json?fields=product_name,product_name_pt,generic_name,brands,"
+            + "packaging,packaging_tags,packaging_text,packaging_materials_tags,packagings")
     Call<OffResponse> produto(@Path("codigo") String codigo);
 }

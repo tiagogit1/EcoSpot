@@ -17,6 +17,18 @@ import pt.ubi.ecoponto.databinding.ItemLinhaBinding;
 public class LinhaAdapter extends RecyclerView.Adapter<LinhaAdapter.Holder> {
 
     private final List<Linha> linhas = new ArrayList<>();
+    private AoTocar aoTocar;
+
+    /** Recebe a posição da linha tocada. */
+    public interface AoTocar {
+        void tocou(int posicao);
+    }
+
+    /** Torna as linhas clicáveis (por omissão não são). */
+    public void aoTocar(AoTocar a) {
+        aoTocar = a;
+        notifyDataSetChanged();
+    }
 
     public void definir(List<Linha> novas) {
         linhas.clear();
@@ -39,6 +51,17 @@ public class LinhaAdapter extends RecyclerView.Adapter<LinhaAdapter.Holder> {
         h.b.subtitulo.setVisibility(
                 l.subtitulo == null || l.subtitulo.isEmpty() ? View.GONE : View.VISIBLE);
         h.b.extra.setText(l.extra);
+        if (aoTocar != null) {
+            h.itemView.setOnClickListener(v -> {
+                int pos = h.getBindingAdapterPosition();
+                if (pos != RecyclerView.NO_POSITION) aoTocar.tocou(pos);
+            });
+            h.itemView.setClickable(true);
+            android.util.TypedValue v = new android.util.TypedValue();
+            h.itemView.getContext().getTheme().resolveAttribute(
+                    android.R.attr.selectableItemBackground, v, true);
+            h.itemView.setBackgroundResource(v.resourceId);
+        }
     }
 
     @Override
