@@ -146,6 +146,18 @@ Testes unitários:
 - **Sem rede:** ativa o modo de avião depois de carregar o mapa uma vez; os
   ecopontos e os produtos já consultados continuam disponíveis.
 
+## Trabalho futuro: recompensas
+
+Os pontos ainda não se trocam por nada. Ideias para dar-lhes valor real:
+
+- **Comércio local:** parceiros da Covilhã oferecem descontos a partir de um nível
+  (ex.: "Guardião" = 5 % num café aderente), validados por um código QR único gerado
+  no servidor (Cloud Function), para não poder ser copiado.
+- **Tarifa de resíduos:** a Câmara/ADC poderia descontar na fatura da água a quem
+  recicla com regularidade (modelo "PAYT – pague consoante o que deita fora").
+- **Desafios de bairro:** ranking por freguesia e prémio coletivo (ex.: árvores
+  plantadas) para a freguesia com mais visitas a ecopontos no mês.
+
 ## Limitações conhecidas
 
 - **Fontes de ecopontos.** O OpenStreetMap tem poucos ecopontos na Covilhã
