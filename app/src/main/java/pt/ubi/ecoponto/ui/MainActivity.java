@@ -28,6 +28,14 @@ import pt.ubi.ecoponto.ui.scanner.ScannerFragment;
 /** Ecrã principal: navegação inferior entre os cinco separadores. */
 public class MainActivity extends AppCompatActivity {
 
+    private ActivityMainBinding b;
+    private android.net.ConnectivityManager.NetworkCallback redeCallback;
+
+    /** Pedido da permissão de notificações (Android 13+), feito uma única vez. */
+    private final androidx.activity.result.ActivityResultLauncher<String> pedirNotificacoes =
+            registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts
+                    .RequestPermission(), dada -> { });
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -40,7 +48,7 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        ActivityMainBinding b = ActivityMainBinding.inflate(getLayoutInflater());
+        b = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(b.getRoot());
         Ecra.ajustarMargens(b.raiz, false);
 
@@ -54,6 +62,65 @@ public class MainActivity extends AppCompatActivity {
         // Conta o uso de hoje para o streak (e cria o perfil no primeiro login).
         // O convidado não tem perfil (nem pontos, nem streak).
         if (savedInstanceState == null && !user.isAnonymous()) registarUso(nomeDe(user), 0);
+
+        if (!user.isAnonymous()) {
+            // Atualiza o estado do email (pode ter sido confirmado noutro dispositivo).
+            if (!user.isEmailVerified()) {
+                user.reload().addOnSuccessListener(v -> {
+                    FirebaseUser u = FirebaseAuth.getInstance().getCurrentUser();
+                    if (u != null && u.isEmailVerified()) u.getIdToken(true);
+                });
+            }
+            // Avisos quando a Câmara responde.
+            pt.ubi.ecoponto.util.AvisosWorker.agendar(this);
+            pedirPermissaoNotificacoes();
+        }
+    }
+
+    private void pedirPermissaoNotificacoes() {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) return;
+        if (androidx.core.content.ContextCompat.checkSelfPermission(this,
+                android.Manifest.permission.POST_NOTIFICATIONS)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED) return;
+        android.content.SharedPreferences p = getSharedPreferences("definicoes", MODE_PRIVATE);
+        if (p.getBoolean("notificacoes_pedidas", false)) return;
+        p.edit().putBoolean("notificacoes_pedidas", true).apply();
+        pedirNotificacoes.launch(android.Manifest.permission.POST_NOTIFICATIONS);
+    }
+
+    // ------------------------------------------------------------ modo offline
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (b == null) return;
+        android.net.ConnectivityManager cm = getSystemService(android.net.ConnectivityManager.class);
+        mostrarRede(cm.getActiveNetwork() != null);
+        redeCallback = new android.net.ConnectivityManager.NetworkCallback() {
+            @Override
+            public void onAvailable(@androidx.annotation.NonNull android.net.Network n) {
+                runOnUiThread(() -> mostrarRede(true));
+            }
+
+            @Override
+            public void onLost(@androidx.annotation.NonNull android.net.Network n) {
+                runOnUiThread(() -> mostrarRede(cm.getActiveNetwork() != null));
+            }
+        };
+        cm.registerDefaultNetworkCallback(redeCallback);
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (redeCallback != null) {
+            getSystemService(android.net.ConnectivityManager.class).unregisterNetworkCallback(redeCallback);
+            redeCallback = null;
+        }
+    }
+
+    private void mostrarRede(boolean temRede) {
+        if (b != null) b.semRede.setVisibility(temRede ? android.view.View.GONE : android.view.View.VISIBLE);
     }
 
     /**
@@ -64,6 +131,12 @@ public class MainActivity extends AppCompatActivity {
         UserRepository repo = new UserRepository();
         repo.registarUsoDiario(nome, (v, erro) -> {
             if (erro == null) {
+                // Contas antigas com o nome tirado do email passam a "Munícipe".
+                repo.corrigirNomeDoEmail((mudou, e) -> {
+                    if (Boolean.TRUE.equals(mudou) && !isFinishing()) {
+                        Toast.makeText(this, R.string.nome_email_corrigido, Toast.LENGTH_LONG).show();
+                    }
+                });
                 // Pontos dos reportes que a Câmara entretanto resolveu.
                 repo.reclamarPremiosReportes((n, e) -> {
                     if (n != null && n > 0 && !isFinishing()) {
@@ -108,11 +181,12 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private static String nomeDe(FirebaseUser u) {
+        // As regras só aceitam nomes válidos (letras, 3 a 24): o nome da conta Google
+        // pode não servir (ex.: muito longo), por isso adapta-se ou usa-se "Munícipe".
         if (u.getDisplayName() != null && !u.getDisplayName().trim().isEmpty()) {
-            return u.getDisplayName().trim();
+            return pt.ubi.ecoponto.util.NomePublico.sugerir(u.getDisplayName());
         }
-        // Nunca guardamos o email no perfil público: só a parte antes do @.
-        String email = u.getEmail();
-        return email == null ? "Munícipe" : email.substring(0, Math.max(1, email.indexOf('@')));
+        // Nunca se usa o email (nem parte dele) no ranking público: é um dado pessoal.
+        return UserRepository.NOME_OMISSAO;
     }
 }

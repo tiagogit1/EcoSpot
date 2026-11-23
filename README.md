@@ -1,6 +1,6 @@
 # EcoSpot — Gestão Inteligente de Resíduos
 
-App Android nativa em **Java** (Grupo 08, Programação de Dispositivos Móveis 2026/27).
+App Android nativa em **Java** (Programação de Dispositivos Móveis 2026/27).
 Os munícipes veem o ecoponto mais próximo, reportam caixotes cheios e ganham
 pontos por reciclar.
 
@@ -130,10 +130,25 @@ Para demonstrações, usa a versão otimizada (muito mais fluida que a de depura
 ./gradlew installRelease
 ```
 
-Testes unitários:
+Testes unitários (JVM: triagem, nomes, distâncias, pontos…):
 
 ```bash
 ./gradlew testDebugUnitTest
+```
+
+Testes de interface (Espresso), com um emulador Android ligado. Correm contra os
+emuladores do Firebase (autenticação e Firestore com as regras verdadeiras), por isso
+não tocam nos dados reais: registo, email por confirmar, nome público e prazo de 30
+dias, freguesia, exportar e apagar conta, denúncia de nomes, modo convidado e triagem.
+
+```bash
+npx firebase-tools emulators:exec --only auth,firestore --project ecoponto-pdm "./gradlew connectedDebugAndroidTest"
+```
+
+Testes das regras de segurança (Node.js):
+
+```bash
+cd testes-regras && npx firebase-tools emulators:exec --only firestore --project demo-ecoponto "node --test"
 ```
 
 ## Como testar no emulador

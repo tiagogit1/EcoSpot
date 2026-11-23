@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2E7D32">
+<title>EcoSpot · Política de privacidade</title>
+<style>
+  :root {
+    --verde: #2E7D32; --verde-escuro: #1B5E20; --verde-claro: #E3F4E1; --folha: #66BB6A;
+    --fundo: #F6F9F4; --cartao: #FFFFFF; --texto: #18221A; --texto-2: #55625A; --linha: #DCE5DA;
+    --sombra: 0 18px 50px rgba(27, 94, 32, .14); --no-botao: #FFFFFF;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --verde: #8BD68E; --verde-escuro: #B7F0B9; --verde-claro: #1F3A22;
+      --fundo: #0F1511; --cartao: #18201A; --texto: #E6EEE5; --texto-2: #A6B3A8; --linha: #2C3A2F;
+      --sombra: 0 18px 50px rgba(0, 0, 0, .45); --no-botao: #0F1511;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--fundo); color: var(--texto);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background-image: radial-gradient(circle at 15% -10%, var(--verde-claro) 0, transparent 45%),
+                      radial-gradient(circle at 110% 20%, var(--verde-claro) 0, transparent 35%);
+  }
+  main { max-width: 680px; margin: 0 auto; padding: 32px 16px 40px; }
+  .marca { display: flex; align-items: center; gap: 10px; justify-content: center; margin-bottom: 22px; }
+  .marca svg { width: 34px; height: 34px; }
+  .marca span { font-weight: 800; font-size: 22px; letter-spacing: -.02em; color: var(--verde-escuro); }
+  .cartao { background: var(--cartao); border: 1px solid var(--linha); border-radius: 28px;
+            box-shadow: var(--sombra); padding: 28px 22px 24px; }
+  .selo { width: 84px; height: 84px; border-radius: 50%; margin: 0 auto 18px; display: grid; place-items: center;
+          background: var(--verde-claro); position: relative; animation: entra .5s ease-out both; }
+  .selo svg { width: 42px; height: 42px; fill: var(--verde); }
+  .selo .folha { position: absolute; right: -4px; bottom: -2px; width: 30px; height: 30px; fill: var(--folha);
+                 transform: rotate(-12deg); }
+  @keyframes entra { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .selo { animation: none; } }
+  .passos { display: flex; gap: 6px; margin: 0 0 8px; }
+  .passos i { flex: 1; height: 6px; border-radius: 4px; background: var(--verde); }
+  .etiqueta { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--verde); }
+  h1 { font-size: 26px; line-height: 1.2; letter-spacing: -.02em; margin: 10px 0 8px; }
+  p { margin: 0 0 14px; color: var(--texto-2); }
+  ol { margin: 4px 0 0; padding-left: 20px; color: var(--texto); }
+  ol li { margin: 6px 0; }
+  .botao { display: block; width: 100%; margin-top: 20px; padding: 16px; border-radius: 999px; background: var(--verde);
+           color: var(--no-botao); font-weight: 700; text-align: center; text-decoration: none; }
+  .dica { margin-top: 18px; padding: 14px; border-radius: 16px; background: var(--verde-claro); font-size: 14px; }
+  footer { text-align: center; margin-top: 22px; font-size: 13px; color: var(--texto-2); }
+  [hidden] { display: none !important; }
+  h2 { font-size: 18px; margin: 22px 0 6px; color: var(--texto); }
+  ul { margin: 4px 0 10px; padding-left: 20px; color: var(--texto-2); }
+  ul li { margin: 4px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 6px 0 10px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+  th { color: var(--texto); } td { color: var(--texto-2); }
+  .tabela { overflow-x: auto; }
+</style>
+</head>
+<body>
+<main>
+  <div class="marca" aria-hidden="true">
+    <svg viewBox="0 0 24 24"><path fill="#66BB6A" d="M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66.95-2.3c.48.17.98.3 1.34.3C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75C7 8 17 8 17 8z"/></svg>
+    <span>EcoSpot</span>
+  </div>
+  <div class="cartao">
+    <div class="etiqueta">Privacidade</div>
+    <h1>Política de privacidade</h1>
+    <p>A EcoSpot é uma app académica (Programação de Dispositivos Móveis, Universidade da Beira Interior, 2026/27) que ajuda a separar e a depositar os resíduos no concelho da Covilhã. Esta página explica que dados guardamos, porquê e como os podes ver ou apagar, de acordo com o Regulamento Geral sobre a Proteção de Dados (RGPD).</p>
+
+    <h2>Que dados guardamos</h2>
+    <div class="tabela"><table>
+      <tr><th>Dado</th><th>Para quê</th><th>Quem vê</th></tr>
+      <tr><td>Email e palavra-passe (ou conta Google)</td><td>Iniciar sessão e recuperar o acesso</td><td>Só tu (a palavra-passe nunca é guardada em texto: o Firebase guarda só um hash)</td></tr>
+      <tr><td>Nome público e freguesia</td><td>Ranking</td><td>Todos os utilizadores, se escolheres aparecer no ranking</td></tr>
+      <tr><td>Pontos, nível e dias seguidos</td><td>Sistema de pontos</td><td>Só tu (no ranking só aparecem os pontos)</td></tr>
+      <tr><td>Visitas a ecopontos (ecoponto, dia e local)</td><td>Dar pontos uma vez por ecoponto e por dia</td><td>Só tu</td></tr>
+      <tr><td>Reportes (tipo, descrição, fotografia e local)</td><td>A Câmara resolver o problema</td><td>Tu e os gestores da Câmara</td></tr>
+      <tr><td>Pedidos de recolha de monos (morada e data)</td><td>Agendar a recolha</td><td>Tu e os gestores da Câmara</td></tr>
+      <tr><td>Ecopontos que acrescentaste</td><td>Completar o mapa</td><td>Todos os utilizadores</td></tr>
+    </table></div>
+    <p>A tua localização só é usada no telemóvel, para mostrar o ecoponto mais próximo e confirmar a visita. Só é enviada para o servidor quando registas uma visita, fazes um reporte ou acrescentas um ecoponto.</p>
+    <p>Os produtos que consultas na triagem ficam só no telemóvel. A pesquisa é feita no Open Food Facts apenas com o código de barras, sem dados teus.</p>
+
+    <h2>Onde ficam os dados</h2>
+    <p>Na Google Firebase (Cloud Firestore e Authentication), na região europeia (eur3). Não vendemos nem partilhamos os dados com terceiros, nem usamos publicidade.</p>
+
+    <h2>Os teus direitos</h2>
+    <ul>
+      <li><strong>Ver e levar os dados:</strong> em Perfil → Definições → Exportar os meus dados recebes um ficheiro JSON com tudo o que está guardado sobre ti.</li>
+      <li><strong>Corrigir:</strong> podes mudar o nome e a freguesia nas Definições.</li>
+      <li><strong>Não aparecer no ranking:</strong> desliga "Aparecer no ranking" no separador Ranking.</li>
+      <li><strong>Apagar:</strong> em Perfil → Definições → Apagar conta, apagamos a conta e todos os dados acima, para sempre.</li>
+    </ul>
+
+    <h2>Modo convidado</h2>
+    <p>Se entrares como convidado não guardamos nenhum dado pessoal: só uma sessão anónima, que é apagada quando crias conta ou terminas a sessão.</p>
+
+    <h2>Contacto</h2>
+    <p>Para qualquer questão sobre os teus dados, contacta a equipa do projeto através da Universidade da Beira Interior.</p>
+    <p class="dica">Última atualização: novembro de 2026.</p>
+  </div>
+  <footer>EcoSpot · Covilhã · PDM 2026/27</footer>
+</main>
+</body>
+</html>

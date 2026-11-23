@@ -19,6 +19,7 @@ import com.google.firebase.firestore.DocumentSnapshot;
 
 import pt.ubi.ecoponto.R;
 import pt.ubi.ecoponto.ui.common.Convidado;
+import pt.ubi.ecoponto.ui.common.EmailPorConfirmar;
 import pt.ubi.ecoponto.databinding.FragmentProfileBinding;
 import pt.ubi.ecoponto.ui.LoginActivity;
 import pt.ubi.ecoponto.ui.bulky.BulkyActivity;
@@ -59,6 +60,11 @@ public class ProfileFragment extends Fragment {
         if (u != null) b.email.setText(u.getEmail());
         mostrar(u == null ? null : u.getDisplayName(), 0, 0);
 
+        // Aviso de email por confirmar (as regras não dão pontos sem confirmação).
+        b.avisoEmail.setVisibility(u != null && !u.isEmailVerified() ? View.VISIBLE : View.GONE);
+        b.btnConfirmarEmail.setOnClickListener(v -> EmailPorConfirmar.mostrar(requireActivity(),
+                () -> { if (b != null) b.avisoEmail.setVisibility(View.GONE); }));
+
         b.btnDefinicoes.setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), DefinicoesActivity.class)));
         b.btnVolumosos.setOnClickListener(v ->
@@ -66,6 +72,7 @@ public class ProfileFragment extends Fragment {
         b.btnGestao.setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), GestaoActivity.class)));
         b.btnSair.setOnClickListener(v -> {
+            pt.ubi.ecoponto.util.AvisosWorker.cancelar(requireContext());
             FirebaseAuth.getInstance().signOut();
             startActivity(new Intent(requireContext(), LoginActivity.class));
             requireActivity().finish();
@@ -87,6 +94,14 @@ public class ProfileFragment extends Fragment {
                         Toast.LENGTH_LONG).show();
             }
         });
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // O email pode ter sido confirmado entretanto (ex.: nas Definições).
+        FirebaseUser u = FirebaseAuth.getInstance().getCurrentUser();
+        if (b != null) b.avisoEmail.setVisibility(u != null && !u.isEmailVerified() ? View.VISIBLE : View.GONE);
     }
 
     @Override

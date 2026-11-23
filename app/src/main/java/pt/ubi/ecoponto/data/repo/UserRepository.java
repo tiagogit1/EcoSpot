@@ -70,12 +70,15 @@ public class UserRepository {
     }
 
     private static final String[] CAMPOS_PUBLICOS =
-            {"nome", "pontos", "semana", "pontosSemana", "mes", "pontosMes"};
+            {"nome", "pontos", "semana", "pontosSemana", "mes", "pontosMes", "freguesia"};
 
     /** Cópia pública do perfil para o ranking: valores novos, ou os atuais se não mudaram. */
     private static Map<String, Object> espelho(DocumentSnapshot s, Map<String, Object> novo) {
         Map<String, Object> r = new HashMap<>();
-        for (String c : CAMPOS_PUBLICOS) r.put(c, novo.containsKey(c) ? novo.get(c) : s.get(c));
+        for (String c : CAMPOS_PUBLICOS) {
+            Object v = novo.containsKey(c) ? novo.get(c) : s.get(c);
+            if (v != null) r.put(c, v); // a freguesia é opcional
+        }
         return r;
     }
 
@@ -100,6 +103,10 @@ public class UserRepository {
         if (e instanceof FirebaseFirestoreException) {
             FirebaseFirestoreException.Code c = ((FirebaseFirestoreException) e).getCode();
             if (c == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                FirebaseUser u = FirebaseAuth.getInstance().getCurrentUser();
+                if (u != null && !u.isAnonymous() && !u.isEmailVerified()) {
+                    return "Confirma primeiro o teu email (abre o link que te enviámos) e tenta outra vez.";
+                }
                 return "O servidor recusou a operação. Confirma que a data e a hora do "
                         + "telemóvel estão certas e tenta outra vez.";
             }
@@ -174,6 +181,31 @@ public class UserRepository {
     }
 
     /**
+    /** Nome público por omissão: nunca deriva do email (é um dado pessoal). */
+    public static final String NOME_OMISSAO = pt.ubi.ecoponto.util.NomePublico.OMISSAO;
+
+    /**
+     * Versões antigas usavam a parte do email antes do @ como nome público no ranking.
+     * Se o perfil ainda tem esse nome, troca-o por "Munícipe" (o utilizador pode
+     * escolher outro nas Definições).
+     */
+    public void corrigirNomeDoEmail(Callback<Boolean> cb) {
+        FirebaseUser u = auth.getCurrentUser();
+        if (u == null || u.getEmail() == null || u.getEmail().indexOf('@') < 1) {
+            cb.onResult(false, null);
+            return;
+        }
+        String prefixo = u.getEmail().substring(0, u.getEmail().indexOf('@'));
+        userRef().get().addOnSuccessListener(s -> {
+            if (!prefixo.equalsIgnoreCase(s.getString("nome"))) {
+                cb.onResult(false, null);
+                return;
+            }
+            mudarNome(NOME_OMISSAO, (v, e) -> cb.onResult(e == null, e));
+        }).addOnFailureListener(e -> cb.onResult(false, mensagem(e)));
+    }
+
+    /**
      * Muda o nome público (perfil e ranking na mesma transação: as regras exigem
      * que o ranking seja cópia exata do perfil).
      */
@@ -184,6 +216,9 @@ public class UserRepository {
                     if (!s.exists()) throw recusa("O perfil ainda não foi criado. Tenta outra vez.");
                     Map<String, Object> d = new HashMap<>();
                     d.put("nome", nome);
+                    // O servidor só deixa mudar uma vez a cada 30 dias (voltar ao nome
+                    // por omissão não conta) e guarda a data com o relógio dele.
+                    if (!NOME_OMISSAO.equals(nome)) d.put("nomeAlteradoEm", FieldValue.serverTimestamp());
                     t.update(ref, d);
                     espelhar(t, s, d);
                     return null;
@@ -208,6 +243,129 @@ public class UserRepository {
                     else t.set(rankingRef(), espelho(s, new HashMap<>()));
                     return null;
                 }).addOnSuccessListener(v -> cb.onResult(null, null))
+                .addOnFailureListener(e -> cb.onResult(null, mensagem(e)));
+    }
+
+    /** Freguesia do utilizador (ranking por freguesia). */
+    public void definirFreguesia(String freguesia, Callback<Void> cb) {
+        DocumentReference ref = userRef();
+        db.runTransaction(t -> {
+                    DocumentSnapshot s = t.get(ref);
+                    if (!s.exists()) throw recusa("O perfil ainda não foi criado. Tenta outra vez.");
+                    Map<String, Object> d = new HashMap<>();
+                    d.put("freguesia", freguesia);
+                    t.update(ref, d);
+                    espelhar(t, s, d);
+                    return null;
+                }).addOnSuccessListener(v -> cb.onResult(null, null))
+                .addOnFailureListener(e -> cb.onResult(null, mensagem(e)));
+    }
+
+    // ------------------------------------------------------------------ RGPD
+
+    /**
+     * Todos os dados guardados sobre o utilizador, em JSON (direito de acesso e
+     * portabilidade). As fotografias dos reportes não vão no ficheiro (são grandes).
+     */
+    public void exportarDados(Callback<String> cb) {
+        String eu = uid();
+        com.google.android.gms.tasks.Task<DocumentSnapshot> perfil = userRef().get();
+        com.google.android.gms.tasks.Task<QuerySnapshot> visitas = userRef().collection("checkins").get();
+        com.google.android.gms.tasks.Task<QuerySnapshot> reportes =
+                db.collection("reports").whereEqualTo("uid", eu).get();
+        com.google.android.gms.tasks.Task<QuerySnapshot> recolhas =
+                db.collection("recolhas").whereEqualTo("uid", eu).get();
+        com.google.android.gms.tasks.Task<QuerySnapshot> ecopontos =
+                db.collection("ecopontos_comunidade").whereEqualTo("uid", eu).get();
+        com.google.android.gms.tasks.Tasks.whenAllSuccess(perfil, visitas, reportes, recolhas, ecopontos)
+                .addOnSuccessListener(r -> {
+                    try {
+                        org.json.JSONObject j = new org.json.JSONObject();
+                        FirebaseUser u = auth.getCurrentUser();
+                        j.put("exportadoEm", new java.util.Date().toString());
+                        j.put("conta", new org.json.JSONObject()
+                                .put("uid", eu)
+                                .put("email", u == null ? null : u.getEmail())
+                                .put("emailConfirmado", u != null && u.isEmailVerified()));
+                        j.put("perfil", json(perfil.getResult().getData()));
+                        j.put("visitas", json(visitas.getResult()));
+                        j.put("reportes", json(reportes.getResult()));
+                        j.put("pedidosDeRecolha", json(recolhas.getResult()));
+                        j.put("ecopontosAdicionados", json(ecopontos.getResult()));
+                        cb.onResult(j.toString(2), null);
+                    } catch (org.json.JSONException e) {
+                        cb.onResult(null, e.getMessage());
+                    }
+                })
+                .addOnFailureListener(e -> cb.onResult(null, mensagem(e)));
+    }
+
+    private static org.json.JSONArray json(QuerySnapshot q) throws org.json.JSONException {
+        org.json.JSONArray a = new org.json.JSONArray();
+        for (DocumentSnapshot d : q.getDocuments()) {
+            org.json.JSONObject o = json(d.getData());
+            o.put("id", d.getId());
+            a.put(o);
+        }
+        return a;
+    }
+
+    private static org.json.JSONObject json(Map<String, Object> m) throws org.json.JSONException {
+        org.json.JSONObject o = new org.json.JSONObject();
+        if (m == null) return o;
+        for (Map.Entry<String, Object> e : m.entrySet()) {
+            Object v = e.getValue();
+            if (v instanceof Timestamp) v = ((Timestamp) v).toDate().toString();
+            else if (v instanceof Map) {
+                @SuppressWarnings("unchecked") Map<String, Object> mm = (Map<String, Object>) v;
+                v = json(mm);
+            }
+            o.put(e.getKey(), v);
+        }
+        return o;
+    }
+
+    /**
+     * Apaga todos os dados do utilizador na base de dados: perfil, visitas, entrada do
+     * ranking, reportes (com fotografia e prémio), pedidos de recolha e ecopontos que
+     * acrescentou. Não apaga a conta de autenticação (isso é feito a seguir, na app).
+     */
+    public void apagarDados(Callback<Void> cb) {
+        String eu = uid();
+        com.google.android.gms.tasks.Task<QuerySnapshot> visitas = userRef().collection("checkins").get();
+        com.google.android.gms.tasks.Task<QuerySnapshot> reportes =
+                db.collection("reports").whereEqualTo("uid", eu).get();
+        com.google.android.gms.tasks.Task<QuerySnapshot> recolhas =
+                db.collection("recolhas").whereEqualTo("uid", eu).get();
+        com.google.android.gms.tasks.Task<QuerySnapshot> ecopontos =
+                db.collection("ecopontos_comunidade").whereEqualTo("uid", eu).get();
+        com.google.android.gms.tasks.Tasks.whenAllSuccess(visitas, reportes, recolhas, ecopontos)
+                .onSuccessTask(r -> {
+                    // Lotes de até 450 operações (o limite do Firestore é 500). O primeiro
+                    // lote apaga o perfil: as regras só deixam apagar visitas sem perfil.
+                    List<DocumentReference> apagar = new ArrayList<>();
+                    apagar.add(userRef());
+                    apagar.add(rankingRef());
+                    for (DocumentSnapshot d : visitas.getResult()) apagar.add(d.getReference());
+                    for (DocumentSnapshot d : reportes.getResult()) {
+                        apagar.add(d.getReference().collection("foto").document("imagem"));
+                        apagar.add(d.getReference().collection("premio").document("p"));
+                        apagar.add(d.getReference());
+                    }
+                    for (DocumentSnapshot d : recolhas.getResult()) apagar.add(d.getReference());
+                    for (DocumentSnapshot d : ecopontos.getResult()) apagar.add(d.getReference());
+                    com.google.android.gms.tasks.Task<Void> cadeia = com.google.android.gms.tasks.Tasks.forResult(null);
+                    for (int i = 0; i < apagar.size(); i += 450) {
+                        final List<DocumentReference> lote = apagar.subList(i, Math.min(apagar.size(), i + 450));
+                        cadeia = cadeia.onSuccessTask(x -> {
+                            WriteBatch b = db.batch();
+                            for (DocumentReference ref : lote) b.delete(ref);
+                            return b.commit();
+                        });
+                    }
+                    return cadeia;
+                })
+                .addOnSuccessListener(v -> cb.onResult(null, null))
                 .addOnFailureListener(e -> cb.onResult(null, mensagem(e)));
     }
 
@@ -298,6 +456,28 @@ public class UserRepository {
 
     // ---------------------------------------------------------------- reports
 
+    /** Tipo dos reportes que denunciam um nome impróprio no ranking. */
+    public static final String TIPO_DENUNCIA_NOME = "Nome impróprio no ranking";
+
+    /**
+     * Denuncia um nome do ranking: cria um reporte para a Câmara, com o id da conta,
+     * para o gestor poder repor o nome por omissão.
+     */
+    public void denunciarNome(String uidDenunciado, String nome, Callback<Void> cb) {
+        Map<String, Object> d = new HashMap<>();
+        d.put("uid", uid());
+        d.put("tipo", TIPO_DENUNCIA_NOME);
+        String texto = "Nome: " + nome + " · conta: " + uidDenunciado;
+        d.put("descricao", texto.length() > 300 ? texto.substring(0, 300) : texto);
+        d.put("lat", 40.2806); // centro da Covilhã (a denúncia não tem um local)
+        d.put("lng", -7.5044);
+        d.put("estado", "Pendente");
+        d.put("criadoEm", FieldValue.serverTimestamp());
+        db.collection("reports").add(d)
+                .addOnSuccessListener(r -> cb.onResult(null, null))
+                .addOnFailureListener(e -> cb.onResult(null, mensagem(e)));
+    }
+
     /**
      * Cria um reporte (sem pontos imediatos). A fotografia vai para um documento à
      * parte (reports/{id}/foto/imagem), para a lista do gestor não a descarregar.
@@ -342,7 +522,10 @@ public class UserRepository {
                 .whereEqualTo("estado", "Resolvido").get()
                 .addOnSuccessListener(q -> {
                     List<String> ids = new ArrayList<>();
-                    for (DocumentSnapshot d : q.getDocuments()) ids.add(d.getId());
+                    for (DocumentSnapshot d : q.getDocuments()) {
+                        // Denunciar nomes não dá pontos (senão era uma forma de os ganhar).
+                        if (!TIPO_DENUNCIA_NOME.equals(d.getString("tipo"))) ids.add(d.getId());
+                    }
                     premiar(ids, 0, 0, cb);
                 })
                 .addOnFailureListener(e -> {
@@ -466,11 +649,20 @@ public class UserRepository {
 
     // ---------------------------------------------------------------- ranking
 
-    public void ranking(Periodo periodo, Callback<List<Linha>> cb) {
+    /**
+     * @param freguesia null = todo o concelho; senão só quem escolheu essa freguesia
+     *                  (filtrada no servidor; o período é filtrado aqui, para não
+     *                  precisar de índices compostos)
+     */
+    public void ranking(Periodo periodo, String freguesia, Callback<List<Linha>> cb) {
         long agora = System.currentTimeMillis();
         final String campoPontos;
         Query q = db.collection("ranking");
-        switch (periodo) {
+        if (freguesia != null) {
+            campoPontos = periodo == Periodo.SEMANA ? "pontosSemana"
+                    : periodo == Periodo.MES ? "pontosMes" : "pontos";
+            q = q.whereEqualTo("freguesia", freguesia).limit(500);
+        } else switch (periodo) {
             case SEMANA:
                 campoPontos = "pontosSemana";
                 q = q.whereEqualTo("semana", Gamification.semana(agora)).limit(200);
@@ -486,8 +678,12 @@ public class UserRepository {
         String eu = uid();
         q.get().addOnSuccessListener(res -> {
             List<DocumentSnapshot> docs = new ArrayList<>();
+            long semana = Gamification.semana(agora), mes = Gamification.mes(agora);
             for (DocumentSnapshot d : res.getDocuments()) {
-                if (num(d, campoPontos) > 0) docs.add(d);
+                if (num(d, campoPontos) <= 0) continue;
+                if (periodo == Periodo.SEMANA && num(d, "semana") != semana) continue;
+                if (periodo == Periodo.MES && num(d, "mes") != mes) continue;
+                docs.add(d);
             }
             docs.sort((a, b) -> Long.compare(num(b, campoPontos), num(a, campoPontos)));
             List<Linha> linhas = new ArrayList<>();
@@ -497,7 +693,7 @@ public class UserRepository {
                 String nome = d.getString("nome") == null ? "Anónimo" : d.getString("nome");
                 if (d.getId().equals(eu)) nome += " (tu)";
                 linhas.add(new Linha((i + 1) + ".º  " + nome,
-                        Gamification.nivel(num(d, "pontos")).nome, pts + " pts"));
+                        Gamification.nivel(num(d, "pontos")).nome, pts + " pts", d.getId()));
             }
             cb.onResult(linhas, null);
         }).addOnFailureListener(e -> cb.onResult(null, mensagem(e)));

@@ -34,6 +34,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import pt.ubi.ecoponto.R;
+import pt.ubi.ecoponto.ui.common.EmailPorConfirmar;
 import pt.ubi.ecoponto.ui.common.Convidado;
 import pt.ubi.ecoponto.data.repo.UserRepository;
 import pt.ubi.ecoponto.databinding.FragmentReportBinding;
@@ -220,6 +221,7 @@ public class ReportFragment extends Fragment {
     // ------------------------------------------------------------------ envio
 
     private void enviar() {
+        if (!EmailPorConfirmar.verificar(requireActivity())) return;
         String tipo = b.tipo.getText().toString().trim();
         String descricao = b.descricao.getText() == null
                 ? "" : b.descricao.getText().toString().trim();

@@ -79,6 +79,36 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content" />
 
+    <!-- Âmbito: todo o concelho ou só a freguesia do utilizador -->
+    <com.google.android.material.button.MaterialButtonToggleGroup
+        android:id="@+id/ambito"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="8dp"
+        app:checkedButton="@id/ambitoConcelho"
+        app:selectionRequired="true"
+        app:singleSelection="true">
+
+        <Button
+            android:id="@+id/ambitoConcelho"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/ranking_concelho" />
+
+        <Button
+            android:id="@+id/ambitoFreguesia"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/ranking_minha_freguesia" />
+    </com.google.android.material.button.MaterialButtonToggleGroup>
+
     <com.google.android.material.progressindicator.LinearProgressIndicator
         android:id="@+id/progresso"
         android:layout_width="match_parent"

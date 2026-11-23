@@ -18,6 +18,7 @@ import androidx.credentials.GetCredentialRequest;
 import androidx.credentials.GetCredentialResponse;
 import androidx.credentials.exceptions.GetCredentialCancellationException;
 import androidx.credentials.exceptions.GetCredentialException;
+import androidx.credentials.exceptions.NoCredentialException;
 
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
@@ -86,6 +87,8 @@ public class LoginActivity extends AppCompatActivity {
         b.btnPrincipal.setOnClickListener(v -> submeter());
         b.btnGoogle.setOnClickListener(v -> entrarComGoogle());
         b.btnConvidado.setOnClickListener(v -> entrarComoConvidado());
+        b.btnPrivacidade.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW,
+                android.net.Uri.parse(getString(R.string.url_privacidade)))));
         b.btnEsqueci.setOnClickListener(v -> startActivity(new Intent(this, RecuperarActivity.class)
                 .putExtra(RecuperarActivity.EXTRA_EMAIL, texto(b.email))));
     }
@@ -142,7 +145,11 @@ public class LoginActivity extends AppCompatActivity {
         String password = b.password.getText() == null ? "" : b.password.getText().toString();
 
         // Validação com os erros apresentados junto de cada campo.
-        b.campoNome.setError(modoRegisto && nome.isEmpty() ? getString(R.string.login_erro_nome) : null);
+        // O nome aparece no ranking: as mesmas regras do servidor (letras, 3 a 24, sem
+        // palavras reservadas nem palavrões).
+        String problemaNome = modoRegisto ? pt.ubi.ecoponto.ui.profile.DefinicoesActivity
+                .mensagemNome(this, pt.ubi.ecoponto.util.NomePublico.problema(nome)) : null;
+        b.campoNome.setError(problemaNome);
         b.campoEmail.setError(Patterns.EMAIL_ADDRESS.matcher(email).matches()
                 ? null : getString(R.string.login_erro_email));
         b.campoPassword.setError(password.length() >= 6 ? null : getString(R.string.login_erro_password));
@@ -158,6 +165,8 @@ public class LoginActivity extends AppCompatActivity {
                             abrirApp();
                             return;
                         }
+                        // Email de confirmação: sem ele a conta não ganha pontos (regras).
+                        u.sendEmailVerification();
                         u.updateProfile(new UserProfileChangeRequest.Builder()
                                         .setDisplayName(nome).build())
                                 .addOnCompleteListener(t -> abrirApp());
@@ -202,6 +211,11 @@ public class LoginActivity extends AppCompatActivity {
                     public void onError(@NonNull GetCredentialException e) {
                         if (e instanceof GetCredentialCancellationException) {
                             ocupado(false);
+                        } else if (e instanceof NoCredentialException) {
+                            // Telemóvel sem nenhuma conta Google (ex.: emulador acabado de criar).
+                            ocupado(false);
+                            Toast.makeText(LoginActivity.this, R.string.login_google_sem_conta,
+                                    Toast.LENGTH_LONG).show();
                         } else {
                             falhou(e);
                         }
@@ -223,8 +237,25 @@ public class LoginActivity extends AppCompatActivity {
 
     private void falhou(Exception e) {
         ocupado(false);
-        Toast.makeText(this, getString(R.string.login_falhou, e.getLocalizedMessage()),
-                Toast.LENGTH_LONG).show();
+        Toast.makeText(this, mensagemErro(e), Toast.LENGTH_LONG).show();
+    }
+
+    /** Mensagens claras em vez dos erros técnicos (em inglês) do Firebase. */
+    private String mensagemErro(Exception e) {
+        if (e instanceof com.google.firebase.FirebaseTooManyRequestsException) {
+            return getString(R.string.login_erro_tentativas);
+        }
+        if (e instanceof com.google.firebase.auth.FirebaseAuthUserCollisionException) {
+            return getString(R.string.login_erro_existe);
+        }
+        if (e instanceof com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+                || e instanceof com.google.firebase.auth.FirebaseAuthInvalidUserException) {
+            return getString(R.string.login_erro_credenciais);
+        }
+        if (e instanceof com.google.firebase.FirebaseNetworkException) {
+            return getString(R.string.login_erro_rede);
+        }
+        return getString(R.string.login_falhou, e.getLocalizedMessage());
     }
 
     private void abrirApp() {
