@@ -34,6 +34,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import pt.ubi.ecoponto.R;
+import pt.ubi.ecoponto.ui.common.Convidado;
 import pt.ubi.ecoponto.data.repo.UserRepository;
 import pt.ubi.ecoponto.databinding.FragmentReportBinding;
 import pt.ubi.ecoponto.util.Gamification;
@@ -63,12 +64,17 @@ public class ReportFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
+        if (Convidado.ativo(requireContext())) {
+            return Convidado.ecra(inflater, container, requireActivity(),
+                    R.string.convidado_reportar_titulo, R.string.convidado_reportar_texto);
+        }
         b = FragmentReportBinding.inflate(inflater, container, false);
         return b.getRoot();
     }
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        if (b == null) return; // convidado: ecrã sem formulário
         vm = new ViewModelProvider(this).get(ReportViewModel.class);
         vm.aEnviar.observe(getViewLifecycleOwner(), this::ocupado);
         vm.enviado.observe(getViewLifecycleOwner(), ev -> {

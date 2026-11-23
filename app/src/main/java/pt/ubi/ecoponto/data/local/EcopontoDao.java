@@ -18,6 +18,10 @@ public interface EcopontoDao {
             + "AND lon BETWEEN :minLon AND :maxLon LIMIT :limite")
     List<Ecoponto> naArea(double minLat, double maxLat, double minLon, double maxLon, int limite);
 
+    /** Ecopontos com id no intervalo [desde, ate) (ex.: as lojas do OpenStreetMap). */
+    @Query("SELECT * FROM ecopontos WHERE id >= :desde AND id < :ate")
+    List<Ecoponto> entre(long desde, long ate);
+
     @Query("SELECT COUNT(*) FROM ecopontos WHERE id >= :idMinimo")
     int contarDesde(long idMinimo);
 

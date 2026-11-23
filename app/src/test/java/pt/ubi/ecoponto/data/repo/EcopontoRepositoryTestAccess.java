@@ -12,6 +12,10 @@ public final class EcopontoRepositoryTestAccess {
         return EcopontoRepository.tipos(tags);
     }
 
+    public static boolean lojaConhecida(java.util.Map<String, String> tags) {
+        return EcopontoRepository.lojaConhecida(tags);
+    }
+
     public static String lojasNomes() {
         return EcopontoRepository.LOJAS_NOMES;
     }

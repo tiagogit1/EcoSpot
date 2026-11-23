@@ -68,6 +68,7 @@ public class ScannerFragment extends Fragment {
             }
         });
 
+        criarExemplos();
         b.btnLer.setOnClickListener(v -> lerCodigo());
         b.btnProcurar.setOnClickListener(v -> procurarManual());
         b.codigo.setOnEditorActionListener((v, acao, evento) -> {
@@ -106,6 +107,24 @@ public class ScannerFragment extends Fragment {
     public void onDestroyView() {
         super.onDestroyView();
         b = null;
+    }
+
+    /** Botões com produtos reais: tocar preenche o código e procura (útil numa demonstração). */
+    private void criarExemplos() {
+        for (String item : getResources().getStringArray(R.array.triagem_exemplos)) {
+            String[] partes = item.split("\\|");
+            if (partes.length != 2) continue;
+            com.google.android.material.chip.Chip chip = new com.google.android.material.chip.Chip(
+                    requireContext(), null, com.google.android.material.R.attr.chipStyle);
+            chip.setText(partes[0]);
+            chip.setContentDescription(getString(R.string.triagem_exemplo_descricao, partes[0]));
+            chip.setOnClickListener(v -> {
+                b.codigo.setText(partes[1]);
+                esconderTeclado();
+                procurarCodigo(partes[1]);
+            });
+            b.exemplos.addView(chip);
+        }
     }
 
     // ------------------------------------------------------------------ leitura

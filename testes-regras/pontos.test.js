@@ -402,3 +402,73 @@ describe('gestão (Câmara)', () => {
     await assertFails(deleteDoc(doc(camara(), 'reports/r1')));
   });
 });
+describe('convidado (sessão anónima)', () => {
+  // Mesmo formato do token que o Firebase Auth dá a "Entrar como convidado".
+  const conv = () => env.authenticatedContext('conv', {
+    firebase: { sign_in_provider: 'anonymous' },
+  }).firestore();
+
+  test('vê o ranking e os ecopontos da comunidade', async () => {
+    await semRegras(async (db) => {
+      await setDoc(doc(db, 'ranking/ana'), publico(perfil(40)));
+      await setDoc(doc(db, 'ecopontos_comunidade/e1'),
+        { uid: 'ana', nome: 'Ecoponto', lat: 40.28, lon: -7.5, tipos: 'Vidro' });
+    });
+    await assertSucceeds(getDoc(doc(conv(), 'ranking/ana')));
+    await assertSucceeds(getDoc(doc(conv(), 'ecopontos_comunidade/e1')));
+  });
+
+  test('não cria perfil, por isso não ganha pontos nem tem streak', async () => {
+    await assertFails(setDoc(doc(conv(), 'users/conv'), perfil(0)));
+  });
+
+  test('não entra no ranking', async () => {
+    await semRegras((db) => setDoc(doc(db, 'users/conv'), perfil(0)));
+    await assertFails(setDoc(doc(conv(), 'ranking/conv'), publico(perfil(0))));
+  });
+
+  test('não regista visitas a ecopontos', async () => {
+    await semRegras((db) => setDoc(doc(db, 'users/conv'), perfil(0)));
+    const id = `101_${hoje()}`;
+    const db = conv();
+    const b = writeBatch(db);
+    b.set(doc(db, `users/conv/checkins/${id}`), {
+      ecopontoId: 101, nome: 'Ecoponto', dia: hoje(), lat: 40.27, lng: -7.49,
+      criadoEm: serverTimestamp(),
+    });
+    b.update(doc(db, 'users/conv'), { pontos: 20, pontosSemana: 20, pontosMes: 20,
+      visitasHoje: 1, ultimaVisita: id });
+    await assertFails(b.commit());
+  });
+
+  test('não faz reportes', async () => {
+    await assertFails(criarReporte(conv(), 'r9', 'conv'));
+  });
+
+  test('não pede recolhas de volumosos', async () => {
+    await assertFails(setDoc(doc(conv(), 'recolhas/c9'), { ...recolhaBase, uid: 'conv' }));
+  });
+
+  test('não acrescenta ecopontos ao mapa', async () => {
+    await assertFails(setDoc(doc(conv(), 'ecopontos_comunidade/e9'),
+      { uid: 'conv', nome: 'Ecoponto', lat: 40.28, lon: -7.5, tipos: 'Vidro' }));
+  });
+
+  test('mesmo registado em /gestores, um convidado não é gestor', async () => {
+    await semRegras(async (db) => {
+      await setDoc(doc(db, 'gestores/conv'), { nome: 'X' });
+      await setDoc(doc(db, 'reports/r1'), { ...reporteBase, criadoEm: new Date() });
+    });
+    await assertFails(getDoc(doc(conv(), 'reports/r1')));
+    await assertFails(updateDoc(doc(conv(), 'reports/r1'), {
+      estado: 'Resolvido', resposta: '', atualizadoEm: serverTimestamp(),
+    }));
+  });
+
+  test('uma conta registada continua a poder fazer tudo isto', async () => {
+    await assertSucceeds(setDoc(doc(ana(), 'users/ana'), perfil(0)));
+    await assertSucceeds(criarReporte(ana(), 'r8'));
+    await assertSucceeds(setDoc(doc(ana(), 'ecopontos_comunidade/e8'),
+      { uid: 'ana', nome: 'Ecoponto', lat: 40.28, lon: -7.5, tipos: 'Vidro' }));
+  });
+});

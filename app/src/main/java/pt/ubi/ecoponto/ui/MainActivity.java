@@ -52,7 +52,8 @@ public class MainActivity extends AppCompatActivity {
         if (savedInstanceState == null) mostrar(R.id.nav_mapa);
 
         // Conta o uso de hoje para o streak (e cria o perfil no primeiro login).
-        if (savedInstanceState == null) registarUso(nomeDe(user), 0);
+        // O convidado não tem perfil (nem pontos, nem streak).
+        if (savedInstanceState == null && !user.isAnonymous()) registarUso(nomeDe(user), 0);
     }
 
     /**

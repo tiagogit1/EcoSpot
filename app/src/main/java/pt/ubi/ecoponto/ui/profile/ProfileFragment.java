@@ -18,6 +18,7 @@ import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentSnapshot;
 
 import pt.ubi.ecoponto.R;
+import pt.ubi.ecoponto.ui.common.Convidado;
 import pt.ubi.ecoponto.databinding.FragmentProfileBinding;
 import pt.ubi.ecoponto.ui.LoginActivity;
 import pt.ubi.ecoponto.ui.bulky.BulkyActivity;
@@ -39,12 +40,17 @@ public class ProfileFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
+        if (Convidado.ativo(requireContext())) {
+            return Convidado.ecra(inflater, container, requireActivity(),
+                    R.string.convidado_perfil_titulo, R.string.convidado_perfil_texto);
+        }
         b = FragmentProfileBinding.inflate(inflater, container, false);
         return b.getRoot();
     }
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        if (b == null) return; // convidado: ecrã sem formulário
         ProfileViewModel vm = new ViewModelProvider(this).get(ProfileViewModel.class);
         b.lista.setLayoutManager(new LinearLayoutManager(requireContext()));
         b.lista.setAdapter(adaptador);

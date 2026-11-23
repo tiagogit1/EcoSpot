@@ -50,6 +50,8 @@ public class EcopontoRepository {
     static final String LOJAS_SHOP = "^(supermarket|electronics|doityourself|hardware|department_store)$";
     static final String LOJAS_NOMES = "Continente|Pingo Doce|Lidl|Aldi|Mercadona|Intermarch|Minipre"
             + "|Meu Super|Worten|Radio Popular|Leroy Merlin|Bricomarch|AKI|Fnac|Staples";
+    private static final java.util.regex.Pattern NOMES_LOJAS =
+            java.util.regex.Pattern.compile(LOJAS_NOMES, java.util.regex.Pattern.CASE_INSENSITIVE);
 
     private final EcopontoDao dao;
 
@@ -145,17 +147,40 @@ public class EcopontoRepository {
         String query = String.format(Locale.ROOT,
                 "[out:json][timeout:25];area(%d)->.c;(nwr[\"amenity\"=\"recycling\"](area.c);"
                         // Contentores do lixo comum (verde-escuros) sem ecoponto ao lado.
-                        + "nwr[\"amenity\"=\"waste_disposal\"][\"waste\"!~\"organic|biowaste|food\"](area.c);"
-                        // Lojas das cadeias que vendem pilhas: são obrigadas a recebê-las.
-                        + "nwr[\"shop\"~\"" + LOJAS_SHOP + "\"][\"name\"~\"" + LOJAS_NOMES + "\",i](area.c););"
+                        + "nwr[\"amenity\"=\"waste_disposal\"][\"waste\"!~\"organic|biowaste|food\"](area.c););"
                         + "out center 3000;",
                 Concelho.AREA_OVERPASS);
 
-        OverpassResponse corpo = new ClienteOverpass(Arrays.asList(SERVIDORES), ApiClient.overpass(),
-                SEGUNDOS_POR_SERVIDOR).pedir(query);
+        ClienteOverpass cliente = new ClienteOverpass(Arrays.asList(SERVIDORES), ApiClient.overpass(),
+                SEGUNDOS_POR_SERVIDOR);
+        OverpassResponse corpo = cliente.pedir(query);
+        List<Ecoponto> lista = converter(corpo);
+
+        // Lojas num pedido à parte: se falhar, os ecopontos atualizam na mesma e
+        // mantêm-se as lojas que já estavam guardadas.
+        List<Ecoponto> lojas;
+        try {
+            lojas = converter(cliente.pedir(String.format(Locale.ROOT,
+                    "[out:json][timeout:25];area(%d)->.c;nwr[\"shop\"~\"" + LOJAS_SHOP
+                            + "\"](area.c);out center tags 500;", Concelho.AREA_OVERPASS)));
+        } catch (IOException e) {
+            lojas = dao.entre(Ecoponto.BASE_ID_OSM_LOJA, Ecoponto.FIM_ID_OSM_LOJA);
+        }
+        lista.addAll(lojas);
+        dao.substituirOsm(lista);
+        return lista.size();
+    }
+
+    /**
+     * Converte a resposta do Overpass. As lojas só entram se forem das cadeias
+     * conhecidas: o filtro pelo nome é feito aqui e não no servidor, porque uma
+     * expressão regular sem distinção de maiúsculas fazia o pedido exceder o tempo.
+     */
+    private List<Ecoponto> converter(OverpassResponse corpo) {
         List<Ecoponto> lista = new ArrayList<>();
         if (corpo.elements != null) {
             for (OverpassResponse.Elemento el : corpo.elements) {
+                if (el.tags != null && el.tags.get("shop") != null && !lojaConhecida(el.tags)) continue;
                 Ecoponto e = new Ecoponto();
                 // Os IDs de nós, vias e relações podem coincidir: separa-os por tipo.
                 e.id = "way".equals(el.type) ? el.id + 4_000_000_000_000L
@@ -175,8 +200,14 @@ public class EcopontoRepository {
                 lista.add(e);
             }
         }
-        dao.substituirOsm(lista);
-        return lista.size();
+        return lista;
+    }
+
+    /** Loja de uma cadeia que vende pilhas com certeza (nome ou marca). */
+    static boolean lojaConhecida(Map<String, String> tags) {
+        String nome = (tags.get("name") == null ? "" : tags.get("name")) + " "
+                + (tags.get("brand") == null ? "" : tags.get("brand"));
+        return NOMES_LOJAS.matcher(nome).find();
     }
 
     /** Percurso a pé mais rápido entre dois pontos. */
@@ -211,7 +242,7 @@ public class EcopontoRepository {
             if ("waste_disposal".equals(tags.get("amenity"))) return "Contentor do lixo comum";
             if (tags.get("shop") != null) {
                 String loja = tags.get("name") != null ? tags.get("name") : tags.get("brand");
-                return (loja != null ? loja : "Loja") + " · ponto de entrega";
+                return loja != null ? loja : "Loja";
             }
             String tipo = tags.get("recycling_type");
             if ("centre".equals(tipo)) {
