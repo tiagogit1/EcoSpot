@@ -54,6 +54,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import pt.ubi.ecoponto.R;
+import pt.ubi.ecoponto.ui.common.Convidado;
 import pt.ubi.ecoponto.data.model.Ecoponto;
 import pt.ubi.ecoponto.data.model.Rota;
 import pt.ubi.ecoponto.data.repo.EcopontoRepository;
@@ -471,6 +472,10 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
 
     /** Toque longo no mapa: adicionar um ecoponto que não aparece. */
     private void pedirNovoEcoponto(LatLng ponto) {
+        if (Convidado.ativo(requireContext())) {
+            Convidado.pedirConta(requireActivity(), R.string.convidado_adicionar);
+            return;
+        }
         if (posicao == null) {
             Toast.makeText(requireContext(), R.string.mapa_espera_gps, Toast.LENGTH_SHORT).show();
             return;
@@ -699,6 +704,8 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
             b.dica.setText(R.string.mapa_dica_ja_visitado);
         } else if (simulada) {
             b.dica.setText(R.string.mapa_dica_simulada);
+        } else if (perto && Convidado.ativo(requireContext())) {
+            b.dica.setText(R.string.mapa_dica_convidado);
         } else if (perto) {
             b.dica.setText(getString(R.string.mapa_dica_perto, Gamification.PONTOS_CHECKIN));
         } else {
@@ -718,6 +725,10 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
     }
 
     private void ganharPontos() {
+        if (Convidado.ativo(requireContext())) {
+            Convidado.pedirConta(requireActivity(), R.string.convidado_pontos);
+            return;
+        }
         if (selecionado == null || selecionado.comunidade
                 || EcopontoRepository.LIXO_COMUM.equals(selecionado.tipos)) return;
         if (posicao == null) return;

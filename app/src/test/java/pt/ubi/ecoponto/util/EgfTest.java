@@ -88,4 +88,16 @@ public class EgfTest {
         // Lojas pequenas sem marca conhecida ficam de fora (podem não vender pilhas).
         assertTrue(!nomes.matcher("China Shopping").find());
     }
+
+    @Test
+    public void lojaReconhecidaPeloNomeOuPelaMarcaSemDistinguirMaiusculas() {
+        java.util.Map<String, String> t = new java.util.HashMap<>();
+        t.put("shop", "supermarket");
+        t.put("name", "INTERMARCHÉ Covilhã");
+        assertTrue(EcopontoRepositoryTestAccess.lojaConhecida(t));
+        t.put("name", "Mercearia do Zé");
+        assertTrue(!EcopontoRepositoryTestAccess.lojaConhecida(t));
+        t.put("brand", "Pingo Doce");
+        assertTrue(EcopontoRepositoryTestAccess.lojaConhecida(t));
+    }
 }

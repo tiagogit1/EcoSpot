@@ -23,6 +23,7 @@ import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseAuthException;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.GoogleAuthProvider;
 import com.google.firebase.auth.UserProfileChangeRequest;
@@ -31,8 +32,11 @@ import pt.ubi.ecoponto.R;
 import pt.ubi.ecoponto.databinding.ActivityLoginBinding;
 import pt.ubi.ecoponto.ui.common.Ecra;
 
-/** Início de sessão e registo: email + palavra-passe ou conta Google. */
+/** Início de sessão e registo: email + palavra-passe, conta Google ou convidado. */
 public class LoginActivity extends AppCompatActivity {
+
+    /** Abre logo no formulário de criar conta (vindo do modo convidado). */
+    public static final String EXTRA_REGISTO = "registo";
 
     private static final String ESTADO_REGISTO = "modoRegisto";
 
@@ -60,6 +64,7 @@ public class LoginActivity extends AppCompatActivity {
             b.btnGoogle.setEnabled(false);
             b.btnAlternar.setEnabled(false);
             b.btnEsqueci.setEnabled(false);
+            b.btnConvidado.setEnabled(false);
             return;
         }
 
@@ -69,7 +74,9 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
 
-        modoRegisto = savedInstanceState != null && savedInstanceState.getBoolean(ESTADO_REGISTO);
+        modoRegisto = savedInstanceState != null
+                ? savedInstanceState.getBoolean(ESTADO_REGISTO)
+                : getIntent().getBooleanExtra(EXTRA_REGISTO, false);
         atualizarModo();
 
         b.btnAlternar.setOnClickListener(v -> {
@@ -78,6 +85,7 @@ public class LoginActivity extends AppCompatActivity {
         });
         b.btnPrincipal.setOnClickListener(v -> submeter());
         b.btnGoogle.setOnClickListener(v -> entrarComGoogle());
+        b.btnConvidado.setOnClickListener(v -> entrarComoConvidado());
         b.btnEsqueci.setOnClickListener(v -> startActivity(new Intent(this, RecuperarActivity.class)
                 .putExtra(RecuperarActivity.EXTRA_EMAIL, texto(b.email))));
     }
@@ -99,6 +107,30 @@ public class LoginActivity extends AppCompatActivity {
         b.progresso.setVisibility(sim ? View.VISIBLE : View.INVISIBLE);
         b.btnPrincipal.setEnabled(!sim);
         b.btnGoogle.setEnabled(!sim);
+        b.btnConvidado.setEnabled(!sim);
+    }
+
+    /**
+     * Sessão anónima do Firebase: dá acesso ao mapa, à triagem e ao ranking. As
+     * regras do Firestore impedem o convidado de escrever (pontos, reportes, etc.).
+     */
+    private void entrarComoConvidado() {
+        ocupado(true);
+        auth.signInAnonymously()
+                .addOnSuccessListener(r -> abrirApp())
+                .addOnFailureListener(e -> {
+                    // Sem o fornecedor "Anónimo" ativo, o Firebase responde
+                    // ADMIN_ONLY_OPERATION / OPERATION_NOT_ALLOWED.
+                    String codigo = e instanceof FirebaseAuthException
+                            ? ((FirebaseAuthException) e).getErrorCode() : "";
+                    if (codigo.contains("ADMIN") || codigo.contains("NOT_ALLOWED")) {
+                        ocupado(false);
+                        Toast.makeText(this, R.string.login_convidado_inativo,
+                                Toast.LENGTH_LONG).show();
+                    } else {
+                        falhou(e);
+                    }
+                });
     }
 
     private static String texto(android.widget.TextView v) {

@@ -152,8 +152,8 @@
     <string name="mapa_dica_comunidade">Ecopontos adicionados pela comunidade não dão pontos.</string>
     <string name="mapa_dica_ja_visitado">Já ganhaste pontos neste ecoponto hoje. Volta amanhã!</string>
     <string name="mapa_dica_simulada">Localização simulada detetada: não é possível ganhar pontos.</string>
-    <string name="mapa_dica_perto">Estás junto do ecoponto. Recicla e ganha %1$d pontos!</string>
-    <string name="mapa_dica_longe">Aproxima-te a menos de %1$.0f m do ecoponto para ganhar pontos.</string>
+    <string name="mapa_dica_perto">Estás no local. Recicla e ganha %1$d pontos!</string>
+    <string name="mapa_dica_longe">Aproxima-te a menos de %1$.0f m do local para ganhar pontos.</string>
     <string name="mapa_pontos_ganhos">+%1$d pontos! Obrigado por reciclares.</string>
     <string name="mapa_sem_oficiais">Não foi possível obter os ecopontos oficiais. A mostrar os do OpenStreetMap.</string>
     <string name="mapa_ecoponto_adicionado">Ecoponto adicionado. Obrigado por ajudares a comunidade!</string>
@@ -218,6 +218,17 @@
     <string name="triagem_codigo_errado">Este código tem um algarismo errado. Confirma o número por baixo das barras.</string>
     <string name="triagem_codigo_valor">Código %1$s</string>
     <string name="triagem_sem_navegador">Não há nenhum navegador instalado.</string>
+    <string name="triagem_exemplo_descricao">Experimentar com %1$s</string>
+    <string name="triagem_exemplos">Experimenta com um exemplo</string>
+    <!-- Produtos reais do Open Food Facts (nome|código), escolhidos para mostrar cada caso -->
+    <string-array name="triagem_exemplos" translatable="false">
+        <item>Lata de Coca-Cola|5449000000996</item>
+        <item>Nutella (frasco)|3017620422003</item>
+        <item>Pringles|5053990156009</item>
+        <item>Flocos de aveia|20283360</item>
+        <item>Massa Barilla|8076802085981</item>
+        <item>Amendoim Frutorra|5602586012047</item>
+    </string-array>
     <string name="triagem_contribuir">Ajudar a completar no Open Food Facts</string>
     <string name="triagem_fonte">Dados: Open Food Facts (ODbL)</string>
     <string name="triagem_nao_encontrado_titulo">Produto não encontrado</string>
@@ -276,6 +287,22 @@
     <string name="ranking_privacidade_erro">Não foi possível mudar a tua presença no ranking: %1$s</string>
 
     <!-- Recuperar acesso -->
+    <string name="login_convidado">Entrar como convidado</string>
+    <string name="login_convidado_inativo">O modo convidado ainda não está ativo. Ativa o fornecedor \"Anónimo\" na consola do Firebase (Authentication → Sign-in method).</string>
+    <!-- Modo convidado -->
+    <string name="convidado_titulo_dialogo">Precisas de uma conta</string>
+    <string name="convidado_agora_nao">Agora não</string>
+    <string name="convidado_tenho_conta">Já tenho conta</string>
+    <string name="convidado_pode">Como convidado podes ver o mapa dos ecopontos, saber onde deitar cada embalagem e consultar o ranking.</string>
+    <string name="convidado_perfil_titulo">Estás como convidado</string>
+    <string name="convidado_perfil_texto">Cria uma conta gratuita para ganhar pontos, subir de nível, reportar problemas e pedir a recolha de monos.</string>
+    <string name="convidado_reportar_titulo">Reportar precisa de conta</string>
+    <string name="convidado_reportar_texto">Para a Câmara te poder responder e para ganhares pontos quando o problema for resolvido, cria uma conta gratuita.</string>
+    <string name="convidado_pontos">Os pontos ficam guardados na tua conta. Cria uma conta gratuita para começar a ganhar pontos nas visitas aos ecopontos.</string>
+    <string name="convidado_adicionar">Só contas registadas podem acrescentar ecopontos ao mapa, para se saber quem os adicionou.</string>
+    <string name="convidado_ranking_titulo">Não apareces no ranking</string>
+    <string name="convidado_ranking">Estás como convidado. Toca aqui para criar conta e começar a pontuar.</string>
+    <string name="mapa_dica_convidado">Cria uma conta para ganhares pontos ao visitar ecopontos.</string>
     <string name="login_esqueci">Esqueceste-te da palavra-passe?</string>
     <string name="recuperar_passo1">Passo 1 de 3 · O teu email</string>
     <string name="recuperar_passo2">Passo 2 de 3 · Abre o email</string>

@@ -60,6 +60,28 @@
             android:text="@string/triagem_procurar" />
     </LinearLayout>
 
+    <!-- Exemplos: produtos reais para experimentar sem ter a embalagem à mão -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="@string/triagem_exemplos"
+        android:textAppearance="?attr/textAppearanceLabelLarge"
+        android:textColor="?attr/colorOnSurfaceVariant" />
+
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:scrollbars="none">
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/exemplos"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:singleLine="true" />
+    </HorizontalScrollView>
+
     <com.google.android.material.progressindicator.LinearProgressIndicator
         android:id="@+id/progresso"
         android:layout_width="match_parent"

@@ -24,7 +24,7 @@ import retrofit2.Response;
 public class ProdutoRepository {
 
     /** Sobe quando as regras da Triagem mudam (invalida as respostas antigas). */
-    static final String VERSAO_REGRAS = "2";
+    static final String VERSAO_REGRAS = "4";
     private static final long VALIDADE_MS = TimeUnit.DAYS.toMillis(30);
 
     private final ProdutoDao dao;
@@ -96,12 +96,22 @@ public class ProdutoRepository {
         return corpo.status == 1 ? corpo.product : null;
     }
 
-    /** Nome em português, se houver; senão o principal, o genérico ou a marca. */
+    /**
+     * Nome em português, se houver; senão o principal, o genérico ou a marca. Junta a
+     * marca quando o nome não a tem (ex.: "Original" → "Pringles Original").
+     */
     static String nome(OffResponse.Produto p, String codigo) {
-        for (String n : new String[]{p.nomePt, p.nome, p.nomeGenerico, p.brands}) {
-            if (n != null && !n.trim().isEmpty()) return n.trim();
+        String marca = p.brands == null ? "" : p.brands.split(",")[0].trim();
+        // Compara só a primeira palavra da marca: "COCA-COLA SERVICES SA/NV" já está
+        // representada em "Coca-Cola Original".
+        String chave = marca.split("\\s+")[0].toLowerCase(java.util.Locale.ROOT);
+        for (String n : new String[]{p.nomePt, p.nome, p.nomeGenerico}) {
+            if (n == null || n.trim().isEmpty()) continue;
+            String nome = n.trim();
+            boolean temMarca = chave.isEmpty() || nome.toLowerCase(java.util.Locale.ROOT).contains(chave);
+            return temMarca ? nome : marca + " " + nome;
         }
-        return "Produto " + codigo;
+        return marca.isEmpty() ? "Produto " + codigo : marca;
     }
 
     static String texto(OffResponse.Produto p) {

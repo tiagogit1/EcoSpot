@@ -49,7 +49,7 @@ public class MapViewModel extends AndroidViewModel {
     // "_covilha": versão dos dados só com o concelho (obriga a nova descarga).
     // "_v2": passou a incluir o contentor do lixo comum (obriga a nova descarga).
     private static final String PREF_EGF = "egf_atualizado_em_covilha_v2";
-    private static final String PREF_OSM = "osm_atualizado_em_covilha_v3";
+    private static final String PREF_OSM = "osm_atualizado_em_covilha_v5";
 
     private final ExecutorService executor = Executors.newFixedThreadPool(3);
     private final EcopontoRepository repo;

@@ -26,6 +26,17 @@ service cloud.firestore {
     function autenticado() { return request.auth != null; }
     function dono(uid) { return autenticado() && request.auth.uid == uid; }
 
+    // Convidado: sessão anónima do Firebase ("Entrar como convidado"). Pode ver o
+    // mapa, a triagem e o ranking, mas não escreve nada: não ganha pontos, não
+    // reporta, não pede recolhas nem acrescenta ecopontos.
+    function convidado() {
+      return autenticado()
+        && request.auth.token.get('firebase', {}).get('sign_in_provider', '') == 'anonymous';
+    }
+    function registado() { return autenticado() && !convidado(); }
+    // Escrever nos dados do próprio: só contas registadas.
+    function escreve(uid) { return registado() && request.auth.uid == uid; }
+
     // int(): math.floor devolve um número decimal (ex.: 20776.0), o que estragaria
     // o id das visitas ("101_20776.0"). Os valores são positivos, por isso int() = floor.
     function hoje() { return int(request.time.toMillis() / 86400000); }
@@ -82,7 +93,7 @@ service cloud.firestore {
     // Gestores (Câmara/Resiestrela): contas registadas em /gestores, criadas
     // à mão na consola do Firebase; a app não os consegue escrever.
     function gestor() {
-      return autenticado()
+      return registado()
         && exists(/databases/$(database)/documents/gestores/$(request.auth.uid));
     }
 
@@ -161,8 +172,8 @@ service cloud.firestore {
     // Perfil completo: só o dono lê (o ranking público está em /ranking).
     match /users/{uid} {
       allow read: if dono(uid);
-      allow create: if dono(uid) && perfilInicial(request.resource.data, 0);
-      allow update: if dono(uid) && (
+      allow create: if escreve(uid) && perfilInicial(request.resource.data, 0);
+      allow update: if escreve(uid) && (
            soNome(request.resource.data, resource.data)
         || privacidade(request.resource.data, resource.data)
         || usoDiario(request.resource.data, resource.data)
@@ -176,7 +187,7 @@ service cloud.firestore {
       // Ecopontos da comunidade (id negativo) e contentores do lixo comum não contam.
       match /checkins/{id} {
         allow read: if dono(uid);
-        allow create: if dono(uid)
+        allow create: if escreve(uid)
           && request.resource.data.keys().hasOnly(['ecopontoId', 'nome', 'dia', 'lat', 'lng', 'criadoEm'])
           && request.resource.data.ecopontoId is int
           && request.resource.data.ecopontoId > 0
@@ -191,10 +202,10 @@ service cloud.firestore {
     // Ranking público: só nome e pontos, cópia exata do perfil do próprio.
     match /ranking/{uid} {
       allow read: if autenticado();
-      allow create, update: if dono(uid) && !ocultoNoRanking(uid)
+      allow create, update: if escreve(uid) && !ocultoNoRanking(uid)
         && espelhaPerfil(uid, request.resource.data);
       // Cada um pode retirar a sua própria entrada (opção "Aparecer no ranking").
-      allow delete: if dono(uid);
+      allow delete: if escreve(uid);
     }
 
     // Lista de gestores: cada um só vê o seu próprio registo (para a app saber se é
@@ -207,7 +218,7 @@ service cloud.firestore {
     // Reportes: cada munícipe cria e lê os seus; o gestor lê todos e muda o estado.
     match /reports/{id} {
       allow read: if autenticado() && (resource.data.uid == request.auth.uid || gestor());
-      allow create: if autenticado()
+      allow create: if registado()
         && request.resource.data.uid == request.auth.uid
         // "foto" só nos reportes antigos; os novos guardam-na em /foto/imagem.
         && request.resource.data.keys().hasOnly(['uid', 'tipo', 'descricao', 'lat', 'lng', 'foto', 'estado', 'criadoEm'])
@@ -225,7 +236,7 @@ service cloud.firestore {
         allow read: if autenticado()
           && (get(/databases/$(database)/documents/reports/$(id)).data.uid == request.auth.uid
               || gestor());
-        allow create: if autenticado() && f == 'imagem'
+        allow create: if registado() && f == 'imagem'
           && getAfter(/databases/$(database)/documents/reports/$(id)).data.uid == request.auth.uid
           && request.resource.data.keys().hasOnly(['base64'])
           && request.resource.data.base64 is string
@@ -237,7 +248,7 @@ service cloud.firestore {
       match /premio/{p} {
         allow read: if autenticado()
           && get(/databases/$(database)/documents/reports/$(id)).data.uid == request.auth.uid;
-        allow create: if autenticado() && p == 'p'
+        allow create: if registado() && p == 'p'
           && get(/databases/$(database)/documents/reports/$(id)).data.uid == request.auth.uid
           && get(/databases/$(database)/documents/reports/$(id)).data.estado == 'Resolvido'
           && request.resource.data.keys().hasOnly(['criadoEm'])
@@ -250,7 +261,7 @@ service cloud.firestore {
     // cada um só cria registos em seu nome, com dados válidos, e só apaga os seus.
     match /ecopontos_comunidade/{id} {
       allow read: if autenticado();
-      allow create: if autenticado()
+      allow create: if registado()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.lat is number
         && request.resource.data.lon is number
@@ -262,13 +273,13 @@ service cloud.firestore {
         && request.resource.data.tipos.size() < 200
         && request.resource.data.nome is string
         && request.resource.data.nome.size() < 80;
-      allow delete: if autenticado() && resource.data.uid == request.auth.uid;
+      allow delete: if registado() && resource.data.uid == request.auth.uid;
     }
 
     // Pedidos de recolha de volumosos.
     match /recolhas/{id} {
       allow read: if autenticado() && (resource.data.uid == request.auth.uid || gestor());
-      allow create: if autenticado()
+      allow create: if registado()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.estado == 'Pendente'
         && request.resource.data.morada is string && request.resource.data.morada.size() <= 200

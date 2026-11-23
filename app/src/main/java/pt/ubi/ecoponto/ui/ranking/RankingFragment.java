@@ -16,6 +16,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.tabs.TabLayout;
 
 import pt.ubi.ecoponto.R;
+import pt.ubi.ecoponto.ui.common.Convidado;
 import pt.ubi.ecoponto.data.repo.UserRepository.Periodo;
 import pt.ubi.ecoponto.databinding.FragmentRankingBinding;
 import pt.ubi.ecoponto.ui.common.LinhaAdapter;
@@ -73,6 +74,17 @@ public class RankingFragment extends Fragment {
                         Toast.LENGTH_LONG).show();
             }
         });
+
+        // Convidado: vê o ranking, mas não tem entrada nem opção de privacidade.
+        if (Convidado.ativo(requireContext())) {
+            b.aparecer.setVisibility(View.GONE);
+            b.iconePrivacidade.setImageResource(R.drawable.ic_oculto);
+            b.tituloPrivacidade.setText(R.string.convidado_ranking_titulo);
+            b.estadoPrivacidade.setText(R.string.convidado_ranking);
+            b.cartaoPrivacidade.setOnClickListener(v ->
+                    Convidado.pedirConta(requireActivity(), R.string.convidado_pontos));
+            return;
+        }
 
         // Privacidade: o interruptor mostra o estado guardado no perfil.
         vm.oculto.observe(getViewLifecycleOwner(), this::mostrarPrivacidade);
