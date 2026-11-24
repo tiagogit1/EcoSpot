@@ -48,6 +48,8 @@ public class GestaoRepository {
         public double lat, lng;
         /** Só nos reportes antigos; os novos guardam a foto à parte (ver obterFoto). */
         public String foto;
+        /** Só nas denúncias de nomes: a conta denunciada (as antigas só a têm na descrição). */
+        public String denunciado;
         // Só nas recolhas:
         public String morada;
         public String data;
@@ -86,6 +88,7 @@ public class GestaoRepository {
         p.lat = lat == null ? 0 : lat;
         p.lng = lng == null ? 0 : lng;
         p.foto = d.getString("foto");
+        p.denunciado = d.getString("denunciado");
         p.morada = d.getString("morada");
         p.data = d.getString("data");
         return p;

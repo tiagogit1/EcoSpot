@@ -49,6 +49,17 @@ import pt.ubi.ecoponto.util.Gamification;
 @RunWith(AndroidJUnit4.class)
 public class ContaRegistadaTest {
 
+    /**
+     * O mapa pede a localização ao abrir: sem isto, o diálogo do sistema fica por
+     * cima do ecrã principal e nenhum teste consegue tocar na app.
+     */
+    @org.junit.Rule
+    public final androidx.test.rule.GrantPermissionRule localizacao =
+            androidx.test.rule.GrantPermissionRule.grant(
+                    android.Manifest.permission.ACCESS_FINE_LOCATION,
+                    android.Manifest.permission.ACCESS_COARSE_LOCATION);
+
+
     private static final String PP = "abc12345";
 
     @Before

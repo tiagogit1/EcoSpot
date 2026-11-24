@@ -2,6 +2,8 @@ package pt.ubi.ecoponto.data.repo;
 import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.AggregateQuerySnapshot;
+import com.google.firebase.firestore.AggregateSource;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.EventListener;
@@ -10,6 +12,7 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.Query;
+import com.google.firebase.firestore.Source;
 import com.google.firebase.firestore.Transaction;
 import com.google.firebase.firestore.QuerySnapshot;
 import com.google.firebase.firestore.WriteBatch;
@@ -22,7 +25,9 @@ import java.util.Locale;
 import java.util.Map;
 
 import pt.ubi.ecoponto.data.model.Ecoponto;
+import pt.ubi.ecoponto.data.model.Classificado;
 import pt.ubi.ecoponto.data.model.Linha;
+import pt.ubi.ecoponto.util.Classificacao;
 import pt.ubi.ecoponto.util.Gamification;
 
 /**
@@ -91,6 +96,35 @@ public class UserRepository {
     private void espelhar(Transaction t, DocumentSnapshot s, Map<String, Object> novo) {
         if (ocultoNoRanking(s)) return;
         t.set(rankingRef(), espelho(s, novo));
+    }
+
+    /**
+     * Como {@link #espelhar}, mas só escreve se a entrada pública estiver diferente.
+     * Usado onde normalmente nada muda (arranque da app, abrir o ranking): troca uma
+     * escrita por uma leitura, que é mais barata e não gasta a quota de escritas.
+     *
+     * @param publico a entrada atual do ranking, lida antes na mesma transação
+     */
+    private void espelharSeDiferente(Transaction t, DocumentSnapshot s, DocumentSnapshot publico,
+                                     Map<String, Object> novo) {
+        if (ocultoNoRanking(s)) return;
+        Map<String, Object> e = espelho(s, novo);
+        if (publico.exists() && iguais(e, publico.getData())) return;
+        t.set(rankingRef(), e);
+    }
+
+    /** Compara mapas do Firestore (os números podem vir como Integer ou Long). */
+    static boolean iguais(Map<String, Object> a, Map<String, Object> b) {
+        if (b == null || a.size() != b.size()) return false;
+        for (Map.Entry<String, Object> x : a.entrySet()) {
+            Object va = x.getValue(), vb = b.get(x.getKey());
+            if (va instanceof Number && vb instanceof Number) {
+                if (((Number) va).longValue() != ((Number) vb).longValue()) return false;
+            } else if (va == null ? vb != null : !va.equals(vb)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static long num(DocumentSnapshot s, String campo) {
@@ -165,6 +199,8 @@ public class UserRepository {
                         t.set(ref, p);
                         espelhar(t, s, p);
                     } else {
+                        // Leituras antes das escritas (obrigatório nas transações).
+                        DocumentSnapshot publico = t.get(rankingRef());
                         Long ultimo = s.getLong("ultimoDia");
                         Map<String, Object> d = new HashMap<>();
                         if (ultimo == null || ultimo != hoje) {
@@ -172,15 +208,14 @@ public class UserRepository {
                             d.put("ultimoDia", hoje);
                             t.update(ref, d);
                         }
-                        // Sempre: garante que quem já tinha conta passa a aparecer no ranking.
-                        espelhar(t, s, d);
+                        // Garante a entrada no ranking, mas só escreve se estiver desatualizada.
+                        espelharSeDiferente(t, s, publico, d);
                     }
                     return null;
                 }).addOnSuccessListener(v -> cb.onResult(null, null))
                 .addOnFailureListener(e -> cb.onResult(null, mensagem(e)));
     }
 
-    /**
     /** Nome público por omissão: nunca deriva do email (é um dado pessoal). */
     public static final String NOME_OMISSAO = pt.ubi.ecoponto.util.NomePublico.OMISSAO;
 
@@ -459,22 +494,37 @@ public class UserRepository {
     /** Tipo dos reportes que denunciam um nome impróprio no ranking. */
     public static final String TIPO_DENUNCIA_NOME = "Nome impróprio no ranking";
 
+    /** Id fixo da denúncia: cada pessoa só denuncia cada conta uma vez (as regras exigem-no). */
+    static String idDenuncia(String denunciante, String denunciado) {
+        return "nome_" + denunciante + "_" + denunciado;
+    }
+
     /**
      * Denuncia um nome do ranking: cria um reporte para a Câmara, com o id da conta,
-     * para o gestor poder repor o nome por omissão.
+     * para o gestor poder repor o nome por omissão. Sem localização (não é um sítio).
+     * Uma única vez por pessoa e por conta denunciada, para não se encher a lista da
+     * Câmara com a mesma denúncia.
+     *
+     * @param cb recebe true se a denúncia foi criada agora, false se já existia
      */
-    public void denunciarNome(String uidDenunciado, String nome, Callback<Void> cb) {
-        Map<String, Object> d = new HashMap<>();
-        d.put("uid", uid());
-        d.put("tipo", TIPO_DENUNCIA_NOME);
-        String texto = "Nome: " + nome + " · conta: " + uidDenunciado;
-        d.put("descricao", texto.length() > 300 ? texto.substring(0, 300) : texto);
-        d.put("lat", 40.2806); // centro da Covilhã (a denúncia não tem um local)
-        d.put("lng", -7.5044);
-        d.put("estado", "Pendente");
-        d.put("criadoEm", FieldValue.serverTimestamp());
-        db.collection("reports").add(d)
-                .addOnSuccessListener(r -> cb.onResult(null, null))
+    public void denunciarNome(String uidDenunciado, String nome, Callback<Boolean> cb) {
+        DocumentReference ref = db.collection("reports").document(idDenuncia(uid(), uidDenunciado));
+        ref.get().onSuccessTask(s -> {
+                    if (s.exists()) return com.google.android.gms.tasks.Tasks.forResult(false);
+                    Map<String, Object> d = new HashMap<>();
+                    d.put("uid", uid());
+                    d.put("tipo", TIPO_DENUNCIA_NOME);
+                    d.put("denunciado", uidDenunciado);
+                    String texto = "Nome: " + nome + " · conta: " + uidDenunciado;
+                    d.put("descricao", texto.length() > 300 ? texto.substring(0, 300) : texto);
+                    d.put("estado", "Pendente");
+                    d.put("criadoEm", FieldValue.serverTimestamp());
+                    return ref.set(d).continueWith(t -> {
+                        if (!t.isSuccessful()) throw t.getException();
+                        return true;
+                    });
+                })
+                .addOnSuccessListener(novo -> cb.onResult(novo, null))
                 .addOnFailureListener(e -> cb.onResult(null, mensagem(e)));
     }
 
@@ -506,12 +556,17 @@ public class UserRepository {
                 .addOnFailureListener(e -> cb.onResult(null, mensagem(e)));
     }
 
-    private boolean aReclamar;
+    // Partilhados por todas as instâncias: o MainActivity (no arranque) e o perfil
+    // (quando a Câmara resolve um reporte) pedem os prémios sem se atropelarem.
+    private static boolean aReclamar;
+    /** Reportes já tratados nesta sessão (premiados agora ou antes): não se pedem outra vez. */
+    private static final java.util.Set<String> TRATADOS = new java.util.HashSet<>();
 
     /**
      * Dá os +10 pontos dos reportes que a Câmara já resolveu e que ainda não foram
      * premiados (no máximo {@value Gamification#MAX_REPORTES_PONTOS_DIA} por dia).
      * Cada prémio é um documento reports/{id}/premio/p, que só pode existir uma vez.
+     * Usado no arranque: lê os reportes resolvidos do utilizador.
      *
      * @param cb recebe o número de reportes premiados agora
      */
@@ -526,13 +581,33 @@ public class UserRepository {
                         // Denunciar nomes não dá pontos (senão era uma forma de os ganhar).
                         if (!TIPO_DENUNCIA_NOME.equals(d.getString("tipo"))) ids.add(d.getId());
                     }
-                    premiar(ids, 0, 0, cb);
+                    premiar(porTratar(ids), 0, 0, cb);
                 })
                 .addOnFailureListener(e -> {
                     aReclamar = false;
                     cb.onResult(0, mensagem(e));
                 });
     }
+
+    /**
+     * Como {@link #reclamarPremiosReportes}, mas com os reportes resolvidos que o
+     * perfil já tem (vindos do ouvinte em tempo real): não volta a ler nada e só
+     * abre transações para os que ainda não foram tratados.
+     */
+    public void reclamarPremios(List<String> idsResolvidos, Callback<Integer> cb) {
+        List<String> ids = porTratar(idsResolvidos);
+        if (ids.isEmpty() || aReclamar) return;
+        aReclamar = true;
+        premiar(ids, 0, 0, cb);
+    }
+
+    private List<String> porTratar(List<String> ids) {
+        List<String> r = new ArrayList<>();
+        for (String id : ids) if (!TRATADOS.contains(uid() + "/" + id)) r.add(id);
+        return r;
+    }
+
+    private static final int PREMIADO = 1, JA_TINHA = 0, LIMITE_DO_DIA = -1;
 
     /** Um reporte de cada vez (transações em sequência), para não haver conflitos. */
     private void premiar(List<String> ids, int i, int premiados, Callback<Integer> cb) {
@@ -542,16 +617,17 @@ public class UserRepository {
             return;
         }
         String id = ids.get(i);
+        String eu = uid();
         DocumentReference ref = userRef();
         DocumentReference premio = db.collection("reports").document(id)
                 .collection("premio").document("p");
         db.runTransaction(t -> {
-                    if (t.get(premio).exists()) return false; // já premiado
+                    if (t.get(premio).exists()) return JA_TINHA;
                     DocumentSnapshot s = t.get(ref);
                     long agora = System.currentTimeMillis();
                     if (s.getLong("versao") == null || contadorHoje(s, "reportesHoje",
                             Gamification.dia(agora)) >= Gamification.MAX_REPORTES_PONTOS_DIA) {
-                        return false; // limite do dia: fica para amanhã
+                        return LIMITE_DO_DIA; // fica para amanhã
                     }
                     Map<String, Object> pr = new HashMap<>();
                     pr.put("criadoEm", FieldValue.serverTimestamp());
@@ -560,10 +636,12 @@ public class UserRepository {
                     d.put("ultimoReport", id);
                     t.update(ref, d);
                     espelhar(t, s, d);
-                    return true;
+                    return PREMIADO;
                 })
-                .addOnSuccessListener(ok -> premiar(ids, i + 1,
-                        premiados + (Boolean.TRUE.equals(ok) ? 1 : 0), cb))
+                .addOnSuccessListener(r -> {
+                    if (r != LIMITE_DO_DIA) TRATADOS.add(eu + "/" + id);
+                    premiar(ids, i + 1, premiados + (r == PREMIADO ? 1 : 0), cb);
+                })
                 .addOnFailureListener(e -> premiar(ids, i + 1, premiados, cb));
     }
 
@@ -576,7 +654,7 @@ public class UserRepository {
         db.runTransaction(t -> {
                     DocumentSnapshot s = t.get(ref);
                     if (!s.exists() || s.getLong("versao") == null) return null;
-                    espelhar(t, s, new HashMap<>());
+                    espelharSeDiferente(t, s, t.get(rankingRef()), new HashMap<>());
                     return null;
                 })
                 .addOnSuccessListener(v -> cb.onResult(null, null))
@@ -642,60 +720,91 @@ public class UserRepository {
             }
             String resposta = d.getString("resposta");
             if (resposta != null && !resposta.isEmpty()) sub += "\nCâmara: " + resposta;
-            linhas.add(new Linha(d.getString(campoTitulo), sub, d.getString(campoExtra)));
+            linhas.add(new Linha(d.getString(campoTitulo), sub, d.getString(campoExtra), d.getId()));
         }
         return linhas;
     }
 
     // ---------------------------------------------------------------- ranking
+    //
+    // Ordenado e limitado no servidor (índices em firestore.indexes.json): cada
+    // consulta lê no máximo TOP documentos, por muitos participantes que haja. A
+    // posição de quem fica fora do top é uma contagem (count()), que custa uma
+    // leitura por cada 1000 entradas em vez de as descarregar.
+
+    /** Campo dos pontos de cada período. */
+    public static String campoPontos(Periodo p) {
+        return p == Periodo.SEMANA ? "pontosSemana" : p == Periodo.MES ? "pontosMes" : "pontos";
+    }
 
     /**
-     * @param freguesia null = todo o concelho; senão só quem escolheu essa freguesia
-     *                  (filtrada no servidor; o período é filtrado aqui, para não
-     *                  precisar de índices compostos)
+     * Pontos de um perfil (ou entrada do ranking) no período atual: os da semana e do
+     * mês só contam se forem da semana e do mês correntes.
      */
-    public void ranking(Periodo periodo, String freguesia, Callback<List<Linha>> cb) {
-        long agora = System.currentTimeMillis();
-        final String campoPontos;
+    public static long pontosNoPeriodo(DocumentSnapshot s, Periodo p, long agora) {
+        if (s == null || !s.exists()) return 0;
+        if (p == Periodo.SEMANA && num(s, "semana") != Gamification.semana(agora)) return 0;
+        if (p == Periodo.MES && num(s, "mes") != Gamification.mes(agora)) return 0;
+        return num(s, campoPontos(p));
+    }
+
+    /** Quem conta no período e no âmbito escolhidos, do maior para o menor. */
+    private Query classificacao(Periodo p, String freguesia, long agora, long acimaDe) {
         Query q = db.collection("ranking");
-        if (freguesia != null) {
-            campoPontos = periodo == Periodo.SEMANA ? "pontosSemana"
-                    : periodo == Periodo.MES ? "pontosMes" : "pontos";
-            q = q.whereEqualTo("freguesia", freguesia).limit(500);
-        } else switch (periodo) {
-            case SEMANA:
-                campoPontos = "pontosSemana";
-                q = q.whereEqualTo("semana", Gamification.semana(agora)).limit(200);
-                break;
-            case MES:
-                campoPontos = "pontosMes";
-                q = q.whereEqualTo("mes", Gamification.mes(agora)).limit(200);
-                break;
-            default:
-                campoPontos = "pontos";
-                q = q.orderBy("pontos", Query.Direction.DESCENDING).limit(50);
-        }
+        if (freguesia != null) q = q.whereEqualTo("freguesia", freguesia);
+        if (p == Periodo.SEMANA) q = q.whereEqualTo("semana", Gamification.semana(agora));
+        else if (p == Periodo.MES) q = q.whereEqualTo("mes", Gamification.mes(agora));
+        String c = campoPontos(p);
+        return q.whereGreaterThan(c, acimaDe).orderBy(c, Query.Direction.DESCENDING);
+    }
+
+    /**
+     * Top {@value Classificacao#TOP} do período.
+     *
+     * @param freguesia null = todo o concelho; senão só quem escolheu essa freguesia
+     * @param semRede   true = lê só o que está guardado no telemóvel (resposta imediata,
+     *                  em vez de esperar que o pedido ao servidor desista)
+     */
+    public void ranking(Periodo periodo, String freguesia, boolean semRede,
+                        Callback<List<Classificado>> cb) {
+        long agora = System.currentTimeMillis();
+        String c = campoPontos(periodo);
         String eu = uid();
-        q.get().addOnSuccessListener(res -> {
-            List<DocumentSnapshot> docs = new ArrayList<>();
-            long semana = Gamification.semana(agora), mes = Gamification.mes(agora);
-            for (DocumentSnapshot d : res.getDocuments()) {
-                if (num(d, campoPontos) <= 0) continue;
-                if (periodo == Periodo.SEMANA && num(d, "semana") != semana) continue;
-                if (periodo == Periodo.MES && num(d, "mes") != mes) continue;
-                docs.add(d);
-            }
-            docs.sort((a, b) -> Long.compare(num(b, campoPontos), num(a, campoPontos)));
-            List<Linha> linhas = new ArrayList<>();
-            for (int i = 0; i < docs.size() && i < 50; i++) {
-                DocumentSnapshot d = docs.get(i);
-                long pts = num(d, campoPontos);
-                String nome = d.getString("nome") == null ? "Anónimo" : d.getString("nome");
-                if (d.getId().equals(eu)) nome += " (tu)";
-                linhas.add(new Linha((i + 1) + ".º  " + nome,
-                        Gamification.nivel(num(d, "pontos")).nome, pts + " pts", d.getId()));
-            }
-            cb.onResult(linhas, null);
-        }).addOnFailureListener(e -> cb.onResult(null, mensagem(e)));
+        classificacao(periodo, freguesia, agora, 0).limit(Classificacao.TOP)
+                .get(semRede ? Source.CACHE : Source.DEFAULT)
+                .addOnSuccessListener(res -> {
+                    List<DocumentSnapshot> docs = res.getDocuments();
+                    long[] pts = new long[docs.size()];
+                    for (int i = 0; i < pts.length; i++) pts[i] = num(docs.get(i), c);
+                    int[] pos = Classificacao.posicoes(pts);
+                    List<Classificado> lista = new ArrayList<>();
+                    for (int i = 0; i < pts.length; i++) {
+                        DocumentSnapshot d = docs.get(i);
+                        String nome = d.getString("nome");
+                        lista.add(new Classificado(d.getId(), nome == null ? NOME_OMISSAO : nome,
+                                Gamification.nivel(num(d, "pontos")).nome, pts[i], pos[i],
+                                d.getId().equals(eu)));
+                    }
+                    cb.onResult(lista, null);
+                })
+                .addOnFailureListener(e -> cb.onResult(null, mensagem(e)));
+    }
+
+    /**
+     * Posição de quem tem {@code meus} pontos e quantas pessoas pontuaram, com duas
+     * contagens no servidor (não descarrega a classificação).
+     *
+     * @param cb recebe {posição, total}
+     */
+    public void posicao(Periodo periodo, String freguesia, long meus, Callback<long[]> cb) {
+        long agora = System.currentTimeMillis();
+        com.google.android.gms.tasks.Task<AggregateQuerySnapshot> acima =
+                classificacao(periodo, freguesia, agora, meus).count().get(AggregateSource.SERVER);
+        com.google.android.gms.tasks.Task<AggregateQuerySnapshot> total =
+                classificacao(periodo, freguesia, agora, 0).count().get(AggregateSource.SERVER);
+        com.google.android.gms.tasks.Tasks.whenAllSuccess(acima, total)
+                .addOnSuccessListener(r -> cb.onResult(new long[]{
+                        acima.getResult().getCount() + 1, total.getResult().getCount()}, null))
+                .addOnFailureListener(e -> cb.onResult(null, mensagem(e)));
     }
 }

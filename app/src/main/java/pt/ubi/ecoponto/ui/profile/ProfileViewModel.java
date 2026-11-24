@@ -36,8 +36,15 @@ public class ProfileViewModel extends ViewModel {
         registoReports = repo.ouvirMeusReports((linhas, e) -> {
             if (linhas == null) return;
             reportes.setValue(linhas);
-            // Quando a Câmara resolve um reporte, os pontos chegam logo.
-            repo.reclamarPremiosReportes((n, erro) -> {
+            // Quando a Câmara resolve um reporte, os pontos chegam logo. Só abre
+            // transações para reportes resolvidos ainda não tratados (nada de leituras
+            // nem escritas a cada mudança da lista).
+            List<String> resolvidos = new java.util.ArrayList<>();
+            for (Linha l : linhas) {
+                if ("Resolvido".equals(l.extra) && l.id != null
+                        && !UserRepository.TIPO_DENUNCIA_NOME.equals(l.titulo)) resolvidos.add(l.id);
+            }
+            repo.reclamarPremios(resolvidos, (n, erro) -> {
                 if (n != null && n > 0) premiados.setValue(new Evento<>(n));
             });
         });

@@ -263,22 +263,42 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Reporte de um problema num sítio: tem localização e (nos antigos) a foto.
+    function reporteNormal(d) {
+      return d.tipo != 'Nome impróprio no ranking'
+        // "foto" só nos reportes antigos; os novos guardam-na em /foto/imagem.
+        && d.keys().hasOnly(['uid', 'tipo', 'descricao', 'lat', 'lng', 'foto', 'estado', 'criadoEm'])
+        && (!('foto' in d) || (d.foto is string && d.foto.size() < 900000))
+        && d.lat is number && d.lng is number;
+    }
+
+    // Denúncia de um nome do ranking: sem localização, e o id é fixo por quem denuncia
+    // e por quem é denunciado, por isso cada pessoa só denuncia cada conta uma vez
+    // (repetir seria uma alteração, que só o gestor pode fazer).
+    function denunciaNome(id, d) {
+      return d.tipo == 'Nome impróprio no ranking'
+        && d.keys().hasOnly(['uid', 'tipo', 'descricao', 'denunciado', 'estado', 'criadoEm'])
+        && d.denunciado is string && d.denunciado != request.auth.uid
+        && id == 'nome_' + request.auth.uid + '_' + d.denunciado
+        && exists(/databases/$(database)/documents/ranking/$(d.denunciado));
+    }
+
     // Reportes: cada munícipe cria e lê os seus; o gestor lê todos e muda o estado.
     match /reports/{id} {
-      allow read: if autenticado() && (resource.data.uid == request.auth.uid || gestor());
+      allow list: if autenticado() && (resource.data.uid == request.auth.uid || gestor());
+      // Ler um id que não existe não revela nada (a app usa-o para saber se já
+      // denunciou um nome).
+      allow get: if autenticado()
+        && (resource == null || resource.data.uid == request.auth.uid || gestor());
       // O autor pode apagar o seu reporte (apagar a conta / RGPD).
       allow delete: if autenticado() && resource.data.uid == request.auth.uid;
       allow create: if registado() && verificado()
         && request.resource.data.uid == request.auth.uid
-        // "foto" só nos reportes antigos; os novos guardam-na em /foto/imagem.
-        && request.resource.data.keys().hasOnly(['uid', 'tipo', 'descricao', 'lat', 'lng', 'foto', 'estado', 'criadoEm'])
         && request.resource.data.estado == 'Pendente'
         && request.resource.data.tipo is string && request.resource.data.tipo.size() <= 50
         && request.resource.data.descricao is string && request.resource.data.descricao.size() <= 300
-        && (!('foto' in request.resource.data)
-            || (request.resource.data.foto is string && request.resource.data.foto.size() < 900000))
-        && request.resource.data.lat is number && request.resource.data.lng is number
-        && request.resource.data.criadoEm == request.time;
+        && request.resource.data.criadoEm == request.time
+        && (reporteNormal(request.resource.data) || denunciaNome(id, request.resource.data));
       allow update: if mudaEstado(['Pendente', 'Em resolução', 'Resolvido', 'Rejeitado']);
 
       // Fotografia à parte, para a lista do gestor não a descarregar.

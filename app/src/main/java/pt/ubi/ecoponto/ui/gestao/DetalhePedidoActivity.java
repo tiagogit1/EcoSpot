@@ -131,10 +131,14 @@ public class DetalhePedidoActivity extends AppCompatActivity {
         b.btnGuardar.setEnabled(true);
     }
 
-    /** Id da conta denunciada ("… · conta: <uid>"), ou null se não for uma denúncia de nome. */
+    /**
+     * Id da conta denunciada (campo "denunciado"; nas denúncias antigas, o fim da
+     * descrição "… · conta: <uid>"), ou null se não for uma denúncia de nome.
+     */
     static String uidDenunciado(Pedido p) {
-        if (!pt.ubi.ecoponto.data.repo.UserRepository.TIPO_DENUNCIA_NOME.equals(p.tipo)
-                || p.descricao == null) return null;
+        if (!pt.ubi.ecoponto.data.repo.UserRepository.TIPO_DENUNCIA_NOME.equals(p.tipo)) return null;
+        if (p.denunciado != null && !p.denunciado.isEmpty()) return p.denunciado;
+        if (p.descricao == null) return null;
         int i = p.descricao.lastIndexOf("conta: ");
         return i < 0 ? null : p.descricao.substring(i + 7).trim();
     }

@@ -71,6 +71,24 @@
     <string name="ranking_mes">Mês</string>
     <string name="ranking_geral">Geral</string>
     <string name="ranking_vazio">Ainda ninguém pontuou neste período. Sê o primeiro!</string>
+    <string name="ranking_atualizar">Atualizar o ranking</string>
+    <string name="ranking_tua_posicao">A tua posição</string>
+    <string name="ranking_sem_posicao">–</string>
+    <string name="ranking_posicao">%1$d.º</string>
+    <string name="ranking_periodo_semana">esta semana</string>
+    <string name="ranking_periodo_mes">este mês</string>
+    <string name="ranking_periodo_geral">no total</string>
+    <string name="ranking_info_total">de %1$d · %2$d pts %3$s</string>
+    <string name="ranking_info_pontos">%1$d pts %2$s</string>
+    <string name="ranking_meta">Faltam %1$d pts para chegares ao %2$d.º</string>
+    <string name="ranking_lider">Estás em 1.º lugar. Continua assim!</string>
+    <string name="ranking_sem_pontos">Ainda não pontuaste %1$s. Visita um ecoponto para entrares.</string>
+    <string name="ranking_oculto_posicao">Estás oculto: não ocupas posição.</string>
+    <string name="ranking_pontos_item">%1$d pts</string>
+    <string name="ranking_tu">%1$s (tu)</string>
+    <string name="ranking_sem_rede">Sem rede: estás a ver o último ranking guardado. Atualiza sozinho quando a rede voltar.</string>
+    <string name="ranking_sem_rede_vazio">Sem rede e ainda sem ranking guardado neste telemóvel. Volta a tentar quando tiveres rede.</string>
+    <string name="ranking_item_descricao">%1$d.º lugar, %2$s, %3$s, pontuação %4$d</string>
 
     <!-- Perfil -->
     <string name="perfil_pontos">pontos</string>
