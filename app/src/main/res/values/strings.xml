@@ -187,7 +187,6 @@
     <string name="volumosos_falha">Falha ao enviar o pedido: %1$s</string>
 
     <!-- Login -->
-    <string name="login_erro_nome">Indica o teu nome</string>
     <string name="login_erro_email">Email inválido</string>
     <string name="login_erro_password">Mínimo de 6 caracteres</string>
     <string name="login_google_inativo">Ativa o login Google na consola Firebase e volta a descarregar o google-services.json.</string>
@@ -244,8 +243,7 @@
     <string name="guardar">Guardar</string>
     <string name="definicoes_conta">Conta</string>
     <string name="definicoes_nome">Nome público</string>
-    <string name="definicoes_nome_info">É o nome que os outros veem no ranking.</string>
-    <string name="definicoes_nome_vazio">Escreve um nome.</string>
+    <string name="definicoes_nome_info">É o nome que os outros veem no ranking. Entre 3 e 24 letras (sem números nem símbolos). Só podes mudar uma vez a cada 30 dias.</string>
     <string name="definicoes_nome_ok">Nome atualizado.</string>
     <string name="definicoes_email">Email</string>
     <string name="definicoes_palavra_passe">Mudar palavra-passe</string>
@@ -288,6 +286,8 @@
 
     <!-- Recuperar acesso -->
     <string name="login_convidado">Entrar como convidado</string>
+    <string name="login_google_sem_conta">Não há nenhuma conta Google neste telemóvel. Adiciona uma nas Definições do Android ou entra com email.</string>
+    <string name="nome_email_corrigido">Por privacidade, o teu nome no ranking deixou de vir do email. Podes escolher outro em Perfil → Definições.</string>
     <string name="login_convidado_inativo">O modo convidado ainda não está ativo. Ativa o fornecedor \"Anónimo\" na consola do Firebase (Authentication → Sign-in method).</string>
     <!-- Modo convidado -->
     <string name="convidado_titulo_dialogo">Precisas de uma conta</string>
@@ -322,4 +322,101 @@
     <string name="recuperar_sem_rede">Sem ligação à internet. Tenta outra vez.</string>
     <string name="recuperar_muitos_pedidos">Demasiados pedidos. Espera uns minutos e tenta outra vez.</string>
     <string name="recuperar_sem_app_email">Não há nenhuma app de email instalada.</string>
+    <!-- Nome público (moderação) -->
+    <string name="nome_curto">Mínimo de 3 letras.</string>
+    <string name="nome_longo">Máximo de 24 letras.</string>
+    <string name="nome_caracteres">Usa só letras, espaços, hífen e apóstrofo.</string>
+    <string name="nome_reservado">Esse nome está reservado (Câmara, equipa ou app).</string>
+    <string name="nome_improprio">Esse nome não é permitido. Escolhe outro.</string>
+    <string name="nome_espera">Já mudaste o nome há pouco. Podes voltar a mudar a partir de %1$s.</string>
+
+    <!-- Freguesia e ranking por freguesia -->
+    <string name="definicoes_freguesia">Freguesia</string>
+    <string name="definicoes_freguesia_nenhuma">Escolhe para veres o ranking da tua freguesia</string>
+    <string name="definicoes_freguesia_ok">Freguesia guardada.</string>
+    <string name="ranking_concelho">Covilhã</string>
+    <string name="ranking_minha_freguesia">A minha freguesia</string>
+    <string name="ranking_freguesia_escolher">Escolhe a tua freguesia em Perfil → Definições para veres quem pontua perto de ti.</string>
+    <string name="ranking_freguesia_convidado">O ranking por freguesia precisa de uma conta: a freguesia fica guardada no teu perfil.</string>
+    <string name="ranking_denunciar">Denunciar</string>
+    <string name="ranking_denunciar_texto">Este nome é ofensivo ou imita outra pessoa? A Câmara recebe a denúncia e pode repor o nome \"Munícipe\".</string>
+    <string name="convidado_denunciar">Para denunciar um nome precisas de uma conta, para a Câmara saber quem fez a denúncia.</string>
+    <string name="gestao_repor_nome">Repor o nome \"Munícipe\"</string>
+    <string name="gestao_repor_nome_texto">O nome desta pessoa passa a \"Munícipe\" no perfil e no ranking. Ela pode escolher outro nome (que cumpra as regras).</string>
+    <string name="gestao_repor">Repor</string>
+    <string name="gestao_nome_reposto">Nome reposto.</string>
+
+    <!-- Email por confirmar -->
+    <string name="email_confirmado">Confirmado</string>
+    <string name="email_por_confirmar">Por confirmar · toca para reenviar o email</string>
+    <string name="email_titulo">Confirma o teu email</string>
+    <string name="email_texto">Para ganhares pontos, reportares e pedires recolhas, abre o link que enviámos para %1$s. Assim evitamos contas falsas.</string>
+    <string name="email_titulo_curto">Confirmar</string>
+    <string name="email_reenviar">Reenviar email</string>
+    <string name="email_ja_confirmei">Já confirmei</string>
+    <string name="email_enviado">Email enviado. Vê também a pasta de spam.</string>
+    <string name="email_ainda_nao">Ainda não está confirmado. Abre o link do email e tenta outra vez.</string>
+    <string name="email_ok">Email confirmado. Obrigado!</string>
+    <string name="email_falhou">Não foi possível enviar: %1$s</string>
+    <string name="perfil_email_banner">Confirma o teu email para começares a ganhar pontos.</string>
+
+    <!-- Privacidade e dados (RGPD) -->
+    <string name="definicoes_privacidade_seccao">Privacidade e dados</string>
+    <string name="definicoes_politica">Política de privacidade</string>
+    <string name="definicoes_politica_info">Que dados guardamos e porquê</string>
+    <string name="definicoes_exportar">Exportar os meus dados</string>
+    <string name="definicoes_exportar_info">Ficheiro JSON com tudo o que guardamos sobre ti</string>
+    <string name="definicoes_exportar_ok">Dados exportados.</string>
+    <string name="definicoes_exportar_falhou">Não foi possível exportar: %1$s</string>
+    <string name="definicoes_apagar">Apagar conta</string>
+    <string name="definicoes_apagar_info">Apaga a conta e todos os teus dados, para sempre</string>
+    <string name="definicoes_apagar_titulo">Apagar a conta?</string>
+    <string name="definicoes_apagar_texto">Vão ser apagados para sempre: o perfil e os pontos, as visitas, a entrada no ranking, os teus reportes (com fotografias), os pedidos de recolha e os ecopontos que acrescentaste. Não é possível desfazer.</string>
+    <string name="definicoes_apagar_confirmar">Apagar para sempre</string>
+    <string name="definicoes_apagar_pp">Confirma com a tua palavra-passe</string>
+    <string name="definicoes_apagar_reentrar">Por segurança, termina a sessão e volta a entrar com a Google antes de apagar a conta.</string>
+    <string name="definicoes_apagar_ok">Conta apagada. Obrigado por teres usado a EcoSpot.</string>
+    <string name="definicoes_apagar_falhou">Não foi possível apagar: %1$s</string>
+    <string name="url_privacidade">https://ecoponto-pdm.web.app/privacidade</string>
+    <string name="login_privacidade">Ao continuar aceitas a Política de privacidade</string>
+
+    <!-- Erros de login claros -->
+    <string name="login_erro_credenciais">Email ou palavra-passe errados.</string>
+    <string name="login_erro_tentativas">Demasiadas tentativas falhadas. Espera uns minutos ou recupera a palavra-passe.</string>
+    <string name="login_erro_existe">Já existe uma conta com este email. Inicia sessão ou recupera a palavra-passe.</string>
+    <string name="login_erro_rede">Sem ligação à Internet. Tenta outra vez quando tiveres rede.</string>
+
+    <!-- Notificações -->
+    <string name="notif_canal">Respostas da Câmara</string>
+    <string name="notif_canal_info">Avisa quando um reporte ou pedido de recolha muda de estado.</string>
+    <string name="notif_titulo_reporte">Reporte: %1$s</string>
+    <string name="notif_titulo_recolha">Recolha: %1$s</string>
+    <string name="notif_texto">%1$s passou a \"%2$s\".</string>
+
+    <!-- Modo offline -->
+    <string name="sem_rede">Sem rede: estás a ver os dados guardados no telemóvel.</string>
+
+    <string-array name="freguesias">
+        <item>Aldeia de São Francisco de Assis</item>
+        <item>Barco e Coutada</item>
+        <item>Boidobra</item>
+        <item>Cantar-Galo e Vila do Carvalho</item>
+        <item>Casegas e Ourondo</item>
+        <item>Cortes do Meio</item>
+        <item>Covilhã e Canhoso</item>
+        <item>Dominguiso</item>
+        <item>Erada</item>
+        <item>Ferro</item>
+        <item>Orjais</item>
+        <item>Paul</item>
+        <item>Peraboa</item>
+        <item>Peso e Vales do Rio</item>
+        <item>São Jorge da Beira</item>
+        <item>Sobral de São Miguel</item>
+        <item>Teixoso e Sarzedo</item>
+        <item>Tortosendo</item>
+        <item>Unhais da Serra</item>
+        <item>Vale Formoso e Aldeia do Souto</item>
+        <item>Verdelhos</item>
+    </string-array>
 </resources>

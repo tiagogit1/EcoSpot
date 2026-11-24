@@ -32,9 +32,12 @@ const publico = (p) => ({
 });
 
 let env;
-const ana = () => env.authenticatedContext('ana').firestore();
-const rui = () => env.authenticatedContext('rui').firestore();
-const camara = () => env.authenticatedContext('camara').firestore();
+// Contas com o email confirmado (como as contas Google ou depois de abrir o link).
+const verificada = { email_verified: true };
+const ana = () => env.authenticatedContext('ana', verificada).firestore();
+const rui = () => env.authenticatedContext('rui', verificada).firestore();
+const camara = () => env.authenticatedContext('camara', verificada).firestore();
+const anaSemEmail = () => env.authenticatedContext('ana', { email_verified: false }).firestore();
 
 const reporteBase = {
   uid: 'ana', tipo: 'Caixote cheio', descricao: '', lat: 40.27, lng: -7.49,
@@ -130,7 +133,8 @@ describe('perfil', () => {
 
   test('pode-se mudar o nome, mas não os pontos diretamente', async () => {
     await semRegras((db) => setDoc(doc(db, 'users/ana'), perfil(0)));
-    await assertSucceeds(updateDoc(doc(ana(), 'users/ana'), { nome: 'Ana Silva' }));
+    await assertSucceeds(updateDoc(doc(ana(), 'users/ana'),
+      { nome: 'Ana Silva', nomeAlteradoEm: serverTimestamp() }));
     await assertFails(updateDoc(doc(ana(), 'users/ana'), { pontos: 99999 }));
     await assertFails(updateDoc(doc(ana(), 'users/ana'), { pontosSemana: 500, pontos: 500 }));
   });
@@ -470,5 +474,167 @@ describe('convidado (sessão anónima)', () => {
     await assertSucceeds(criarReporte(ana(), 'r8'));
     await assertSucceeds(setDoc(doc(ana(), 'ecopontos_comunidade/e8'),
       { uid: 'ana', nome: 'Ecoponto', lat: 40.28, lon: -7.5, tipos: 'Vidro' }));
+  });
+});
+
+describe('nome público (moderação)', () => {
+  const mudar = (db, nome) => updateDoc(doc(db, 'users/ana'),
+    { nome, nomeAlteradoEm: serverTimestamp() });
+  beforeEach(() => semRegras((db) => setDoc(doc(db, 'users/ana'), perfil(0))));
+
+  test('aceita nomes normais, com acentos, hífen e apóstrofo', async () => {
+    for (const n of ['Zé Luís', "Joana D'Arc", 'Ana-Rita', 'Gonçalo']) {
+      await semRegras((db) => setDoc(doc(db, 'users/ana'), perfil(0)));
+      await assertSucceeds(mudar(ana(), n));
+    }
+  });
+
+  test('recusa nomes curtos, longos, com números, símbolos ou emails', async () => {
+    for (const n of ['Al', 'A'.repeat(25), 'ana123', 'ana@mail.pt', '***', ' Ana', 'Ana  Rita',
+      'Ana\u200bRita', '😀😀😀']) {
+      await assertFails(mudar(ana(), n));
+    }
+  });
+
+  test('recusa nomes que imitam a Câmara ou a equipa', async () => {
+    for (const n of ['Câmara Covilhã', 'Admin', 'Gestor Rui', 'EcoSpot Oficial', 'Resiestrela']) {
+      await assertFails(mudar(ana(), n));
+    }
+  });
+
+  test('só se muda o nome uma vez a cada 30 dias', async () => {
+    await assertSucceeds(mudar(ana(), 'Ana Silva'));
+    await assertFails(mudar(ana(), 'Ana Costa'));
+    await semRegras((db) => updateDoc(doc(db, 'users/ana'),
+      { nomeAlteradoEm: new Date(Date.now() - 31 * DIA) }));
+    await assertSucceeds(mudar(ana(), 'Ana Costa'));
+  });
+
+  test('a data da mudança vem do servidor (não se pode recuar o prazo)', async () => {
+    await assertFails(updateDoc(doc(ana(), 'users/ana'),
+      { nome: 'Ana Silva', nomeAlteradoEm: new Date(Date.now() - 40 * DIA) }));
+  });
+
+  test('voltar a "Munícipe" é sempre possível', async () => {
+    await assertSucceeds(mudar(ana(), 'Ana Silva'));
+    await assertSucceeds(updateDoc(doc(ana(), 'users/ana'), { nome: 'Munícipe' }));
+  });
+
+  test('o gestor repõe um nome denunciado, mas não escolhe outro', async () => {
+    await semRegras(async (db) => {
+      await setDoc(doc(db, 'gestores/camara'), { nome: 'Câmara' });
+      await setDoc(doc(db, 'ranking/ana'), publico(perfil(0)));
+    });
+    const cdb = camara();
+    const b = writeBatch(cdb);
+    b.update(doc(cdb, 'users/ana'), { nome: 'Munícipe' });
+    b.update(doc(cdb, 'ranking/ana'), { nome: 'Munícipe' });
+    await assertSucceeds(b.commit());
+    await assertFails(updateDoc(doc(camara(), 'users/ana'), { nome: 'Outro Nome' }));
+    await assertFails(updateDoc(doc(camara(), 'users/ana'), { pontos: 999 }));
+    await assertFails(updateDoc(doc(rui(), 'ranking/ana'), { nome: 'Munícipe' }));
+  });
+});
+
+describe('email por confirmar', () => {
+  test('não ganha pontos nem faz reportes, mas pode usar o resto', async () => {
+    await semRegras((db) => setDoc(doc(db, 'users/ana'), perfil(0)));
+    await assertFails(criarReporte(anaSemEmail(), 'r1'));
+    await assertFails(setDoc(doc(anaSemEmail(), 'recolhas/c1'), recolhaBase));
+    await assertSucceeds(updateDoc(doc(anaSemEmail(), 'users/ana'), { freguesia: 'Boidobra' }));
+  });
+
+  test('a visita com pontos exige o email confirmado', async () => {
+    await semRegras((db) => setDoc(doc(db, 'users/ana'), perfil(0)));
+    await assertFails(visitar(anaSemEmail(), 101));
+    await assertSucceeds(visitar(ana(), 101));
+  });
+});
+
+describe('freguesia', () => {
+  test('o ranking guarda a freguesia igual à do perfil', async () => {
+    await semRegras((db) => setDoc(doc(db, 'users/ana'), { ...perfil(40), freguesia: 'Tortosendo' }));
+    await assertSucceeds(setDoc(doc(ana(), 'ranking/ana'),
+      { ...publico(perfil(40)), freguesia: 'Tortosendo' }));
+    await assertFails(setDoc(doc(ana(), 'ranking/ana'),
+      { ...publico(perfil(40)), freguesia: 'Boidobra' }));
+  });
+
+  test('mudar a freguesia não mexe em mais nada', async () => {
+    await semRegras((db) => setDoc(doc(db, 'users/ana'), perfil(0)));
+    await assertFails(updateDoc(doc(ana(), 'users/ana'), { freguesia: 'Paul', pontos: 50 }));
+    await assertFails(updateDoc(doc(ana(), 'users/ana'), { freguesia: 'X' }));
+  });
+});
+
+describe('apagar a conta (RGPD)', () => {
+  test('o próprio apaga o perfil, as visitas, o ranking, os reportes e os pedidos', async () => {
+    await semRegras(async (db) => {
+      await setDoc(doc(db, 'users/ana'), perfil(20));
+      await setDoc(doc(db, `users/ana/checkins/101_${hoje()}`), { ecopontoId: 101 });
+      await setDoc(doc(db, 'ranking/ana'), publico(perfil(20)));
+      await setDoc(doc(db, 'reports/r1'), { ...reporteBase });
+      await setDoc(doc(db, 'reports/r1/foto/imagem'), { base64: 'abc' });
+      await setDoc(doc(db, 'reports/r1/premio/p'), { criadoEm: new Date() });
+      await setDoc(doc(db, 'recolhas/c1'), recolhaBase);
+    });
+    const db = ana();
+    const b = writeBatch(db);
+    b.delete(doc(db, `users/ana/checkins/101_${hoje()}`));
+    b.delete(doc(db, 'users/ana'));
+    b.delete(doc(db, 'ranking/ana'));
+    b.delete(doc(db, 'reports/r1/foto/imagem'));
+    b.delete(doc(db, 'reports/r1/premio/p'));
+    b.delete(doc(db, 'reports/r1'));
+    b.delete(doc(db, 'recolhas/c1'));
+    await assertSucceeds(b.commit());
+  });
+
+  test('não se apaga uma visita sozinha (repetiria os pontos do dia)', async () => {
+    await semRegras(async (db) => {
+      await setDoc(doc(db, 'users/ana'), perfil(20));
+      await setDoc(doc(db, `users/ana/checkins/101_${hoje()}`), { ecopontoId: 101 });
+    });
+    await assertFails(deleteDoc(doc(ana(), `users/ana/checkins/101_${hoje()}`)));
+  });
+
+  test('não se apaga o prémio de um reporte sozinho (receberia os pontos outra vez)', async () => {
+    await semRegras(async (db) => {
+      await setDoc(doc(db, 'reports/r1'), { ...reporteBase, estado: 'Resolvido' });
+      await setDoc(doc(db, 'reports/r1/premio/p'), { criadoEm: new Date() });
+    });
+    await assertFails(deleteDoc(doc(ana(), 'reports/r1/premio/p')));
+  });
+
+  test('ninguém apaga os dados de outra pessoa', async () => {
+    await semRegras(async (db) => {
+      await setDoc(doc(db, 'users/ana'), perfil(20));
+      await setDoc(doc(db, 'reports/r1'), { ...reporteBase });
+      await setDoc(doc(db, 'recolhas/c1'), recolhaBase);
+    });
+    await assertFails(deleteDoc(doc(rui(), 'users/ana')));
+    await assertFails(deleteDoc(doc(rui(), 'reports/r1')));
+    await assertFails(deleteDoc(doc(rui(), 'recolhas/c1')));
+  });
+});
+
+describe('denúncia de nomes', () => {
+  test('uma denúncia resolvida não dá os +10 pontos', async () => {
+    await semRegras(async (db) => {
+      await setDoc(doc(db, 'users/ana'), perfil(0));
+      await setDoc(doc(db, 'reports/d1'), {
+        uid: 'ana', tipo: 'Nome impróprio no ranking', descricao: 'Nome: X · conta: rui',
+        lat: 40.28, lng: -7.5, estado: 'Resolvido', criadoEm: new Date(),
+      });
+    });
+    await assertFails(reclamar(ana(), 'd1'));
+  });
+
+  test('um reporte normal resolvido continua a dar os +10 pontos', async () => {
+    await semRegras(async (db) => {
+      await setDoc(doc(db, 'users/ana'), perfil(0));
+      await setDoc(doc(db, 'reports/r1'), { ...reporteBase, estado: 'Resolvido' });
+    });
+    await assertSucceeds(reclamar(ana(), 'r1'));
   });
 });

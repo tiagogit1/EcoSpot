@@ -43,7 +43,25 @@ service cloud.firestore {
     function semana() { return int((request.time.toMillis() + 259200000) / 604800000); }
     function mes() { return request.time.year() * 100 + request.time.month(); }
 
-    function nomeValido(n) { return n is string && n.size() > 0 && n.size() <= 40; }
+    // Nome público (aparece no ranking): 3 a 24 caracteres, só letras (com acentos),
+    // espaços, hífen e apóstrofo; começa e acaba numa letra; sem separadores seguidos
+    // (evita nomes invisíveis ou feitos de símbolos); e sem palavras reservadas, para
+    // ninguém se fazer passar pela Câmara ou pela equipa.
+    function nomeValido(n) {
+      return n is string && n.size() >= 3 && n.size() <= 24
+        && n.matches('^\\p{L}([\\p{L} \'-]*\\p{L})?$')
+        && !n.matches('.*[ \'-][ \'-].*')
+        && !nomeReservado(n);
+    }
+    function nomeReservado(n) {
+      return n.lower().matches('.*(admin|c[aâ]mara|gestor|ecospot|ecoponto|resiestrela|moderador|oficial|suporte|munic[ií]pio|presidente|staff).*');
+    }
+    // Nome por omissão (e o que o gestor repõe quando um nome é denunciado).
+    function nomeOmissao() { return 'Munícipe'; }
+
+    // Conta com o email confirmado (as contas Google vêm sempre confirmadas).
+    // Sem isto, contas com emails falsos ganhariam pontos e fariam spam de reportes.
+    function verificado() { return request.auth.token.get('email_verified', false) == true; }
 
     function camposPerfil() {
       return ['nome', 'versao', 'pontos', 'semana', 'pontosSemana', 'mes', 'pontosMes',
@@ -53,7 +71,7 @@ service cloud.firestore {
     // Perfil "zerado" no dia de hoje, com os pontos indicados.
     function perfilInicial(d, pontos) {
       return d.keys().hasOnly(camposPerfil()) && d.keys().hasAll(camposPerfil())
-        && nomeValido(d.nome) && d.versao == 2
+        && d.nome is string && d.versao == 2
         && d.pontos == pontos
         && d.semana == semana() && d.pontosSemana == 0
         && d.mes == mes() && d.pontosMes == 0
@@ -83,8 +101,9 @@ service cloud.firestore {
     // O documento público do ranking tem de ser cópia exata dos pontos do perfil.
     function espelhaPerfil(uid, r) {
       let u = getAfter(/databases/$(database)/documents/users/$(uid)).data;
-      return r.keys().hasOnly(['nome', 'pontos', 'semana', 'pontosSemana', 'mes', 'pontosMes'])
+      return r.keys().hasOnly(['nome', 'pontos', 'semana', 'pontosSemana', 'mes', 'pontosMes', 'freguesia'])
         && r.keys().hasAll(['nome', 'pontos', 'semana', 'pontosSemana', 'mes', 'pontosMes'])
+        && r.get('freguesia', '') == u.get('freguesia', '')
         && r.nome == u.nome && r.pontos == u.pontos
         && r.semana == u.semana && r.pontosSemana == u.pontosSemana
         && r.mes == u.mes && r.pontosMes == u.pontosMes;
@@ -109,9 +128,26 @@ service cloud.firestore {
 
     // ------------------------------------------- alterações permitidas ao perfil
 
-    // Mudar só o nome.
+    // Mudar o nome: no máximo uma vez a cada 30 dias (data do servidor). Voltar ao
+    // nome por omissão é sempre possível e não conta para o prazo.
     function soNome(d, o) {
-      return d.diff(o).affectedKeys().hasOnly(['nome']) && nomeValido(d.nome);
+      return (d.nome == nomeOmissao() && d.diff(o).affectedKeys().hasOnly(['nome']))
+        || (d.diff(o).affectedKeys().hasOnly(['nome', 'nomeAlteradoEm'])
+            && nomeValido(d.nome)
+            && d.nomeAlteradoEm == request.time
+            && (!('nomeAlteradoEm' in o)
+                || request.time > o.nomeAlteradoEm + duration.value(30, 'd')));
+    }
+
+    // Freguesia (ranking por freguesia): só esse campo, texto curto.
+    function soFreguesia(d, o) {
+      return d.diff(o).affectedKeys().hasOnly(['freguesia'])
+        && d.freguesia is string && d.freguesia.size() >= 3 && d.freguesia.size() <= 60;
+    }
+
+    // Moderação: o gestor só pode repor o nome por omissão (nome denunciado).
+    function repoeNome(d, o) {
+      return gestor() && d.diff(o).affectedKeys().hasOnly(['nome']) && d.nome == nomeOmissao();
     }
 
     // Privacidade: aparecer ou não no ranking público (só muda esse campo).
@@ -133,7 +169,8 @@ service cloud.firestore {
 
     // Perfis antigos (sem "versao"): passam ao formato novo mantendo os pontos.
     function migracao(d, o) {
-      return !('versao' in o) && perfilInicial(d, o.pontos);
+      return !('versao' in o) && perfilInicial(d, o.pontos)
+        && (nomeValido(d.nome) || d.nome == o.get('nome', '') || d.nome == nomeOmissao());
     }
 
     // +20 por visita: exige criar, na mesma operação, o registo da visita.
@@ -157,6 +194,8 @@ service cloud.firestore {
         && d.ultimoReport is string
         && get(/databases/$(database)/documents/reports/$(d.ultimoReport)).data.uid == uid
         && get(/databases/$(database)/documents/reports/$(d.ultimoReport)).data.estado == 'Resolvido'
+        // Denunciar um nome do ranking não dá pontos.
+        && get(/databases/$(database)/documents/reports/$(d.ultimoReport)).data.tipo != 'Nome impróprio no ranking'
         && !exists(/databases/$(database)/documents/reports/$(d.ultimoReport)/premio/p)
         && existsAfter(/databases/$(database)/documents/reports/$(d.ultimoReport)/premio/p);
     }
@@ -172,22 +211,30 @@ service cloud.firestore {
     // Perfil completo: só o dono lê (o ranking público está em /ranking).
     match /users/{uid} {
       allow read: if dono(uid);
-      allow create: if escreve(uid) && perfilInicial(request.resource.data, 0);
-      allow update: if escreve(uid) && (
+      allow create: if escreve(uid) && perfilInicial(request.resource.data, 0)
+        && (nomeValido(request.resource.data.nome) || request.resource.data.nome == nomeOmissao());
+      allow update: if (escreve(uid) && (
            soNome(request.resource.data, resource.data)
+        || soFreguesia(request.resource.data, resource.data)
         || privacidade(request.resource.data, resource.data)
         || usoDiario(request.resource.data, resource.data)
         || migracao(request.resource.data, resource.data)
-        || visita(uid, request.resource.data, resource.data)
-        || reporte(uid, request.resource.data, resource.data));
-      allow delete: if false;
+        || (verificado() && visita(uid, request.resource.data, resource.data))
+        || (verificado() && reporte(uid, request.resource.data, resource.data))))
+        || repoeNome(request.resource.data, resource.data);
+      // Apagar a conta (RGPD): o próprio apaga o perfil.
+      allow delete: if dono(uid);
 
       // Visitas a ecopontos: id = "<ecopontoId>_<dia do servidor>", por isso só
       // pode haver uma por ecoponto por dia. Não se alteram nem apagam.
       // Ecopontos da comunidade (id negativo) e contentores do lixo comum não contam.
       match /checkins/{id} {
         allow read: if dono(uid);
-        allow create: if escreve(uid)
+        // Só se apaga juntamente com o perfil (apagar a conta); sozinha, permitiria
+        // repetir a visita ao mesmo ecoponto no mesmo dia.
+        allow delete: if dono(uid)
+          && !existsAfter(/databases/$(database)/documents/users/$(uid));
+        allow create: if escreve(uid) && verificado()
           && request.resource.data.keys().hasOnly(['ecopontoId', 'nome', 'dia', 'lat', 'lng', 'criadoEm'])
           && request.resource.data.ecopontoId is int
           && request.resource.data.ecopontoId > 0
@@ -204,8 +251,9 @@ service cloud.firestore {
       allow read: if autenticado();
       allow create, update: if escreve(uid) && !ocultoNoRanking(uid)
         && espelhaPerfil(uid, request.resource.data);
+      allow update: if repoeNome(request.resource.data, resource.data);
       // Cada um pode retirar a sua própria entrada (opção "Aparecer no ranking").
-      allow delete: if escreve(uid);
+      allow delete: if dono(uid);
     }
 
     // Lista de gestores: cada um só vê o seu próprio registo (para a app saber se é
@@ -218,7 +266,9 @@ service cloud.firestore {
     // Reportes: cada munícipe cria e lê os seus; o gestor lê todos e muda o estado.
     match /reports/{id} {
       allow read: if autenticado() && (resource.data.uid == request.auth.uid || gestor());
-      allow create: if registado()
+      // O autor pode apagar o seu reporte (apagar a conta / RGPD).
+      allow delete: if autenticado() && resource.data.uid == request.auth.uid;
+      allow create: if registado() && verificado()
         && request.resource.data.uid == request.auth.uid
         // "foto" só nos reportes antigos; os novos guardam-na em /foto/imagem.
         && request.resource.data.keys().hasOnly(['uid', 'tipo', 'descricao', 'lat', 'lng', 'foto', 'estado', 'criadoEm'])
@@ -236,6 +286,8 @@ service cloud.firestore {
         allow read: if autenticado()
           && (get(/databases/$(database)/documents/reports/$(id)).data.uid == request.auth.uid
               || gestor());
+        allow delete: if autenticado()
+          && get(/databases/$(database)/documents/reports/$(id)).data.uid == request.auth.uid;
         allow create: if registado() && f == 'imagem'
           && getAfter(/databases/$(database)/documents/reports/$(id)).data.uid == request.auth.uid
           && request.resource.data.keys().hasOnly(['base64'])
@@ -248,7 +300,11 @@ service cloud.firestore {
       match /premio/{p} {
         allow read: if autenticado()
           && get(/databases/$(database)/documents/reports/$(id)).data.uid == request.auth.uid;
-        allow create: if registado() && p == 'p'
+        // Só junto com o próprio reporte; sozinho, deixaria reclamar o prémio duas vezes.
+        allow delete: if autenticado()
+          && get(/databases/$(database)/documents/reports/$(id)).data.uid == request.auth.uid
+          && !existsAfter(/databases/$(database)/documents/reports/$(id));
+        allow create: if registado() && verificado() && p == 'p'
           && get(/databases/$(database)/documents/reports/$(id)).data.uid == request.auth.uid
           && get(/databases/$(database)/documents/reports/$(id)).data.estado == 'Resolvido'
           && request.resource.data.keys().hasOnly(['criadoEm'])
@@ -261,7 +317,7 @@ service cloud.firestore {
     // cada um só cria registos em seu nome, com dados válidos, e só apaga os seus.
     match /ecopontos_comunidade/{id} {
       allow read: if autenticado();
-      allow create: if registado()
+      allow create: if registado() && verificado()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.lat is number
         && request.resource.data.lon is number
@@ -279,7 +335,9 @@ service cloud.firestore {
     // Pedidos de recolha de volumosos.
     match /recolhas/{id} {
       allow read: if autenticado() && (resource.data.uid == request.auth.uid || gestor());
-      allow create: if registado()
+      // A morada é um dado pessoal: o autor pode apagar o pedido (apagar a conta).
+      allow delete: if autenticado() && resource.data.uid == request.auth.uid;
+      allow create: if registado() && verificado()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.estado == 'Pendente'
         && request.resource.data.morada is string && request.resource.data.morada.size() <= 200

@@ -33,9 +33,55 @@ public class RankingViewModel extends ViewModel {
     public final MutableLiveData<Boolean> aGuardar = new MutableLiveData<>(false);
     public final MutableLiveData<Evento<String>> erroPrivacidade = new MutableLiveData<>();
 
+    /** Freguesia escolhida no perfil (null = nenhuma). */
+    public final MutableLiveData<String> freguesia = new MutableLiveData<>();
+    /** true = mostra só a freguesia do utilizador. */
+    public final MutableLiveData<Boolean> soFreguesia = new MutableLiveData<>(false);
+    /** true = conta de gestor (pode repor nomes denunciados). */
+    public final MutableLiveData<Boolean> gestor = new MutableLiveData<>(false);
+    public final MutableLiveData<Evento<String>> aviso = new MutableLiveData<>();
+
     private final ListenerRegistration perfil = repo.ouvirPerfil((doc, e) -> {
-        if (doc != null && doc.exists()) oculto.setValue(UserRepository.ocultoNoRanking(doc));
+        if (doc != null && doc.exists()) {
+            oculto.setValue(UserRepository.ocultoNoRanking(doc));
+            String f = doc.getString("freguesia");
+            if (f != null && !f.equals(freguesia.getValue())) {
+                freguesia.setValue(f);
+                if (Boolean.TRUE.equals(soFreguesia.getValue())) recarregar();
+            }
+        }
     });
+
+    public RankingViewModel() {
+        new pt.ubi.ecoponto.data.repo.GestaoRepository().souGestor(
+                (sim, e) -> gestor.setValue(Boolean.TRUE.equals(sim)));
+    }
+
+    /** Alterna entre todo o concelho e a freguesia do utilizador. */
+    public void filtrarFreguesia(boolean sim) {
+        if (sim == Boolean.TRUE.equals(soFreguesia.getValue())) return;
+        soFreguesia.setValue(sim);
+        recarregar();
+    }
+
+    private void recarregar() {
+        cache.clear();
+        if (pedido != null) carregar(pedido, true);
+    }
+
+    /** Gestor: repõe "Munícipe" no nome denunciado. */
+    public void reporNome(String uid) {
+        new pt.ubi.ecoponto.data.repo.GestaoRepository().reporNome(uid, (v, e) -> {
+            aviso.setValue(new Evento<>(e == null ? "Nome reposto." : e));
+            if (e == null) recarregar();
+        });
+    }
+
+    /** Munícipe: denuncia um nome impróprio à Câmara (fica na lista da gestão). */
+    public void denunciarNome(String uid, String nome) {
+        repo.denunciarNome(uid, nome, (v, e) -> aviso.setValue(new Evento<>(e == null
+                ? "Obrigado. A Câmara vai analisar o nome." : e)));
+    }
 
     @Override
     protected void onCleared() {
@@ -78,7 +124,8 @@ public class RankingViewModel extends ViewModel {
     }
 
     private void pedir(Periodo periodo) {
-        repo.ranking(periodo, (lista, e) -> {
+        String f = Boolean.TRUE.equals(soFreguesia.getValue()) ? freguesia.getValue() : null;
+        repo.ranking(periodo, f, (lista, e) -> {
             if (periodo != pedido) return; // resposta atrasada de outro separador
             aCarregar.setValue(false);
             if (e != null) {

@@ -93,6 +93,20 @@ public class GestaoRepository {
 
     // ------------------------------------------------------------------ papel
 
+    /**
+     * Moderação: repõe o nome por omissão no perfil e no ranking de quem foi
+     * denunciado. As regras só deixam o gestor escrever exatamente isto.
+     */
+    public void reporNome(String uid, UserRepository.Callback<Void> cb) {
+        Map<String, Object> d = new HashMap<>();
+        d.put("nome", pt.ubi.ecoponto.util.NomePublico.OMISSAO);
+        com.google.firebase.firestore.WriteBatch b = db.batch();
+        b.update(db.collection("users").document(uid), d);
+        b.update(db.collection("ranking").document(uid), d);
+        b.commit().addOnSuccessListener(v -> cb.onResult(null, null))
+                .addOnFailureListener(e -> cb.onResult(null, e.getLocalizedMessage()));
+    }
+
     /** true se a conta atual for gestor. Em caso de erro devolve false (modo munícipe). */
     public void souGestor(UserRepository.Callback<Boolean> cb) {
         String uid = uid();

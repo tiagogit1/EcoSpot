@@ -36,6 +36,7 @@ android {
         versionName = "1.0"
 
         manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
+        testInstrumentationRunner = "pt.ubi.ecoponto.RunnerEmulador"
     }
 
     buildTypes {
@@ -73,6 +74,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel:2.9.4")
     implementation("androidx.lifecycle:lifecycle-livedata:2.9.4")
     implementation("androidx.exifinterface:exifinterface:1.4.1")
+    implementation("androidx.work:work-runtime:2.10.1")
 
     // Mapa, localização e leitor de códigos de barras
     implementation("com.google.android.gms:play-services-maps:20.0.0")
@@ -102,4 +104,10 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     // Servidor HTTP simulado para testar as APIs remotas (erros, lentidão, JSON inválido)
     testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+
+    // Testes de interface (Espresso), correm num emulador: ./gradlew connectedDebugAndroidTest
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:rules:1.6.1")
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
 }

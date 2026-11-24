@@ -20,6 +20,7 @@ import java.util.Locale;
 import java.util.TimeZone;
 
 import pt.ubi.ecoponto.R;
+import pt.ubi.ecoponto.ui.common.EmailPorConfirmar;
 import pt.ubi.ecoponto.databinding.ActivityBulkyBinding;
 import pt.ubi.ecoponto.ui.common.Ecra;
 import pt.ubi.ecoponto.ui.common.LinhaAdapter;
@@ -95,6 +96,7 @@ public class BulkyActivity extends AppCompatActivity {
     }
 
     private void pedir() {
+        if (!EmailPorConfirmar.verificar(this)) return;
         String tipo = obrigatorio(b.tipo, b.campoTipo);
         String descricao = obrigatorio(b.descricao, b.campoDescricao);
         String morada = obrigatorio(b.morada, b.campoMorada);

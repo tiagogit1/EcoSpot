@@ -86,7 +86,26 @@ public class DetalhePedidoActivity extends AppCompatActivity {
         b.descricao.setText(p.descricao == null || p.descricao.isEmpty()
                 ? "(sem descrição)" : p.descricao);
 
-        if (p.eReporte()) {
+        // Denúncia de um nome no ranking: o gestor pode repor o nome por omissão.
+        String denunciado = uidDenunciado(p);
+        if (denunciado != null) {
+            b.btnReporNome.setVisibility(View.VISIBLE);
+            b.btnReporNome.setOnClickListener(v -> new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.gestao_repor_nome)
+                    .setMessage(R.string.gestao_repor_nome_texto)
+                    .setNegativeButton(R.string.cancelar, null)
+                    .setPositiveButton(R.string.gestao_repor, (d, w) -> repo.reporNome(denunciado, (r, e) ->
+                            Toast.makeText(this, e == null ? getString(R.string.gestao_nome_reposto) : e,
+                                    Toast.LENGTH_LONG).show()))
+                    .show());
+        }
+
+        if (denunciado != null) {
+            // Denúncia de nome: não tem local nem fotografia.
+            b.local.setVisibility(View.GONE);
+            b.btnMapa.setVisibility(View.GONE);
+            b.foto.setVisibility(View.GONE);
+        } else if (p.eReporte()) {
             b.local.setText(String.format(Locale.getDefault(),
                     "📍 Localização: %.5f, %.5f", p.lat, p.lng));
             b.btnMapa.setVisibility(View.VISIBLE);
@@ -110,6 +129,14 @@ public class DetalhePedidoActivity extends AppCompatActivity {
             b.resposta.setText(p.resposta == null ? "" : p.resposta);
         }
         b.btnGuardar.setEnabled(true);
+    }
+
+    /** Id da conta denunciada ("… · conta: <uid>"), ou null se não for uma denúncia de nome. */
+    static String uidDenunciado(Pedido p) {
+        if (!pt.ubi.ecoponto.data.repo.UserRepository.TIPO_DENUNCIA_NOME.equals(p.tipo)
+                || p.descricao == null) return null;
+        int i = p.descricao.lastIndexOf("conta: ");
+        return i < 0 ? null : p.descricao.substring(i + 7).trim();
     }
 
     /** A foto vem em Base64 (até ~900 KB): descodifica-se fora da thread principal. */

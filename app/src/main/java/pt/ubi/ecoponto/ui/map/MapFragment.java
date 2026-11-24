@@ -54,6 +54,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import pt.ubi.ecoponto.R;
+import pt.ubi.ecoponto.ui.common.EmailPorConfirmar;
 import pt.ubi.ecoponto.ui.common.Convidado;
 import pt.ubi.ecoponto.data.model.Ecoponto;
 import pt.ubi.ecoponto.data.model.Rota;
@@ -476,6 +477,7 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
             Convidado.pedirConta(requireActivity(), R.string.convidado_adicionar);
             return;
         }
+        if (!EmailPorConfirmar.verificar(requireActivity())) return;
         if (posicao == null) {
             Toast.makeText(requireContext(), R.string.mapa_espera_gps, Toast.LENGTH_SHORT).show();
             return;
@@ -729,6 +731,7 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
             Convidado.pedirConta(requireActivity(), R.string.convidado_pontos);
             return;
         }
+        if (!EmailPorConfirmar.verificar(requireActivity())) return;
         if (selecionado == null || selecionado.comunidade
                 || EcopontoRepository.LIXO_COMUM.equals(selecionado.tipos)) return;
         if (posicao == null) return;

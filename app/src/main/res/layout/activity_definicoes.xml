@@ -57,6 +57,7 @@
 
                     <ImageView
                         style="@style/Definicoes.Icone"
+                        android:importantForAccessibility="no"
                         android:src="@drawable/ic_perfil" />
 
                     <LinearLayout style="@style/Definicoes.Textos">
@@ -74,13 +75,36 @@
                 <com.google.android.material.divider.MaterialDivider style="@style/Definicoes.Divisor" />
 
                 <LinearLayout
-                    android:id="@+id/linhaEmail"
-                    style="@style/Definicoes.Linha"
-                    android:clickable="false"
-                    android:focusable="false">
+                    android:id="@+id/linhaFreguesia"
+                    style="@style/Definicoes.Linha">
 
                     <ImageView
                         style="@style/Definicoes.Icone"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_lugar" />
+
+                    <LinearLayout style="@style/Definicoes.Textos">
+
+                        <TextView
+                            
+                            style="@style/Definicoes.Titulo"
+                            android:text="@string/definicoes_freguesia" />
+
+                        <TextView
+                            android:id="@+id/freguesiaAtual"
+                            style="@style/Definicoes.Subtitulo"
+                            android:text="@string/definicoes_freguesia_nenhuma" />
+                    </LinearLayout>
+                </LinearLayout>
+                <com.google.android.material.divider.MaterialDivider style="@style/Definicoes.Divisor" />
+
+                <LinearLayout
+                    android:id="@+id/linhaEmail"
+                    style="@style/Definicoes.Linha">
+
+                    <ImageView
+                        style="@style/Definicoes.Icone"
+                        android:importantForAccessibility="no"
                         android:src="@drawable/ic_email" />
 
                     <LinearLayout style="@style/Definicoes.Textos">
@@ -103,6 +127,7 @@
 
                     <ImageView
                         style="@style/Definicoes.Icone"
+                        android:importantForAccessibility="no"
                         android:src="@drawable/ic_cadeado" />
 
                     <LinearLayout style="@style/Definicoes.Textos">
@@ -176,6 +201,93 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- ============================== Privacidade e dados (RGPD) -->
+        <TextView
+            style="@style/Definicoes.Seccao"
+            android:text="@string/definicoes_privacidade_seccao" />
+
+        <com.google.android.material.card.MaterialCardView style="@style/Definicoes.Cartao">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/linhaPolitica"
+                    style="@style/Definicoes.Linha">
+
+                    <ImageView
+                        style="@style/Definicoes.Icone"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_escudo" />
+
+                    <LinearLayout style="@style/Definicoes.Textos">
+
+                        <TextView
+                            
+                            style="@style/Definicoes.Titulo"
+                            android:text="@string/definicoes_politica" />
+
+                        <TextView
+                            android:id="@+id/politicaInfo"
+                            style="@style/Definicoes.Subtitulo"
+                            android:text="@string/definicoes_politica_info" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <com.google.android.material.divider.MaterialDivider style="@style/Definicoes.Divisor" />
+
+                <LinearLayout
+                    android:id="@+id/linhaExportar"
+                    style="@style/Definicoes.Linha">
+
+                    <ImageView
+                        style="@style/Definicoes.Icone"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_exportar" />
+
+                    <LinearLayout style="@style/Definicoes.Textos">
+
+                        <TextView
+                            
+                            style="@style/Definicoes.Titulo"
+                            android:text="@string/definicoes_exportar" />
+
+                        <TextView
+                            android:id="@+id/exportarInfo"
+                            style="@style/Definicoes.Subtitulo"
+                            android:text="@string/definicoes_exportar_info" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <com.google.android.material.divider.MaterialDivider style="@style/Definicoes.Divisor" />
+
+                <LinearLayout
+                    android:id="@+id/linhaApagar"
+                    style="@style/Definicoes.Linha">
+
+                    <ImageView
+                        style="@style/Definicoes.Icone"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_apagar" />
+
+                    <LinearLayout style="@style/Definicoes.Textos">
+
+                        <TextView
+                            android:id="@+id/linhaApagarTitulo"
+                            style="@style/Definicoes.Titulo"
+                            android:text="@string/definicoes_apagar" />
+
+                        <TextView
+                            android:id="@+id/apagarInfo"
+                            style="@style/Definicoes.Subtitulo"
+                            android:text="@string/definicoes_apagar_info" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
         <!-- ============================== Sobre -->
         <TextView
             style="@style/Definicoes.Seccao"
@@ -194,6 +306,7 @@
 
                     <ImageView
                         style="@style/Definicoes.Icone"
+                        android:importantForAccessibility="no"
                         android:src="@drawable/ic_mapa" />
 
                     <LinearLayout style="@style/Definicoes.Textos">
@@ -217,6 +330,7 @@
 
                     <ImageView
                         style="@style/Definicoes.Icone"
+                        android:importantForAccessibility="no"
                         android:src="@drawable/ic_info" />
 
                     <LinearLayout style="@style/Definicoes.Textos">

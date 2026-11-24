@@ -26,6 +26,8 @@ import pt.ubi.ecoponto.data.repo.UserRepository;
 import pt.ubi.ecoponto.databinding.ActivityDefinicoesBinding;
 import pt.ubi.ecoponto.databinding.DialogoPalavraPasseBinding;
 import pt.ubi.ecoponto.ui.common.Ecra;
+import pt.ubi.ecoponto.ui.common.EmailPorConfirmar;
+import pt.ubi.ecoponto.util.NomePublico;
 import pt.ubi.ecoponto.util.Tema;
 
 /**
@@ -37,12 +39,21 @@ public class DefinicoesActivity extends AppCompatActivity {
 
     /** Mínimo do Firebase Authentication; pedimos um pouco mais por segurança. */
     static final int MINIMO_PALAVRA_PASSE = 8;
-    private static final int MAXIMO_NOME = 40; // igual a nomeValido() nas regras
+    private static final int MAXIMO_NOME = NomePublico.MAXIMO; // igual a nomeValido() nas regras
 
     private ActivityDefinicoesBinding b;
     private final UserRepository repo = new UserRepository();
     private ListenerRegistration perfil;
     private String nome;
+    private String freguesia;
+    /** Data da última mudança de nome (o servidor só deixa uma a cada 30 dias). */
+    private com.google.firebase.Timestamp nomeAlteradoEm;
+
+    /** Escolha do ficheiro onde guardar a exportação dos dados (RGPD). */
+    private final androidx.activity.result.ActivityResultLauncher<String> guardarExportacao =
+            registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts
+                    .CreateDocument("application/json"), this::escreverExportacao);
+    private String exportacao;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -64,12 +75,36 @@ public class DefinicoesActivity extends AppCompatActivity {
         nome = u.getDisplayName();
         b.nomeAtual.setText(nome);
         perfil = repo.ouvirPerfil((doc, erro) -> {
-            if (doc != null && doc.getString("nome") != null) {
+            if (doc == null || !doc.exists()) return;
+            if (doc.getString("nome") != null) {
                 nome = doc.getString("nome");
                 b.nomeAtual.setText(nome);
             }
+            nomeAlteradoEm = doc.getTimestamp("nomeAlteradoEm");
+            freguesia = doc.getString("freguesia");
+            b.freguesiaAtual.setText(freguesia != null ? freguesia
+                    : getString(R.string.definicoes_freguesia_nenhuma));
         });
         b.linhaNome.setOnClickListener(v -> mudarNome());
+        b.linhaFreguesia.setOnClickListener(v -> escolherFreguesia());
+
+        // Email: confirmado ou por confirmar (sem confirmação não se ganham pontos).
+        mostrarEstadoEmail(u);
+        b.linhaEmail.setOnClickListener(v -> {
+            FirebaseUser atual = FirebaseAuth.getInstance().getCurrentUser();
+            if (atual == null || atual.isEmailVerified()) return; // já confirmado: nada a fazer
+            EmailPorConfirmar.mostrar(this, () -> mostrarEstadoEmail(
+                    FirebaseAuth.getInstance().getCurrentUser()));
+        });
+
+        // Privacidade e dados (RGPD).
+        b.linhaPolitica.setOnClickListener(v -> startActivity(new android.content.Intent(
+                android.content.Intent.ACTION_VIEW,
+                android.net.Uri.parse(getString(R.string.url_privacidade)))));
+        b.linhaExportar.setOnClickListener(v -> exportar());
+        b.linhaApagar.setOnClickListener(v -> confirmarApagar());
+        b.linhaApagarTitulo.setTextColor(com.google.android.material.color.MaterialColors.getColor(
+                b.linhaApagarTitulo, androidx.appcompat.R.attr.colorError));
 
         // Palavra-passe: só para contas criadas com email e palavra-passe.
         if (temPalavraPasse(u)) {
@@ -112,6 +147,144 @@ public class DefinicoesActivity extends AppCompatActivity {
         }
     }
 
+    private void mostrarEstadoEmail(FirebaseUser u) {
+        if (u == null) return;
+        boolean ok = u.isEmailVerified();
+        b.emailAtual.setText(u.getEmail() + "\n" + getString(ok
+                ? R.string.email_confirmado : R.string.email_por_confirmar));
+        b.linhaEmail.setClickable(!ok);
+    }
+
+    // ------------------------------------------------------------- freguesia
+
+    private void escolherFreguesia() {
+        String[] lista = getResources().getStringArray(R.array.freguesias);
+        int atual = java.util.Arrays.asList(lista).indexOf(freguesia);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.definicoes_freguesia)
+                .setSingleChoiceItems(lista, atual, (d, i) -> {
+                    d.dismiss();
+                    repo.definirFreguesia(lista[i], (v, e) -> Toast.makeText(this, e == null
+                            ? getString(R.string.definicoes_freguesia_ok) : e, Toast.LENGTH_LONG).show());
+                })
+                .setNegativeButton(R.string.cancelar, null)
+                .show();
+    }
+
+    // ------------------------------------------------------------ RGPD
+
+    private void exportar() {
+        b.linhaExportar.setEnabled(false);
+        repo.exportarDados((json, e) -> {
+            b.linhaExportar.setEnabled(true);
+            if (e != null) {
+                Toast.makeText(this, getString(R.string.definicoes_exportar_falhou, e), Toast.LENGTH_LONG).show();
+                return;
+            }
+            exportacao = json;
+            guardarExportacao.launch("ecospot-os-meus-dados.json");
+        });
+    }
+
+    private void escreverExportacao(android.net.Uri destino) {
+        if (destino == null || exportacao == null) return;
+        try (java.io.OutputStream out = getContentResolver().openOutputStream(destino)) {
+            if (out == null) throw new java.io.IOException("sem acesso ao ficheiro");
+            out.write(exportacao.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            Toast.makeText(this, R.string.definicoes_exportar_ok, Toast.LENGTH_SHORT).show();
+        } catch (java.io.IOException e) {
+            Toast.makeText(this, getString(R.string.definicoes_exportar_falhou, e.getMessage()),
+                    Toast.LENGTH_LONG).show();
+        }
+        exportacao = null;
+    }
+
+    private void confirmarApagar() {
+        FirebaseUser u = FirebaseAuth.getInstance().getCurrentUser();
+        if (u == null) return;
+        if (temPalavraPasse(u)) {
+            // Pede a palavra-passe: o Firebase exige um login recente para apagar a conta.
+            TextInputLayout campo = new TextInputLayout(this, null,
+                    com.google.android.material.R.attr.textInputOutlinedStyle);
+            campo.setHint(getString(R.string.login_password));
+            campo.setEndIconMode(TextInputLayout.END_ICON_PASSWORD_TOGGLE);
+            TextInputEditText texto = new TextInputEditText(campo.getContext());
+            texto.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            campo.addView(texto);
+            int m = Math.round(24 * getResources().getDisplayMetrics().density);
+            android.widget.FrameLayout moldura = new android.widget.FrameLayout(this);
+            moldura.setPadding(m, m / 3, m, 0);
+            moldura.addView(campo);
+            AlertDialog d = new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.definicoes_apagar_titulo)
+                    .setMessage(getString(R.string.definicoes_apagar_texto) + "\n\n"
+                            + getString(R.string.definicoes_apagar_pp))
+                    .setView(moldura)
+                    .setNegativeButton(R.string.cancelar, null)
+                    .setPositiveButton(R.string.definicoes_apagar_confirmar, null)
+                    .show();
+            d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                String pp = texto.getText() == null ? "" : texto.getText().toString();
+                if (pp.isEmpty() || u.getEmail() == null) {
+                    campo.setError(getString(R.string.definicoes_pp_falta_atual));
+                    return;
+                }
+                v.setEnabled(false);
+                u.reauthenticate(EmailAuthProvider.getCredential(u.getEmail(), pp))
+                        .addOnSuccessListener(r -> {
+                            d.dismiss();
+                            apagarTudo(u);
+                        })
+                        .addOnFailureListener(e -> {
+                            v.setEnabled(true);
+                            campo.setError(getString(R.string.definicoes_pp_errada));
+                        });
+            });
+        } else {
+            // Conta Google: só é possível se a sessão for recente (menos de 5 minutos).
+            long ultimo = u.getMetadata() == null ? 0 : u.getMetadata().getLastSignInTimestamp();
+            if (System.currentTimeMillis() - ultimo > 5 * 60 * 1000L) {
+                new MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.definicoes_apagar_titulo)
+                        .setMessage(R.string.definicoes_apagar_reentrar)
+                        .setPositiveButton(R.string.ok, null)
+                        .show();
+                return;
+            }
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.definicoes_apagar_titulo)
+                    .setMessage(R.string.definicoes_apagar_texto)
+                    .setNegativeButton(R.string.cancelar, null)
+                    .setPositiveButton(R.string.definicoes_apagar_confirmar, (d, w) -> apagarTudo(u))
+                    .show();
+        }
+    }
+
+    /** Apaga primeiro os dados (precisa da sessão) e depois a conta de autenticação. */
+    private void apagarTudo(FirebaseUser u) {
+        b.linhaApagar.setEnabled(false);
+        if (perfil != null) perfil.remove();
+        repo.apagarDados((v, e) -> {
+            if (e != null) {
+                b.linhaApagar.setEnabled(true);
+                Toast.makeText(this, getString(R.string.definicoes_apagar_falhou, e), Toast.LENGTH_LONG).show();
+                return;
+            }
+            pt.ubi.ecoponto.util.AvisosWorker.cancelar(this);
+            u.delete().addOnCompleteListener(t -> {
+                FirebaseAuth.getInstance().signOut();
+                Toast.makeText(this, t.isSuccessful() ? getString(R.string.definicoes_apagar_ok)
+                        : getString(R.string.definicoes_apagar_falhou,
+                        t.getException() == null ? "?" : t.getException().getLocalizedMessage()),
+                        Toast.LENGTH_LONG).show();
+                startActivity(new android.content.Intent(this, pt.ubi.ecoponto.ui.LoginActivity.class)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+                                | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK));
+                finish();
+            });
+        });
+    }
+
     static boolean temPalavraPasse(FirebaseUser u) {
         for (UserInfo i : u.getProviderData()) {
             if (EmailAuthProvider.PROVIDER_ID.equals(i.getProviderId())) return true;
@@ -146,9 +319,24 @@ public class DefinicoesActivity extends AppCompatActivity {
                 .show();
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String novo = texto.getText() == null ? "" : texto.getText().toString().trim();
-            if (novo.isEmpty()) {
-                campo.setError(getString(R.string.definicoes_nome_vazio));
+            if (novo.equals(nome)) {
+                d.dismiss();
                 return;
+            }
+            String problema = mensagemNome(this, NomePublico.problema(novo));
+            if (problema != null) {
+                campo.setError(problema);
+                return;
+            }
+            // Mesmo prazo que o servidor impõe: uma mudança a cada 30 dias.
+            if (nomeAlteradoEm != null && !NomePublico.OMISSAO.equals(novo)) {
+                long proxima = nomeAlteradoEm.toDate().getTime()
+                        + NomePublico.DIAS_ENTRE_MUDANCAS * 86_400_000L;
+                if (System.currentTimeMillis() < proxima) {
+                    campo.setError(getString(R.string.nome_espera, new java.text.SimpleDateFormat(
+                            "dd/MM/yyyy", java.util.Locale.getDefault()).format(new java.util.Date(proxima))));
+                    return;
+                }
             }
             v.setEnabled(false);
             repo.mudarNome(novo, (r, erro) -> {
@@ -237,6 +425,18 @@ public class DefinicoesActivity extends AppCompatActivity {
         startActivity(new android.content.Intent(this, pt.ubi.ecoponto.ui.RecuperarActivity.class)
                 .putExtra(pt.ubi.ecoponto.ui.RecuperarActivity.EXTRA_EMAIL,
                         u == null ? null : u.getEmail()));
+    }
+
+    /** Mensagem para o código devolvido por NomePublico.problema (null = sem problema). */
+    public static String mensagemNome(android.content.Context c, String codigo) {
+        if (codigo == null) return null;
+        switch (codigo) {
+            case NomePublico.CURTO: return c.getString(R.string.nome_curto);
+            case NomePublico.LONGO: return c.getString(R.string.nome_longo);
+            case NomePublico.CARACTERES: return c.getString(R.string.nome_caracteres);
+            case NomePublico.RESERVADO: return c.getString(R.string.nome_reservado);
+            default: return c.getString(R.string.nome_improprio);
+        }
     }
 
     private static String texto(TextInputEditText t) {
