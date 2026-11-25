@@ -4,8 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingHorizontal="24dp"
-    android:paddingTop="8dp">
+    android:paddingHorizontal="@dimen/espaco_grande"
+    android:paddingTop="@dimen/espaco_pequeno">
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/campoAtual"
@@ -28,7 +28,7 @@
         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="@dimen/espaco_pequeno"
         android:hint="@string/definicoes_pp_nova"
         app:endIconMode="password_toggle"
         app:helperText="@string/definicoes_pp_regra">
@@ -46,7 +46,7 @@
         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="@dimen/espaco_pequeno"
         android:hint="@string/definicoes_pp_repetir"
         app:endIconMode="password_toggle">
 
@@ -62,7 +62,7 @@
         android:id="@+id/progresso"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="@dimen/espaco_pequeno"
         android:indeterminate="true"
         android:visibility="gone" />
 
@@ -71,6 +71,6 @@
         style="@style/Widget.Material3.Button.TextButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="@dimen/espaco_minimo"
         android:text="@string/definicoes_pp_esqueci" />
 </LinearLayout>

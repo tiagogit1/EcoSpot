@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Escala única de espaçamentos (grelha de 4 dp do Material Design). Todos os
+    layouts usam estes valores em vez de números soltos, para os ecrãs ficarem
+    alinhados entre si.
+-->
+<resources>
+    <!-- Entre linhas de texto do mesmo bloco (ex.: título e subtítulo) -->
+    <dimen name="espaco_minimo">4dp</dimen>
+    <!-- Entre elementos relacionados (ex.: campo e o seu botão) -->
+    <dimen name="espaco_pequeno">8dp</dimen>
+    <!-- Dentro de cartões pequenos e entre campos de um formulário -->
+    <dimen name="espaco_medio">12dp</dimen>
+    <!-- Margem dos ecrãs e interior dos cartões -->
+    <dimen name="espaco_normal">16dp</dimen>
+    <!-- Entre secções e nas margens dos formulários centrados (login, convidado) -->
+    <dimen name="espaco_grande">24dp</dimen>
+    <!-- Respiro no topo de ecrãs com cabeçalho grande -->
+    <dimen name="espaco_enorme">32dp</dimen>
+
+    <!-- Puxa um botão de texto para o texto dele alinhar com o conteúdo à volta -->
+    <dimen name="alinhar_botao_texto">-12dp</dimen>
+</resources>

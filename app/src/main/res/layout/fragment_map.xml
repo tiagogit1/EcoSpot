@@ -23,14 +23,14 @@
         android:layout_height="wrap_content"
         android:layout_gravity="top"
         android:orientation="vertical"
-        android:paddingTop="8dp">
+        android:paddingTop="@dimen/espaco_pequeno">
 
         <!-- Filtros por material -->
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:clipToPadding="false"
-            android:paddingHorizontal="12dp"
+            android:paddingHorizontal="@dimen/espaco_medio"
             android:scrollbars="none">
 
             <com.google.android.material.chip.ChipGroup
@@ -46,8 +46,8 @@
             android:id="@+id/fabProximo"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_marginTop="4dp"
+            android:layout_marginStart="@dimen/espaco_medio"
+            android:layout_marginTop="@dimen/espaco_minimo"
             android:text="@string/mapa_mais_proximo"
             app:icon="@drawable/ic_localizar"
             app:elevation="4dp" />
@@ -59,7 +59,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="end|center_vertical"
-        android:layout_marginEnd="12dp"
+        android:layout_marginEnd="@dimen/espaco_medio"
         android:orientation="vertical">
 
         <com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -75,7 +75,7 @@
             style="@style/Widget.Material3.FloatingActionButton.Small.Surface"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="@dimen/espaco_pequeno"
             android:contentDescription="@string/mapa_afastar"
             app:srcCompat="@drawable/ic_menos" />
 
@@ -84,7 +84,7 @@
             style="@style/Widget.Material3.FloatingActionButton.Small.Surface"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="@dimen/espaco_pequeno"
             android:contentDescription="@string/mapa_legenda"
             app:srcCompat="@drawable/ic_legenda" />
     </LinearLayout>
@@ -94,11 +94,11 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:layout_margin="24dp"
+        android:layout_margin="@dimen/espaco_grande"
         android:background="?attr/colorSurface"
         android:gravity="center"
         android:orientation="vertical"
-        android:padding="16dp"
+        android:padding="@dimen/espaco_normal"
         android:visibility="gone">
 
         <TextView
@@ -111,7 +111,7 @@
             android:id="@+id/btnPermitir"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="@dimen/espaco_pequeno"
             android:text="@string/mapa_permitir" />
     </LinearLayout>
 
@@ -121,7 +121,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:layout_margin="12dp"
+        android:layout_margin="@dimen/espaco_medio"
         android:visibility="gone"
         app:cardCornerRadius="24dp"
         app:cardElevation="6dp">
@@ -130,9 +130,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="20dp"
-            android:paddingTop="18dp"
-            android:paddingBottom="14dp">
+            android:paddingHorizontal="@dimen/espaco_grande"
+            android:paddingTop="@dimen/espaco_normal"
+            android:paddingBottom="@dimen/espaco_normal">
 
             <!-- Tipo de local (contentor na rua / loja / comunidade) -->
             <TextView
@@ -148,7 +148,7 @@
                 android:id="@+id/nome"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="@dimen/espaco_minimo"
                 android:textAppearance="?attr/textAppearanceTitleLarge"
                 android:textStyle="bold" />
 
@@ -156,7 +156,7 @@
                 android:id="@+id/distancia"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="@dimen/espaco_minimo"
                 android:textAppearance="?attr/textAppearanceBodyMedium"
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -165,21 +165,21 @@
                 android:id="@+id/materiais"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                app:chipSpacingVertical="4dp" />
+                android:layout_marginTop="@dimen/espaco_pequeno"
+                app:chipSpacingVertical="@dimen/espaco_minimo" />
 
             <TextView
                 android:id="@+id/fonte"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="@dimen/espaco_pequeno"
                 android:textAppearance="?attr/textAppearanceBodySmall"
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="@dimen/espaco_pequeno"
                 android:orientation="horizontal">
 
                 <Button
@@ -187,7 +187,7 @@
                     style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="8dp"
+                    android:layout_marginEnd="@dimen/espaco_pequeno"
                     android:layout_weight="1"
                     android:text="@string/mapa_rota" />
 
@@ -204,7 +204,7 @@
                 android:id="@+id/dica"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="@dimen/espaco_minimo"
                 android:textAppearance="?attr/textAppearanceBodySmall" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>

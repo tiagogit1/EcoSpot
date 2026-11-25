@@ -12,7 +12,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:padding="@dimen/espaco_normal">
 
     <!-- Nome e email, com o acesso às Definições à direita -->
     <LinearLayout
@@ -55,7 +55,7 @@
         style="@style/Widget.Material3.CardView.Filled"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="12dp"
+        android:layout_marginBottom="@dimen/espaco_medio"
         android:visibility="gone"
         app:cardBackgroundColor="?attr/colorTertiaryContainer">
 
@@ -64,12 +64,12 @@
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:padding="12dp">
+            android:padding="@dimen/espaco_medio">
 
             <ImageView
                 android:layout_width="24dp"
                 android:layout_height="24dp"
-                android:layout_marginEnd="12dp"
+                android:layout_marginEnd="@dimen/espaco_medio"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_email"
                 app:tint="?attr/colorOnTertiaryContainer" />
@@ -94,13 +94,13 @@
         style="@style/Widget.Material3.CardView.Filled"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp">
+        android:layout_marginTop="@dimen/espaco_medio">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:padding="@dimen/espaco_normal">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -153,28 +153,28 @@
                 android:id="@+id/nivel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="@dimen/espaco_medio"
                 android:textAppearance="?attr/textAppearanceTitleMedium" />
 
             <com.google.android.material.progressindicator.LinearProgressIndicator
                 android:id="@+id/progressoNivel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="@dimen/espaco_minimo"
                 android:max="100" />
 
             <TextView
                 android:id="@+id/proximoNivel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="@dimen/espaco_minimo"
                 android:textAppearance="?attr/textAppearanceBodySmall" />
 
             <TextView
                 android:id="@+id/hoje"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="@dimen/espaco_pequeno"
                 android:textAppearance="?attr/textAppearanceBodyMedium" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
@@ -184,21 +184,21 @@
         style="@style/Widget.Material3.Button.TonalButton"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="@dimen/espaco_pequeno"
         android:text="@string/perfil_volumosos" />
 
     <Button
         android:id="@+id/btnGestao"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="@dimen/espaco_pequeno"
         android:text="@string/perfil_gestao"
         android:visibility="gone" />
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="@dimen/espaco_pequeno"
         android:text="@string/perfil_historico"
         android:textAppearance="?attr/textAppearanceTitleSmall" />
 
@@ -206,7 +206,7 @@
         android:id="@+id/semReports"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingVertical="12dp"
+        android:paddingVertical="@dimen/espaco_medio"
         android:text="@string/perfil_sem_reports"
         android:visibility="gone" />
 
@@ -228,7 +228,7 @@
         android:id="@+id/btnSair"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="@dimen/espaco_normal"
         android:backgroundTint="?attr/colorError"
         android:insetTop="0dp"
         android:insetBottom="0dp"

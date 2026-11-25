@@ -10,7 +10,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingBottom="24dp">
+        android:paddingBottom="@dimen/espaco_grande">
 
         <!-- Cabeçalho com voltar -->
         <LinearLayout
@@ -18,8 +18,8 @@
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="4dp"
-            android:paddingVertical="8dp">
+            android:paddingHorizontal="@dimen/espaco_minimo"
+            android:paddingVertical="@dimen/espaco_pequeno">
 
             <ImageButton
                 android:id="@+id/btnVoltar"
@@ -33,7 +33,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="@dimen/espaco_pequeno"
                 android:text="@string/definicoes_titulo"
                 android:textAppearance="?attr/textAppearanceHeadlineSmall" />
         </LinearLayout>
@@ -156,7 +156,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="@dimen/espaco_normal">
 
                 <TextView
                     style="@style/Definicoes.Titulo"
@@ -170,7 +170,7 @@
                     android:id="@+id/tema"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="@dimen/espaco_medio"
                     app:selectionRequired="true"
                     app:singleSelection="true">
 

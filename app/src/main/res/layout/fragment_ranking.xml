@@ -12,9 +12,9 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingTop="12dp"
-        android:paddingEnd="8dp">
+        android:paddingStart="@dimen/espaco_normal"
+        android:paddingTop="@dimen/espaco_medio"
+        android:paddingEnd="@dimen/espaco_pequeno">
 
         <TextView
             android:layout_width="0dp"
@@ -38,9 +38,9 @@
         style="@style/Widget.Material3.CardView.Filled"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginBottom="8dp"
+        android:layout_marginHorizontal="@dimen/espaco_normal"
+        android:layout_marginTop="@dimen/espaco_pequeno"
+        android:layout_marginBottom="@dimen/espaco_pequeno"
         app:cardBackgroundColor="?attr/colorPrimaryContainer"
         app:cardCornerRadius="24dp">
 
@@ -55,9 +55,9 @@
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingHorizontal="20dp"
-                android:paddingTop="16dp"
-                android:paddingBottom="12dp">
+                android:paddingHorizontal="@dimen/espaco_normal"
+                android:paddingTop="@dimen/espaco_normal"
+                android:paddingBottom="@dimen/espaco_medio">
 
                 <TextView
                     android:id="@+id/minhaPosicao"
@@ -73,7 +73,7 @@
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
+                    android:layout_marginStart="@dimen/espaco_medio"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -88,7 +88,7 @@
                         android:id="@+id/minhaInfo"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="@dimen/espaco_minimo"
                         android:textAppearance="?attr/textAppearanceBodyMedium"
                         android:textColor="?attr/colorOnPrimaryContainer"
                         tools:text="de 87 · 340 pts esta semana" />
@@ -97,7 +97,7 @@
                         android:id="@+id/minhaMeta"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="@dimen/espaco_minimo"
                         android:textAppearance="?attr/textAppearanceBodySmall"
                         android:textColor="?attr/colorOnPrimaryContainer"
                         android:visibility="gone"
@@ -110,22 +110,22 @@
                 android:id="@+id/divisorPosicao"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="20dp" />
+                android:layout_marginHorizontal="@dimen/espaco_normal" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingVertical="10dp"
-                android:paddingStart="20dp"
-                android:paddingEnd="12dp">
+                android:paddingVertical="@dimen/espaco_medio"
+                android:paddingStart="@dimen/espaco_normal"
+                android:paddingEnd="@dimen/espaco_medio">
 
                 <ImageView
                     android:id="@+id/iconePrivacidade"
                     android:layout_width="20dp"
                     android:layout_height="20dp"
-                    android:layout_marginEnd="12dp"
+                    android:layout_marginEnd="@dimen/espaco_medio"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_visivel"
                     app:tint="?attr/colorOnPrimaryContainer" />
@@ -157,7 +157,7 @@
                     android:id="@+id/aparecer"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
+                    android:layout_marginStart="@dimen/espaco_pequeno"
                     android:checked="true"
                     android:contentDescription="@string/ranking_aparecer"
                     android:enabled="false" />
@@ -175,8 +175,8 @@
         android:id="@+id/ambito"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginTop="8dp"
+        android:layout_marginHorizontal="@dimen/espaco_normal"
+        android:layout_marginTop="@dimen/espaco_pequeno"
         app:checkedButton="@id/ambitoConcelho"
         app:selectionRequired="true"
         app:singleSelection="true">
@@ -204,7 +204,7 @@
         android:id="@+id/progresso"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="@dimen/espaco_minimo"
         android:indeterminate="true"
         android:visibility="invisible" />
 
@@ -213,9 +213,9 @@
         android:id="@+id/avisoSemRede"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginBottom="4dp"
-        android:drawablePadding="8dp"
+        android:layout_marginHorizontal="@dimen/espaco_normal"
+        android:layout_marginBottom="@dimen/espaco_minimo"
+        android:drawablePadding="@dimen/espaco_pequeno"
         android:gravity="center_vertical"
         android:text="@string/ranking_sem_rede"
         android:textAppearance="?attr/textAppearanceBodySmall"
@@ -229,7 +229,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center"
-        android:padding="24dp"
+        android:padding="@dimen/espaco_grande"
         android:text="@string/ranking_vazio"
         android:visibility="gone" />
 
@@ -239,6 +239,6 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:clipToPadding="false"
-        android:paddingHorizontal="8dp"
-        android:paddingBottom="8dp" />
+        android:paddingHorizontal="@dimen/espaco_minimo"
+        android:paddingBottom="@dimen/espaco_pequeno" />
 </LinearLayout>

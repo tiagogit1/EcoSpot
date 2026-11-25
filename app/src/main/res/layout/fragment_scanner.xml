@@ -4,19 +4,19 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:padding="@dimen/espaco_normal">
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp"
+        android:layout_marginBottom="@dimen/espaco_pequeno"
         android:text="@string/triagem_titulo"
         android:textAppearance="?attr/textAppearanceHeadlineSmall" />
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="16dp"
+        android:layout_marginBottom="@dimen/espaco_normal"
         android:text="@string/triagem_explicacao"
         android:textAppearance="?attr/textAppearanceBodyMedium" />
 
@@ -24,7 +24,7 @@
         android:id="@+id/btnLer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="16dp"
+        android:layout_marginBottom="@dimen/espaco_normal"
         android:text="@string/triagem_ler"
         app:icon="@drawable/ic_codigo" />
 
@@ -39,7 +39,7 @@
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
+            android:layout_marginEnd="@dimen/espaco_pequeno"
             android:layout_weight="1"
             android:hint="@string/triagem_codigo">
 
@@ -64,7 +64,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="@dimen/espaco_medio"
         android:text="@string/triagem_exemplos"
         android:textAppearance="?attr/textAppearanceLabelLarge"
         android:textColor="?attr/colorOnSurfaceVariant" />
@@ -72,7 +72,7 @@
     <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="@dimen/espaco_minimo"
         android:scrollbars="none">
 
         <com.google.android.material.chip.ChipGroup
@@ -86,7 +86,7 @@
         android:id="@+id/progresso"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="@dimen/espaco_normal"
         android:indeterminate="true"
         android:visibility="invisible" />
 
@@ -95,7 +95,7 @@
         style="@style/Widget.Material3.CardView.Filled"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="@dimen/espaco_normal"
         android:visibility="gone">
 
         <LinearLayout
@@ -115,7 +115,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="@dimen/espaco_normal">
 
                 <TextView
                     android:id="@+id/produto"
@@ -140,14 +140,14 @@
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="-12dp"
+                    android:layout_marginStart="@dimen/alinhar_botao_texto"
                     android:text="@string/triagem_contribuir"
                     android:visibility="gone" />
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="@dimen/espaco_minimo"
                     android:text="@string/triagem_fonte"
                     android:textAppearance="?attr/textAppearanceBodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
@@ -158,8 +158,8 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
-        android:layout_marginBottom="8dp"
+        android:layout_marginTop="@dimen/espaco_grande"
+        android:layout_marginBottom="@dimen/espaco_pequeno"
         android:text="@string/triagem_historico"
         android:textAppearance="?attr/textAppearanceTitleSmall" />
 
