@@ -200,6 +200,14 @@ service cloud.firestore {
         && existsAfter(/databases/$(database)/documents/reports/$(d.ultimoReport)/premio/p);
     }
 
+    // Dentro do concelho da Covilhã (retângulo envolvente do limite oficial; a app
+    // verifica o polígono exato). O servidor não consegue confirmar o GPS, mas assim
+    // uma localização inventada tem pelo menos de cair no concelho.
+    function noConcelho(lat, lng) {
+      return lat is number && lng is number
+        && lat >= 40.130 && lat <= 40.402 && lng >= -7.809 && lng <= -7.343;
+    }
+
     // Ids reservados a contentores do lixo comum (ver Ecoponto.java): não dão pontos.
     function contentorLixoComum(id) {
       return (id >= 20000000000000 && id < 30000000000000)
@@ -236,6 +244,7 @@ service cloud.firestore {
           && !existsAfter(/databases/$(database)/documents/users/$(uid));
         allow create: if escreve(uid) && verificado()
           && request.resource.data.keys().hasOnly(['ecopontoId', 'nome', 'dia', 'lat', 'lng', 'criadoEm'])
+          && noConcelho(request.resource.data.lat, request.resource.data.lng)
           && request.resource.data.ecopontoId is int
           && request.resource.data.ecopontoId > 0
           && !contentorLixoComum(request.resource.data.ecopontoId)
@@ -339,17 +348,25 @@ service cloud.firestore {
       allow read: if autenticado();
       allow create: if registado() && verificado()
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.lat is number
-        && request.resource.data.lon is number
-        // Só no concelho da Covilhã (retângulo envolvente do limite oficial;
-        // a app verifica o polígono exato antes de enviar).
-        && request.resource.data.lat >= 40.130 && request.resource.data.lat <= 40.402
-        && request.resource.data.lon >= -7.809 && request.resource.data.lon <= -7.343
+        && noConcelho(request.resource.data.lat, request.resource.data.lon)
         && request.resource.data.tipos is string
         && request.resource.data.tipos.size() < 200
         && request.resource.data.nome is string
         && request.resource.data.nome.size() < 80;
       allow delete: if registado() && resource.data.uid == request.auth.uid;
+    }
+
+    // Contactos úteis (Resiestrela e Águas da Covilhã): correções aos
+    // que vêm com a app. Todos leem, convidados incluídos; só os gestores escrevem.
+    match /contactos/{id} {
+      allow read: if autenticado();
+      allow write: if gestor()
+        && request.resource.data.keys().hasOnly(['nome', 'descricao', 'horario', 'telefone',
+             'gratuito', 'email', 'site', 'lat', 'lng', 'temas', 'ordem', 'ativo'])
+        && (!('site' in request.resource.data)
+            || request.resource.data.site.matches('^https://.{3,300}$'))
+        && (!('telefone' in request.resource.data)
+            || request.resource.data.telefone.matches('^\\+?[0-9 ]{3,20}$'));
     }
 
     // Pedidos de recolha de volumosos.

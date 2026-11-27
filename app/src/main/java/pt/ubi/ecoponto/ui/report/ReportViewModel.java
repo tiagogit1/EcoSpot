@@ -13,7 +13,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import pt.ubi.ecoponto.R;
-import pt.ubi.ecoponto.data.repo.UserRepository;
+import pt.ubi.ecoponto.data.repo.PedidosRepository;
 import pt.ubi.ecoponto.ui.common.Evento;
 import pt.ubi.ecoponto.util.Imagens;
 
@@ -24,7 +24,7 @@ import pt.ubi.ecoponto.util.Imagens;
 public class ReportViewModel extends AndroidViewModel {
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
-    private final UserRepository repo = new UserRepository();
+    private final PedidosRepository repo = new PedidosRepository();
 
     public final MutableLiveData<Boolean> aEnviar = new MutableLiveData<>(false);
     public final MutableLiveData<Evento<Boolean>> enviado = new MutableLiveData<>();

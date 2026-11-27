@@ -18,7 +18,7 @@ import com.google.android.material.tabs.TabLayout;
 
 import pt.ubi.ecoponto.R;
 import pt.ubi.ecoponto.data.model.Classificado;
-import pt.ubi.ecoponto.data.repo.UserRepository.Periodo;
+import pt.ubi.ecoponto.data.repo.RankingRepository.Periodo;
 import pt.ubi.ecoponto.databinding.FragmentRankingBinding;
 import pt.ubi.ecoponto.ui.common.Convidado;
 

@@ -16,6 +16,7 @@
             android:text="@string/report_titulo"
             android:textAppearance="?attr/textAppearanceHeadlineSmall" />
 
+
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/campoTipo"
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
@@ -90,5 +91,15 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/report_enviar" />
+
+        <!-- Quem trata do tipo escolhido, para casos urgentes -->
+        <include
+            android:id="@+id/contactosTipo"
+            layout="@layout/cartao_contactos"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/espaco_grande"
+            android:visibility="gone" />
+
     </LinearLayout>
 </ScrollView>

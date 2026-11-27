@@ -53,13 +53,13 @@ const recolhaBase = {
 const semRegras = (fn) => env.withSecurityRulesDisabled((ctx) => fn(ctx.firestore()));
 
 /** A visita tal como a app a faz: registo + pontos na mesma transação. */
-function visitar(db, ecopontoId, { pontos = 20, dia = hoje(), visitasSoma = 1 } = {}) {
+function visitar(db, ecopontoId, { pontos = 20, dia = hoje(), visitasSoma = 1, lat = 40.27, lng = -7.49 } = {}) {
   const id = `${ecopontoId}_${dia}`;
   return runTransaction(db, async (t) => {
     const u = doc(db, 'users/ana');
     const s = (await t.get(u)).data();
     t.set(doc(db, `users/ana/checkins/${id}`), {
-      ecopontoId, nome: 'Ecoponto', dia, lat: 40.27, lng: -7.49, criadoEm: serverTimestamp(),
+      ecopontoId, nome: 'Ecoponto', dia, lat, lng, criadoEm: serverTimestamp(),
     });
     const mesmoDia = s.dia === hoje();
     t.update(u, {
@@ -164,6 +164,11 @@ describe('visitas a ecopontos', () => {
     const s = (await getDoc(doc(ana(), 'users/ana'))).data();
     assert.equal(s.pontos, 20);
     assert.equal(s.visitasHoje, 1);
+  });
+
+  test('uma visita fora do concelho da Covilhã é recusada (GPS inventado)', async () => {
+    await assertFails(visitar(ana(), 101, { lat: 38.72, lng: -9.14 })); // Lisboa
+    await assertFails(visitar(ana(), 101, { lat: 'perto', lng: -7.49 }));
   });
 
   test('a mesma visita no mesmo dia não volta a dar pontos', async () => {
@@ -453,6 +458,33 @@ describe('consultas do ranking', () => {
     const anon = env.unauthenticatedContext().firestore();
     await assertFails(getDocs(query(semanaAtual(anon, 0), limit(50))));
     await assertFails(getCountFromServer(semanaAtual(anon, 0)));
+  });
+});
+
+describe('contactos úteis', () => {
+  const contacto = { nome: 'Câmara', telefone: '275 330 600', temas: ['volumosos'] };
+  const gestorCamara = () => semRegras((db) => setDoc(doc(db, 'gestores/camara'), { nome: 'Câmara' }));
+
+  test('todos leem, incluindo convidados; sem sessão não', async () => {
+    await semRegras((db) => setDoc(doc(db, 'contactos/camara'), contacto));
+    const conv = env.authenticatedContext('conv', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+    await assertSucceeds(getDoc(doc(conv, 'contactos/camara')));
+    await assertSucceeds(getDoc(doc(ana(), 'contactos/camara')));
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'contactos/camara')));
+  });
+
+  test('só o gestor corrige um contacto', async () => {
+    await gestorCamara();
+    await assertSucceeds(setDoc(doc(camara(), 'contactos/camara'), contacto));
+    await assertFails(setDoc(doc(ana(), 'contactos/camara'), contacto));
+  });
+
+  test('o telefone tem de ser um número e não se aceitam campos estranhos', async () => {
+    await gestorCamara();
+    await assertFails(setDoc(doc(camara(), 'contactos/x'), { ...contacto, telefone: 'liga-me' }));
+    await assertFails(setDoc(doc(camara(), 'contactos/x'), { ...contacto, script: '<b>' }));
+    await assertFails(setDoc(doc(camara(), 'contactos/x'), { ...contacto, site: 'javascript:alert(1)' }));
+    await assertSucceeds(setDoc(doc(camara(), 'contactos/x'), { ...contacto, site: 'https://www.linhadareciclagem.pt/' }));
   });
 });
 

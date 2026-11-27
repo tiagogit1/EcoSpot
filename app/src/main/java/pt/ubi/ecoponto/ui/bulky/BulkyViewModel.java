@@ -8,7 +8,7 @@ import com.google.firebase.firestore.ListenerRegistration;
 import java.util.List;
 
 import pt.ubi.ecoponto.data.model.Linha;
-import pt.ubi.ecoponto.data.repo.UserRepository;
+import pt.ubi.ecoponto.data.repo.PedidosRepository;
 import pt.ubi.ecoponto.ui.common.Evento;
 
 /**
@@ -17,7 +17,7 @@ import pt.ubi.ecoponto.ui.common.Evento;
  */
 public class BulkyViewModel extends ViewModel {
 
-    private final UserRepository repo = new UserRepository();
+    private final PedidosRepository repo = new PedidosRepository();
     private final ListenerRegistration registo;
 
     public final MutableLiveData<List<Linha>> pedidos = new MutableLiveData<>();

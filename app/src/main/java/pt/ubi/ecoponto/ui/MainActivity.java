@@ -15,7 +15,8 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 
 import pt.ubi.ecoponto.R;
-import pt.ubi.ecoponto.data.repo.UserRepository;
+import pt.ubi.ecoponto.data.repo.PerfilRepository;
+import pt.ubi.ecoponto.data.repo.PontosRepository;
 import pt.ubi.ecoponto.databinding.ActivityMainBinding;
 import pt.ubi.ecoponto.util.Gamification;
 import pt.ubi.ecoponto.ui.common.Ecra;
@@ -30,6 +31,7 @@ public class MainActivity extends AppCompatActivity {
 
     private ActivityMainBinding b;
     private android.net.ConnectivityManager.NetworkCallback redeCallback;
+    private pt.ubi.ecoponto.util.AvisosAoVivo avisos;
 
     /** Pedido da permissão de notificações (Android 13+), feito uma única vez. */
     private final androidx.activity.result.ActivityResultLauncher<String> pedirNotificacoes =
@@ -73,6 +75,9 @@ public class MainActivity extends AppCompatActivity {
             }
             // Avisos quando a Câmara responde.
             pt.ubi.ecoponto.util.AvisosWorker.agendar(this);
+            // Com a app aberta, os avisos chegam logo (sem esperar pelos 15 minutos).
+            avisos = new pt.ubi.ecoponto.util.AvisosAoVivo(this);
+            avisos.comecar();
             pedirPermissaoNotificacoes();
         }
     }
@@ -86,6 +91,12 @@ public class MainActivity extends AppCompatActivity {
         if (p.getBoolean("notificacoes_pedidas", false)) return;
         p.edit().putBoolean("notificacoes_pedidas", true).apply();
         pedirNotificacoes.launch(android.Manifest.permission.POST_NOTIFICATIONS);
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (avisos != null) avisos.parar();
     }
 
     // ------------------------------------------------------------ modo offline
@@ -128,7 +139,7 @@ public class MainActivity extends AppCompatActivity {
      * exemplo, sem rede), tenta outra vez até 3 vezes, com espera crescente.
      */
     private void registarUso(String nome, int tentativa) {
-        UserRepository repo = new UserRepository();
+        PerfilRepository repo = new PerfilRepository();
         repo.registarUsoDiario(nome, (v, erro) -> {
             if (erro == null) {
                 // Contas antigas com o nome tirado do email passam a "Munícipe".
@@ -138,7 +149,7 @@ public class MainActivity extends AppCompatActivity {
                     }
                 });
                 // Pontos dos reportes que a Câmara entretanto resolveu.
-                repo.reclamarPremiosReportes((n, e) -> {
+                new PontosRepository().reclamarPremiosReportes((n, e) -> {
                     if (n != null && n > 0 && !isFinishing()) {
                         Toast.makeText(this, getResources().getQuantityString(
                                 R.plurals.premios_reportes, n, n, n * Gamification.PONTOS_REPORT),
@@ -187,6 +198,6 @@ public class MainActivity extends AppCompatActivity {
             return pt.ubi.ecoponto.util.NomePublico.sugerir(u.getDisplayName());
         }
         // Nunca se usa o email (nem parte dele) no ranking público: é um dado pessoal.
-        return UserRepository.NOME_OMISSAO;
+        return PerfilRepository.NOME_OMISSAO;
     }
 }

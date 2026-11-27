@@ -51,6 +51,19 @@
     <string name="report_localizacao_a_obter">A obter localização por GPS…</string>
     <string name="report_atualizar_gps">Atualizar localização</string>
     <string name="report_enviar">Enviar reporte</string>
+    <!-- Contactos úteis (Reportar e Volumosos) -->
+    <string name="contactos_quem_trata">Quem trata deste ecoponto</string>
+    <string name="contactos_quem_trata_info">O teu reporte segue pela app. Se for urgente (por exemplo, um ecoponto a impedir a passagem), contacta diretamente:</string>
+    <string name="contactos_volumosos">Contactos úteis</string>
+    <string name="contactos_volumosos_info">Coloca os objetos na rua só no dia, na hora e no local combinados.</string>
+    <string name="contactos_ligar">Ligar %1$s</string>
+    <string name="contactos_gratuito">%1$s (grátis)</string>
+    <string name="contactos_email">Email</string>
+    <string name="contactos_independentes">O EcoSpot é um projeto independente: não pertence a estas entidades nem fala em nome delas. São empresas independentes, e os contactos são públicos, tirados dos seus sites oficiais.</string>
+    <string name="contactos_pedir_online">Pedir online</string>
+    <string name="contactos_como_chegar">Como chegar</string>
+    <string name="contactos_assunto">EcoSpot: pedido de informação</string>
+    <string name="contactos_sem_app">Não há nenhuma app instalada para isto.</string>
     <string-array name="tipos_report">
         <item>Caixote cheio</item>
         <item>Caixote danificado</item>

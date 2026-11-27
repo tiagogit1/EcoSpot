@@ -26,23 +26,31 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.location.Priority;
+import com.google.firebase.firestore.ListenerRegistration;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.Collections;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import pt.ubi.ecoponto.R;
-import pt.ubi.ecoponto.ui.common.EmailPorConfirmar;
+import pt.ubi.ecoponto.data.model.Contacto;
+import pt.ubi.ecoponto.data.repo.ContactosRepository;
+import pt.ubi.ecoponto.ui.common.ContactosCartao;
 import pt.ubi.ecoponto.ui.common.Convidado;
-import pt.ubi.ecoponto.data.repo.UserRepository;
+import pt.ubi.ecoponto.ui.common.EmailPorConfirmar;
+import pt.ubi.ecoponto.util.Contactos;
 import pt.ubi.ecoponto.databinding.FragmentReportBinding;
 import pt.ubi.ecoponto.util.Gamification;
 import pt.ubi.ecoponto.util.Imagens;
 
 /** Formulário de reporte: tipo, descrição, fotografia e coordenadas GPS. */
 public class ReportFragment extends Fragment {
+
+    private java.util.List<Contacto> contactos = Collections.emptyList();
+    @Nullable private ListenerRegistration registoContactos;
 
     private static final String ESTADO_LAT = "lat", ESTADO_LNG = "lng", ESTADO_TEM = "temLocal";
 
@@ -95,6 +103,12 @@ public class ReportFragment extends Fragment {
         ficheiroFoto = new File(pasta, "report.jpg");
 
         b.tipo.setSimpleItems(R.array.tipos_report);
+        mostrarContactos();
+        b.tipo.setOnItemClickListener((pai, v, pos, id) -> mostrarContactos());
+        registoContactos = new ContactosRepository().ouvir(requireContext(), (l, e) -> {
+            contactos = l;
+            mostrarContactos();
+        });
 
         if (savedInstanceState == null) {
             // Formulário novo: apaga a fotografia de um reporte anterior.
@@ -124,9 +138,20 @@ public class ReportFragment extends Fragment {
         outState.putDouble(ESTADO_LNG, lng);
     }
 
+    /** Contactos de quem trata do tipo escolhido, para casos urgentes. */
+    private void mostrarContactos() {
+        if (b == null) return;
+        String tipo = b.tipo.getText().toString().trim();
+        ContactosCartao.mostrar(b.contactosTipo, R.string.contactos_quem_trata,
+                R.string.contactos_quem_trata_info, tipo.isEmpty() ? Collections.emptyList()
+                        : Contactos.doTema(contactos, Contactos.temaReporte(tipo)));
+    }
+
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        if (registoContactos != null) registoContactos.remove();
+        registoContactos = null;
         b = null;
     }
 
@@ -255,6 +280,7 @@ public class ReportFragment extends Fragment {
         ficheiroFoto.delete();
         b.foto.setImageDrawable(null);
         b.tipo.setText("", false);
+        mostrarContactos();
         b.descricao.setText("");
     }
 }

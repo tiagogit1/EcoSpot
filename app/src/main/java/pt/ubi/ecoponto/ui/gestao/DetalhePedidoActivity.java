@@ -136,7 +136,7 @@ public class DetalhePedidoActivity extends AppCompatActivity {
      * descrição "… · conta: <uid>"), ou null se não for uma denúncia de nome.
      */
     static String uidDenunciado(Pedido p) {
-        if (!pt.ubi.ecoponto.data.repo.UserRepository.TIPO_DENUNCIA_NOME.equals(p.tipo)) return null;
+        if (!pt.ubi.ecoponto.data.repo.PedidosRepository.TIPO_DENUNCIA_NOME.equals(p.tipo)) return null;
         if (p.denunciado != null && !p.denunciado.isEmpty()) return p.denunciado;
         if (p.descricao == null) return null;
         int i = p.descricao.lastIndexOf("conta: ");

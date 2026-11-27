@@ -100,7 +100,7 @@ public class GestaoRepository {
      * Moderação: repõe o nome por omissão no perfil e no ranking de quem foi
      * denunciado. As regras só deixam o gestor escrever exatamente isto.
      */
-    public void reporNome(String uid, UserRepository.Callback<Void> cb) {
+    public void reporNome(String uid, Callback<Void> cb) {
         Map<String, Object> d = new HashMap<>();
         d.put("nome", pt.ubi.ecoponto.util.NomePublico.OMISSAO);
         com.google.firebase.firestore.WriteBatch b = db.batch();
@@ -111,7 +111,7 @@ public class GestaoRepository {
     }
 
     /** true se a conta atual for gestor. Em caso de erro devolve false (modo munícipe). */
-    public void souGestor(UserRepository.Callback<Boolean> cb) {
+    public void souGestor(Callback<Boolean> cb) {
         String uid = uid();
         if (uid.isEmpty()) {
             cb.onResult(false, null);
@@ -131,7 +131,7 @@ public class GestaoRepository {
      * Usa o índice composto (estado, criadoEm) definido em firestore.indexes.json.
      * Os reportes novos já não trazem a fotografia no documento, por isso a lista é leve.
      */
-    public void porTratar(String colecao, UserRepository.Callback<List<Pedido>> cb) {
+    public void porTratar(String colecao, Callback<List<Pedido>> cb) {
         List<String> abertos = REPORTES.equals(colecao)
                 ? Arrays.asList("Pendente", "Em resolução")
                 : Arrays.asList("Pendente", "Agendada");
@@ -149,7 +149,7 @@ public class GestaoRepository {
     }
 
     /** Um pedido completo, para o ecrã de detalhe. */
-    public void obter(String colecao, String id, UserRepository.Callback<Pedido> cb) {
+    public void obter(String colecao, String id, Callback<Pedido> cb) {
         db.collection(colecao).document(id).get()
                 .addOnSuccessListener(d -> cb.onResult(
                         d.exists() ? dePedido(d, colecao) : null,
@@ -161,7 +161,7 @@ public class GestaoRepository {
      * Fotografia de um reporte (JPEG em Base64), guardada em reports/{id}/foto/imagem
      * para não pesar na lista. Devolve null se o reporte não tiver foto.
      */
-    public void obterFoto(String reporteId, UserRepository.Callback<String> cb) {
+    public void obterFoto(String reporteId, Callback<String> cb) {
         db.collection(REPORTES).document(reporteId).collection("foto").document("imagem").get()
                 .addOnSuccessListener(d -> cb.onResult(d.exists() ? d.getString("base64") : null, null))
                 .addOnFailureListener(e -> cb.onResult(null, mensagem(e)));
@@ -174,7 +174,7 @@ public class GestaoRepository {
      * resposta seja texto (até 300 caracteres) e a data do servidor.
      */
     public void mudarEstado(String colecao, String id, String estado, String resposta,
-                            UserRepository.Callback<Void> cb) {
+                            Callback<Void> cb) {
         String texto = resposta == null ? "" : resposta.trim();
         if (texto.length() > 300) {
             cb.onResult(null, "A resposta tem de ter no máximo 300 caracteres.");

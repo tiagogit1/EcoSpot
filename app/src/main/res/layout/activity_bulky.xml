@@ -23,6 +23,14 @@
             android:text="@string/volumosos_explicacao"
             android:textAppearance="?attr/textAppearanceBodyMedium" />
 
+        <!-- Quem recolhe os volumosos e o ecocentro, como alternativa -->
+        <include
+            android:id="@+id/contactos"
+            layout="@layout/cartao_contactos"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/espaco_normal" />
+
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/campoTipo"
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"

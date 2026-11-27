@@ -49,7 +49,7 @@ public class AvisosWorker extends Worker {
 
     public static final String CANAL = "respostas";
     private static final String NOME = "avisos-camara";
-    private static final String PREFS = "avisos";
+    static final String PREFS = "avisos";
 
     public AvisosWorker(@NonNull Context c, @NonNull WorkerParameters p) {
         super(c, p);
@@ -138,7 +138,7 @@ public class AvisosWorker extends Worker {
         ed.putInt(chaveDesde + "/n", maisRecente.getNanoseconds());
     }
 
-    private static void notificar(Context c, int id, String titulo, String texto) {
+    static void notificar(Context c, int id, String titulo, String texto) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                 && ContextCompat.checkSelfPermission(c, Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED) return;

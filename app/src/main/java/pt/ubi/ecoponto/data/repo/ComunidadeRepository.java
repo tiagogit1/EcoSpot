@@ -52,7 +52,7 @@ public class ComunidadeRepository {
     }
 
     public void adicionar(String nome, double lat, double lon, String tipos,
-                          UserRepository.Callback<Void> cb) {
+                          Callback<Void> cb) {
         FirebaseUser u = FirebaseAuth.getInstance().getCurrentUser();
         if (u == null) {
             cb.onResult(null, "Sessão terminada");

@@ -12,7 +12,7 @@ pontos por reciclar.
 | Reporte de ocorrência com fotografia e GPS | `ui/report` |
 | Dashboard: pontos, nível e streak | `ui/profile` |
 | Validação de presença (botão "Ganhar pontos" só a ≤ 15 m) | `ui/map/MapFragment.java` |
-| Autenticação por email ou Google, dados na nuvem | `ui/LoginActivity.java`, `data/repo/UserRepository.java` |
+| Autenticação por email ou Google, dados na nuvem | `ui/LoginActivity.java`, `data/repo/PerfilRepository.java` |
 | Ecopontos adicionados pela comunidade (toque longo no mapa, a ≤ 100 m) | `data/repo/ComunidadeRepository.java` |
 | Scanner de triagem "Onde deito isto?" (opcional) | `ui/scanner` |
 | Ranking semanal, mensal e geral (opcional) | `ui/ranking` |

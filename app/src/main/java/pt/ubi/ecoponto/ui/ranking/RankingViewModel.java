@@ -20,8 +20,11 @@ import java.util.Map;
 
 import pt.ubi.ecoponto.data.model.Classificado;
 import pt.ubi.ecoponto.data.repo.GestaoRepository;
-import pt.ubi.ecoponto.data.repo.UserRepository;
-import pt.ubi.ecoponto.data.repo.UserRepository.Periodo;
+import pt.ubi.ecoponto.data.repo.EspelhoRanking;
+import pt.ubi.ecoponto.data.repo.PedidosRepository;
+import pt.ubi.ecoponto.data.repo.PerfilRepository;
+import pt.ubi.ecoponto.data.repo.RankingRepository;
+import pt.ubi.ecoponto.data.repo.RankingRepository.Periodo;
 import pt.ubi.ecoponto.ui.common.Evento;
 import pt.ubi.ecoponto.util.Classificacao;
 
@@ -72,7 +75,8 @@ public class RankingViewModel extends AndroidViewModel {
         }
     }
 
-    private final UserRepository repo = new UserRepository();
+    private final RankingRepository repo = new RankingRepository();
+    private final PerfilRepository perfis = new PerfilRepository();
     private final Map<String, Resultado> cache = new HashMap<>();
     private final boolean convidado;
     @Nullable private final ListenerRegistration registoPerfil;
@@ -124,7 +128,7 @@ public class RankingViewModel extends AndroidViewModel {
             perfilLido = true;
             registoPerfil = null;
         } else {
-            registoPerfil = repo.ouvirPerfil((doc, e) -> aoMudarPerfil(doc));
+            registoPerfil = perfis.ouvirPerfil((doc, e) -> aoMudarPerfil(doc));
             new GestaoRepository().souGestor((sim, e) -> gestor.setValue(Boolean.TRUE.equals(sim)));
         }
         ConnectivityManager cm = app.getSystemService(ConnectivityManager.class);
@@ -141,7 +145,7 @@ public class RankingViewModel extends AndroidViewModel {
     private void aoMudarPerfil(@Nullable DocumentSnapshot doc) {
         perfil = doc != null && doc.exists() ? doc : null;
         perfilLido = true;
-        oculto.setValue(UserRepository.ocultoNoRanking(perfil));
+        oculto.setValue(EspelhoRanking.ocultoNoRanking(perfil));
         String f = perfil == null ? null : perfil.getString("freguesia");
         if (f != null && !f.equals(freguesia.getValue())) freguesia.setValue(f);
 
@@ -156,7 +160,7 @@ public class RankingViewModel extends AndroidViewModel {
         if (s == null) return "";
         return s.get("pontos") + "|" + s.get("semana") + "|" + s.get("pontosSemana") + "|"
                 + s.get("mes") + "|" + s.get("pontosMes") + "|"
-                + UserRepository.ocultoNoRanking(s) + "|" + s.get("freguesia");
+                + EspelhoRanking.ocultoNoRanking(s) + "|" + s.get("freguesia");
     }
 
     @Nullable
@@ -242,13 +246,13 @@ public class RankingViewModel extends AndroidViewModel {
             minha.setValue(null);
             return;
         }
-        if (perfil == null || UserRepository.ocultoNoRanking(perfil)) {
+        if (perfil == null || EspelhoRanking.ocultoNoRanking(perfil)) {
             r.minha = new MinhaPosicao(perfil != null, 0, 0, 0, null);
             minha.setValue(r.minha);
             return;
         }
         Periodo p = periodo;
-        long meus = UserRepository.pontosNoPeriodo(perfil, p, System.currentTimeMillis());
+        long meus = RankingRepository.pontosNoPeriodo(perfil, p, System.currentTimeMillis());
         long[] pts = new long[r.lista.size()];
         long naLista = 0;
         for (int i = 0; i < pts.length; i++) {
@@ -286,7 +290,7 @@ public class RankingViewModel extends AndroidViewModel {
 
     /** Munícipe: denuncia um nome impróprio à Câmara (fica na lista da gestão). */
     public void denunciarNome(String uid, String nome) {
-        repo.denunciarNome(uid, nome, (nova, e) -> aviso.setValue(new Evento<>(e != null ? e
+        new PedidosRepository().denunciarNome(uid, nome, (nova, e) -> aviso.setValue(new Evento<>(e != null ? e
                 : Boolean.TRUE.equals(nova) ? "Obrigado. A Câmara vai analisar o nome."
                 : "Já tinhas denunciado este nome. A Câmara vai analisá-lo.")));
     }
@@ -297,7 +301,7 @@ public class RankingViewModel extends AndroidViewModel {
      */
     public void definirOculto(boolean sim) {
         aGuardar.setValue(true);
-        repo.definirOcultoRanking(sim, (v, e) -> {
+        perfis.definirOcultoRanking(sim, (v, e) -> {
             aGuardar.setValue(false);
             if (e != null) {
                 erroPrivacidade.setValue(new Evento<>(e));
