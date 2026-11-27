@@ -123,6 +123,7 @@ public class ReportFragment extends Fragment {
         }
 
         b.btnFoto.setOnClickListener(v -> abrirCamara());
+        b.areaFoto.setOnClickListener(v -> abrirCamara());
         b.btnGps.setOnClickListener(v -> obterLocalizacao());
         b.btnEnviar.setOnClickListener(v -> enviar());
 
@@ -186,7 +187,9 @@ public class ReportFragment extends Fragment {
             try {
                 Bitmap bmp = Imagens.ler(ficheiroFoto, 800);
                 principal.post(() -> {
-                    if (b != null) b.foto.setImageBitmap(bmp);
+                    if (b == null) return;
+                    b.foto.setImageBitmap(bmp);
+                    b.semFoto.setVisibility(View.GONE);
                 });
             } catch (IOException ignored) {
                 // fotografia ilegível: o utilizador pode tirar outra
@@ -279,6 +282,7 @@ public class ReportFragment extends Fragment {
         //noinspection ResultOfMethodCallIgnored
         ficheiroFoto.delete();
         b.foto.setImageDrawable(null);
+        b.semFoto.setVisibility(View.VISIBLE);
         b.tipo.setText("", false);
         mostrarContactos();
         b.descricao.setText("");

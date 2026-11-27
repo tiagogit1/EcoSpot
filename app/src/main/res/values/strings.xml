@@ -48,6 +48,7 @@
     <string name="report_descricao">Descrição (opcional)</string>
     <string name="report_tirar_foto">Tirar fotografia</string>
     <string name="report_foto_desc">Fotografia da ocorrência</string>
+    <string name="report_tocar_foto">Toca para tirar uma fotografia</string>
     <string name="report_localizacao_a_obter">A obter localização por GPS…</string>
     <string name="report_atualizar_gps">Atualizar localização</string>
     <string name="report_enviar">Enviar reporte</string>
