@@ -8,7 +8,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="@dimen/espaco_normal">
 
         <TextView
             android:id="@+id/tipo"
@@ -26,7 +26,7 @@
             android:id="@+id/foto"
             android:layout_width="match_parent"
             android:layout_height="240dp"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="@dimen/espaco_medio"
             android:adjustViewBounds="true"
             android:contentDescription="@string/gestao_foto"
             android:scaleType="centerCrop" />
@@ -35,14 +35,14 @@
             android:id="@+id/descricao"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="@dimen/espaco_medio"
             android:textAppearance="?attr/textAppearanceBodyLarge" />
 
         <TextView
             android:id="@+id/local"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="@dimen/espaco_pequeno"
             android:textAppearance="?attr/textAppearanceBodyMedium" />
 
         <Button
@@ -50,7 +50,7 @@
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="@dimen/espaco_minimo"
             android:text="@string/gestao_abrir_mapa"
             android:visibility="gone" />
 
@@ -60,7 +60,7 @@
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="@dimen/espaco_pequeno"
             android:text="@string/gestao_repor_nome"
             android:visibility="gone" />
 
@@ -69,7 +69,7 @@
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="@dimen/espaco_normal"
             android:hint="@string/gestao_estado">
 
             <com.google.android.material.textfield.MaterialAutoCompleteTextView
@@ -84,7 +84,7 @@
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="@dimen/espaco_pequeno"
             android:hint="@string/gestao_resposta"
             app:counterEnabled="true"
             app:counterMaxLength="300"
@@ -103,7 +103,7 @@
             android:id="@+id/progresso"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="@dimen/espaco_pequeno"
             android:indeterminate="true"
             android:visibility="invisible" />
 

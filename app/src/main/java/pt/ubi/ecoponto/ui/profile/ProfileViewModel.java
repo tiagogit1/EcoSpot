@@ -10,7 +10,9 @@ import java.util.List;
 
 import pt.ubi.ecoponto.data.model.Linha;
 import pt.ubi.ecoponto.data.repo.GestaoRepository;
-import pt.ubi.ecoponto.data.repo.UserRepository;
+import pt.ubi.ecoponto.data.repo.PedidosRepository;
+import pt.ubi.ecoponto.data.repo.PerfilRepository;
+import pt.ubi.ecoponto.data.repo.PontosRepository;
 import pt.ubi.ecoponto.ui.common.Evento;
 
 /**
@@ -19,7 +21,7 @@ import pt.ubi.ecoponto.ui.common.Evento;
  */
 public class ProfileViewModel extends ViewModel {
 
-    private final UserRepository repo = new UserRepository();
+    private final PontosRepository pontos = new PontosRepository();
     private final ListenerRegistration registoPerfil;
     private final ListenerRegistration registoReports;
 
@@ -30,14 +32,21 @@ public class ProfileViewModel extends ViewModel {
     public final MutableLiveData<Evento<Integer>> premiados = new MutableLiveData<>();
 
     public ProfileViewModel() {
-        registoPerfil = repo.ouvirPerfil((doc, e) -> {
+        registoPerfil = new PerfilRepository().ouvirPerfil((doc, e) -> {
             if (doc != null && doc.exists()) perfil.setValue(doc);
         });
-        registoReports = repo.ouvirMeusReports((linhas, e) -> {
+        registoReports = new PedidosRepository().ouvirMeusReports((linhas, e) -> {
             if (linhas == null) return;
             reportes.setValue(linhas);
-            // Quando a Câmara resolve um reporte, os pontos chegam logo.
-            repo.reclamarPremiosReportes((n, erro) -> {
+            // Quando a Câmara resolve um reporte, os pontos chegam logo. Só abre
+            // transações para reportes resolvidos ainda não tratados (nada de leituras
+            // nem escritas a cada mudança da lista).
+            List<String> resolvidos = new java.util.ArrayList<>();
+            for (Linha l : linhas) {
+                if ("Resolvido".equals(l.extra) && l.id != null
+                        && !PedidosRepository.TIPO_DENUNCIA_NOME.equals(l.titulo)) resolvidos.add(l.id);
+            }
+            pontos.reclamarPremios(resolvidos, (n, erro) -> {
                 if (n != null && n > 0) premiados.setValue(new Evento<>(n));
             });
         });

@@ -59,7 +59,7 @@ import pt.ubi.ecoponto.ui.common.Convidado;
 import pt.ubi.ecoponto.data.model.Ecoponto;
 import pt.ubi.ecoponto.data.model.Rota;
 import pt.ubi.ecoponto.data.repo.EcopontoRepository;
-import pt.ubi.ecoponto.data.repo.UserRepository;
+import pt.ubi.ecoponto.data.repo.PontosRepository;
 import pt.ubi.ecoponto.databinding.FragmentMapBinding;
 import pt.ubi.ecoponto.util.AreaGeografica;
 import pt.ubi.ecoponto.util.Gamification;
@@ -71,7 +71,6 @@ import pt.ubi.ecoponto.util.Gamification;
 public class MapFragment extends Fragment implements OnMapReadyCallback {
 
     private static final String ESTADO_FILTRO = "filtro";
-    private static final float DISTANCIA_MAX_ADICIONAR = 100f;
     /** Afastado ao máximo, vê-se o concelho inteiro. */
     private static final float ZOOM_MINIMO = 10f;
 
@@ -154,7 +153,7 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
         b.btnAproximar.setOnClickListener(v -> {
             if (mapa != null) mapa.animateCamera(CameraUpdateFactory.zoomIn());
         });
-        b.btnLegenda.setOnClickListener(v -> mostrarLegenda());
+        b.btnLegenda.setOnClickListener(v -> LegendaMapa.mostrar(requireContext()));
         b.btnAfastar.setOnClickListener(v -> {
             if (mapa != null) mapa.animateCamera(CameraUpdateFactory.zoomOut());
         });
@@ -216,7 +215,7 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
             chip.setCheckable(true);
             chip.setCheckedIconVisible(false);
             chip.setId(View.generateViewId());
-            pintarFiltro(chip, valor == null ? R.color.verde : MarcadorEcoponto.corDe(nome),
+            CoresMapa.pintarFiltro(requireContext(), chip, valor == null ? R.color.verde : MarcadorEcoponto.corDe(nome),
                     valor != null);
             chip.setChecked(valor == null ? filtro == null : valor.equals(filtro));
             chip.setOnCheckedChangeListener((c, marcado) -> {
@@ -226,79 +225,6 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
                 desenharMarcadores();
             });
             b.filtros.addView(chip);
-        }
-    }
-
-    /**
-     * Filtro com a cor do material: bolinha da cor à esquerda e, quando está
-     * escolhido, fundo e contorno nessa cor. Fundo opaco para se ler sobre o mapa.
-     */
-    private void pintarFiltro(Chip chip, int corRes, boolean comBola) {
-        int cor = ContextCompat.getColor(requireContext(), corRes);
-        int superficie = corDoTema(com.google.android.material.R.attr.colorSurface);
-        int texto = corDoTema(com.google.android.material.R.attr.colorOnSurface);
-        int[][] estados = {{android.R.attr.state_checked}, {}};
-        float dp = getResources().getDisplayMetrics().density;
-
-        chip.setChipBackgroundColor(new android.content.res.ColorStateList(estados,
-                new int[]{misturar(cor, superficie, 0.22f), superficie}));
-        chip.setChipStrokeColor(new android.content.res.ColorStateList(estados,
-                new int[]{cor, corDoTema(com.google.android.material.R.attr.colorOutlineVariant)}));
-        chip.setChipStrokeWidth(dp * 1.2f);
-        chip.setTextColor(texto);
-        chip.setElevation(dp * 2);
-        if (comBola) {
-            android.graphics.drawable.GradientDrawable bola = new android.graphics.drawable.GradientDrawable();
-            bola.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-            bola.setColor(cor);
-            bola.setStroke(Math.round(dp), 0x33000000);
-            chip.setChipIcon(bola);
-            chip.setChipIconSize(dp * 12);
-            chip.setChipIconVisible(true);
-            chip.setIconStartPadding(dp * 6);
-        }
-    }
-
-    private int corDoTema(int atributo) {
-        android.util.TypedValue v = new android.util.TypedValue();
-        requireContext().getTheme().resolveAttribute(atributo, v, true);
-        return v.resourceId != 0 ? ContextCompat.getColor(requireContext(), v.resourceId) : v.data;
-    }
-
-    /** Mistura a cor com o fundo (0 = só fundo, 1 = só cor). */
-    private static int misturar(int cor, int fundo, float quanto) {
-        return androidx.core.graphics.ColorUtils.blendARGB(fundo, cor, quanto);
-    }
-
-    /** Etiquetas coloridas com os materiais do ecoponto escolhido (não clicáveis). */
-    private void mostrarMateriais(String tipos) {
-        b.materiais.removeAllViews();
-        if (tipos == null) return;
-        float dp = getResources().getDisplayMetrics().density;
-        int superficie = corDoTema(com.google.android.material.R.attr.colorSurface);
-        for (String m : tipos.split(",\\s*")) {
-            if (m.isEmpty()) continue;
-            int cor = ContextCompat.getColor(requireContext(), MarcadorEcoponto.corDe(m));
-            Chip c = new Chip(requireContext(), null,
-                    com.google.android.material.R.attr.chipStyle);
-            c.setText(m);
-            c.setClickable(false);
-            c.setFocusable(false);
-            c.setCheckable(false);
-            c.setEnsureMinTouchTargetSize(false);
-            c.setChipMinHeight(dp * 28);
-            c.setTextSize(13);
-            c.setChipBackgroundColor(android.content.res.ColorStateList.valueOf(
-                    misturar(cor, superficie, 0.18f)));
-            c.setChipStrokeColor(android.content.res.ColorStateList.valueOf(cor));
-            c.setChipStrokeWidth(dp);
-            android.graphics.drawable.GradientDrawable bola = new android.graphics.drawable.GradientDrawable();
-            bola.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-            bola.setColor(cor);
-            c.setChipIcon(bola);
-            c.setChipIconSize(dp * 10);
-            c.setChipIconVisible(true);
-            b.materiais.addView(c);
         }
     }
 
@@ -346,7 +272,7 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
             return true;
         });
         mapa.setOnMapClickListener(p -> selecionar(null));
-        mapa.setOnMapLongClickListener(this::pedirNovoEcoponto);
+        mapa.setOnMapLongClickListener(ponto -> NovoEcopontoDialogo.pedir(this, vm, ponto, posicao));
         // Ao parar de arrastar o mapa, mostra os ecopontos da zona visível.
         // Como só há os do concelho (algumas centenas), podem ver-se todos de uma vez.
         mapa.setOnCameraIdleListener(() -> {
@@ -416,103 +342,6 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
             vm.dicaMostrada = true;
             Toast.makeText(requireContext(), R.string.mapa_dica_adicionar, Toast.LENGTH_LONG).show();
         }
-    }
-
-    /** Legenda: que material corresponde a cada cor dos marcadores. */
-    private void mostrarLegenda() {
-        int[][] linhas = {
-                {R.color.ecoponto_amarelo, R.string.legenda_embalagens},
-                {R.color.ecoponto_azul, R.string.legenda_papel},
-                {R.color.ecoponto_verde, R.string.legenda_vidro},
-                {R.color.ecoponto_vermelho, R.string.legenda_pilhas},
-                {R.color.ecoponto_laranja, R.string.legenda_oleos},
-                {R.color.ecoponto_roxo, R.string.legenda_roupa},
-                {R.color.ecoponto_castanho, R.string.legenda_eletricos},
-                {R.color.ecoponto_verde_escuro, R.string.legenda_lixo},
-                {R.color.ecoponto_cinza, R.string.legenda_sem_info},
-        };
-        float dp = getResources().getDisplayMetrics().density;
-        android.widget.LinearLayout lista = new android.widget.LinearLayout(requireContext());
-        lista.setOrientation(android.widget.LinearLayout.VERTICAL);
-        lista.setPadding((int) (24 * dp), (int) (8 * dp), (int) (24 * dp), 0);
-        for (int[] l : linhas) {
-            android.widget.TextView t = new android.widget.TextView(requireContext());
-            t.setText(l[1]);
-            t.setTextSize(16);
-            t.setPadding(0, (int) (6 * dp), 0, (int) (6 * dp));
-            t.setCompoundDrawablePadding((int) (12 * dp));
-            android.graphics.drawable.GradientDrawable bola = new android.graphics.drawable.GradientDrawable();
-            bola.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-            bola.setColor(ContextCompat.getColor(requireContext(), l[0]));
-            bola.setSize((int) (18 * dp), (int) (18 * dp));
-            t.setCompoundDrawablesRelativeWithIntrinsicBounds(bola, null, null, null);
-            lista.addView(t);
-        }
-        // Forma do marcador: quadrado = ponto de entrega dentro de uma loja.
-        android.widget.TextView loja = new android.widget.TextView(requireContext());
-        loja.setText(R.string.legenda_loja);
-        loja.setTextSize(16);
-        loja.setPadding(0, (int) (10 * dp), 0, (int) (6 * dp));
-        loja.setCompoundDrawablePadding((int) (12 * dp));
-        android.graphics.drawable.GradientDrawable quadrado = new android.graphics.drawable.GradientDrawable();
-        quadrado.setCornerRadius(4 * dp);
-        quadrado.setColor(ContextCompat.getColor(requireContext(), R.color.ecoponto_vermelho));
-        quadrado.setSize((int) (18 * dp), (int) (18 * dp));
-        loja.setCompoundDrawablesRelativeWithIntrinsicBounds(quadrado, null, null, null);
-        lista.addView(loja);
-        android.widget.TextView rodape = new android.widget.TextView(requireContext());
-        rodape.setText(R.string.mapa_legenda_rodape);
-        rodape.setPadding(0, (int) (12 * dp), 0, 0);
-        lista.addView(rodape);
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.mapa_legenda)
-                .setView(lista)
-                .setPositiveButton(R.string.ok, null)
-                .show();
-    }
-
-    /** Toque longo no mapa: adicionar um ecoponto que não aparece. */
-    private void pedirNovoEcoponto(LatLng ponto) {
-        if (Convidado.ativo(requireContext())) {
-            Convidado.pedirConta(requireActivity(), R.string.convidado_adicionar);
-            return;
-        }
-        if (!EmailPorConfirmar.verificar(requireActivity())) return;
-        if (posicao == null) {
-            Toast.makeText(requireContext(), R.string.mapa_espera_gps, Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (!vm.concelho.contem(ponto.latitude, ponto.longitude)) {
-            Toast.makeText(requireContext(), R.string.mapa_so_concelho, Toast.LENGTH_LONG).show();
-            return;
-        }
-        float[] d = new float[1];
-        Location.distanceBetween(posicao.getLatitude(), posicao.getLongitude(),
-                ponto.latitude, ponto.longitude, d);
-        // Só se pode adicionar perto de onde se está: evita registos inventados.
-        if (d[0] > DISTANCIA_MAX_ADICIONAR) {
-            Toast.makeText(requireContext(), getString(R.string.mapa_adicionar_longe,
-                    DISTANCIA_MAX_ADICIONAR), Toast.LENGTH_LONG).show();
-            return;
-        }
-        String[] materiais = getResources().getStringArray(R.array.filtros_materiais);
-        boolean[] escolhidos = new boolean[materiais.length];
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.mapa_adicionar_titulo)
-                .setMultiChoiceItems(materiais, escolhidos, (dlg, i, marcado) -> escolhidos[i] = marcado)
-                .setNegativeButton(R.string.cancelar, null)
-                .setPositiveButton(R.string.adicionar, (dlg, w) -> {
-                    List<String> tipos = new ArrayList<>();
-                    for (int i = 0; i < materiais.length; i++) if (escolhidos[i]) tipos.add(materiais[i]);
-                    if (tipos.isEmpty()) {
-                        Toast.makeText(requireContext(), R.string.mapa_escolhe_material,
-                                Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    vm.adicionarEcoponto(getString(R.string.ecoponto), ponto.latitude, ponto.longitude,
-                            String.join(", ", tipos));
-                })
-                .show();
     }
 
     private void desenharRota() {
@@ -667,7 +496,7 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
                 : selecionado.soLixoComum() ? R.string.mapa_categoria_lixo
                 : R.string.mapa_categoria_rua);
         b.nome.setText(selecionado.nome);
-        mostrarMateriais(selecionado.tipos);
+        CoresMapa.mostrarMateriais(b.materiais, selecionado.tipos);
         b.fonte.setText(selecionado.fonte());
 
         if (posicao == null) {
@@ -737,7 +566,7 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
         if (posicao == null) return;
         final Ecoponto visitado = selecionado;
         b.btnPontos.setEnabled(false);
-        new UserRepository().checkin(selecionado, posicao.getLatitude(), posicao.getLongitude(),
+        new PontosRepository().checkin(selecionado, posicao.getLatitude(), posicao.getLongitude(),
                 (v, erro) -> {
             if (!isAdded() || b == null) return;
             if (erro == null) vm.visitadosHoje.add(chaveVisita(visitado));

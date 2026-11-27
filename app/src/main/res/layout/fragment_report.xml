@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
@@ -7,14 +8,15 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="@dimen/espaco_normal">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
+            android:layout_marginBottom="@dimen/espaco_medio"
             android:text="@string/report_titulo"
             android:textAppearance="?attr/textAppearanceHeadlineSmall" />
+
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/campoTipo"
@@ -34,7 +36,7 @@
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="@dimen/espaco_pequeno"
             android:hint="@string/report_descricao">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -46,28 +48,64 @@
                 android:maxLines="3" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <ImageView
-            android:id="@+id/foto"
+        <!-- Área da fotografia: sem foto mostra uma câmara; tocar abre a câmara. -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/areaFoto"
+            style="@style/Widget.Material3.CardView.Filled"
             android:layout_width="match_parent"
             android:layout_height="200dp"
-            android:layout_marginTop="12dp"
-            android:background="?attr/colorSurfaceVariant"
-            android:contentDescription="@string/report_foto_desc"
-            android:scaleType="centerCrop" />
+            android:layout_marginTop="@dimen/espaco_medio"
+            android:clickable="true"
+            android:contentDescription="@string/report_tirar_foto"
+            android:focusable="true"
+            app:cardBackgroundColor="?attr/colorSurfaceVariant"
+            app:cardCornerRadius="16dp">
+
+            <ImageView
+                android:id="@+id/foto"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@string/report_foto_desc"
+                android:scaleType="centerCrop" />
+
+            <LinearLayout
+                android:id="@+id/semFoto"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_camara"
+                    app:tint="?attr/colorOnSurfaceVariant" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/espaco_pequeno"
+                    android:text="@string/report_tocar_foto"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
         <Button
             android:id="@+id/btnFoto"
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="@dimen/espaco_minimo"
             android:text="@string/report_tirar_foto" />
 
         <TextView
             android:id="@+id/localizacao"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="@dimen/espaco_medio"
             android:text="@string/report_localizacao_a_obter"
             android:textAppearance="?attr/textAppearanceBodyMedium" />
 
@@ -90,5 +128,15 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/report_enviar" />
+
+        <!-- Quem trata do tipo escolhido, para casos urgentes -->
+        <include
+            android:id="@+id/contactosTipo"
+            layout="@layout/cartao_contactos"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/espaco_grande"
+            android:visibility="gone" />
+
     </LinearLayout>
 </ScrollView>

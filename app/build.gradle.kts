@@ -26,12 +26,12 @@ if (mapsApiKey.isBlank()) {
 
 android {
     namespace = "pt.ubi.ecoponto"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "pt.ubi.ecoponto"
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 1
         versionName = "1.0"
 
@@ -67,20 +67,20 @@ android {
 
 dependencies {
     // Interface
-    implementation("androidx.appcompat:appcompat:1.7.1")
-    implementation("com.google.android.material:material:1.13.0")
-    implementation("androidx.constraintlayout:constraintlayout:2.2.1")
-    implementation("androidx.fragment:fragment:1.8.9")
-    implementation("androidx.lifecycle:lifecycle-viewmodel:2.9.4")
-    implementation("androidx.lifecycle:lifecycle-livedata:2.9.4")
-    implementation("androidx.exifinterface:exifinterface:1.4.1")
-    implementation("androidx.work:work-runtime:2.10.1")
+    implementation("androidx.appcompat:appcompat:1.8.0")
+    implementation("com.google.android.material:material:1.14.0")
+    implementation("androidx.constraintlayout:constraintlayout:2.2.2")
+    implementation("androidx.fragment:fragment:1.9.1")
+    implementation("androidx.lifecycle:lifecycle-viewmodel:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-livedata:2.11.1")
+    implementation("androidx.exifinterface:exifinterface:1.4.2")
+    implementation("androidx.work:work-runtime:2.12.0")
 
     // Mapa, localização e leitor de códigos de barras
-    implementation("com.google.android.gms:play-services-maps:20.0.0")
+    implementation("com.google.android.gms:play-services-maps:20.1.0")
     // Agrupamento de marcadores (clustering) quando o mapa está afastado
-    implementation("com.google.maps.android:android-maps-utils:3.20.1")
-    implementation("com.google.android.gms:play-services-location:21.3.0")
+    implementation("com.google.maps.android:android-maps-utils:7.0.1")
+    implementation("com.google.android.gms:play-services-location:21.4.0")
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
 
     // APIs remotas (REST + JSON)
@@ -88,26 +88,26 @@ dependencies {
     implementation("com.squareup.retrofit2:converter-gson:3.0.0")
 
     // Cache local
-    implementation("androidx.room:room-runtime:2.8.4")
-    annotationProcessor("androidx.room:room-compiler:2.8.4")
+    implementation("androidx.room:room-runtime:2.8.5")
+    annotationProcessor("androidx.room:room-compiler:2.8.5")
 
     // Firebase: autenticação e base de dados na nuvem
-    implementation(platform("com.google.firebase:firebase-bom:35.1.0"))
+    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
 
     // Login Google com Credential Manager
-    implementation("androidx.credentials:credentials:1.5.0")
-    implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
-    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+    implementation("androidx.credentials:credentials:1.6.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.2.1")
 
     testImplementation("junit:junit:4.13.2")
     // Servidor HTTP simulado para testar as APIs remotas (erros, lentidão, JSON inválido)
-    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+    testImplementation("com.squareup.okhttp3:mockwebserver:5.5.1")
 
     // Testes de interface (Espresso), correm num emulador: ./gradlew connectedDebugAndroidTest
-    androidTestImplementation("androidx.test.ext:junit:1.2.1")
-    androidTestImplementation("androidx.test:runner:1.6.2")
-    androidTestImplementation("androidx.test:rules:1.6.1")
-    androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test:rules:1.7.0")
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
 }

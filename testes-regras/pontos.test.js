@@ -12,7 +12,8 @@ import {
   assertFails, assertSucceeds, initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
-  doc, getDoc, runTransaction, serverTimestamp, setDoc, updateDoc, writeBatch, deleteDoc
+  doc, getDoc, runTransaction, serverTimestamp, setDoc, updateDoc, writeBatch, deleteDoc,
+  collection, query, where, orderBy, limit, getDocs, getCountFromServer,
 } from 'firebase/firestore';
 
 // Mesmas fórmulas de Gamification.java e do firestore.rules.
@@ -52,13 +53,13 @@ const recolhaBase = {
 const semRegras = (fn) => env.withSecurityRulesDisabled((ctx) => fn(ctx.firestore()));
 
 /** A visita tal como a app a faz: registo + pontos na mesma transação. */
-function visitar(db, ecopontoId, { pontos = 20, dia = hoje(), visitasSoma = 1 } = {}) {
+function visitar(db, ecopontoId, { pontos = 20, dia = hoje(), visitasSoma = 1, lat = 40.27, lng = -7.49 } = {}) {
   const id = `${ecopontoId}_${dia}`;
   return runTransaction(db, async (t) => {
     const u = doc(db, 'users/ana');
     const s = (await t.get(u)).data();
     t.set(doc(db, `users/ana/checkins/${id}`), {
-      ecopontoId, nome: 'Ecoponto', dia, lat: 40.27, lng: -7.49, criadoEm: serverTimestamp(),
+      ecopontoId, nome: 'Ecoponto', dia, lat, lng, criadoEm: serverTimestamp(),
     });
     const mesmoDia = s.dia === hoje();
     t.update(u, {
@@ -163,6 +164,11 @@ describe('visitas a ecopontos', () => {
     const s = (await getDoc(doc(ana(), 'users/ana'))).data();
     assert.equal(s.pontos, 20);
     assert.equal(s.visitasHoje, 1);
+  });
+
+  test('uma visita fora do concelho da Covilhã é recusada (GPS inventado)', async () => {
+    await assertFails(visitar(ana(), 101, { lat: 38.72, lng: -9.14 })); // Lisboa
+    await assertFails(visitar(ana(), 101, { lat: 'perto', lng: -7.49 }));
   });
 
   test('a mesma visita no mesmo dia não volta a dar pontos', async () => {
@@ -406,6 +412,82 @@ describe('gestão (Câmara)', () => {
     await assertFails(deleteDoc(doc(camara(), 'reports/r1')));
   });
 });
+// As mesmas consultas que UserRepository.ranking() e posicao() fazem.
+describe('consultas do ranking', () => {
+  const entrada = (nome, pontosSemana, freguesia) => ({
+    ...publico({ ...perfil(pontosSemana), nome, pontosSemana, pontosMes: pontosSemana }),
+    ...(freguesia ? { freguesia } : {}),
+  });
+  beforeEach(() => semRegras(async (db) => {
+    await setDoc(doc(db, 'ranking/a'), entrada('Ana', 90, 'Paul'));
+    await setDoc(doc(db, 'ranking/b'), entrada('Bea', 60, 'Paul'));
+    await setDoc(doc(db, 'ranking/c'), entrada('Rui', 60));
+    await setDoc(doc(db, 'ranking/d'), entrada('Zé', 0));
+    // Pontuou noutra semana: não conta para a semana atual.
+    await setDoc(doc(db, 'ranking/e'), { ...entrada('Velho', 500), semana: semana() - 1 });
+  }));
+  const semanaAtual = (db, acimaDe, freguesia) => query(collection(db, 'ranking'),
+    ...(freguesia ? [where('freguesia', '==', freguesia)] : []),
+    where('semana', '==', semana()), where('pontosSemana', '>', acimaDe),
+    orderBy('pontosSemana', 'desc'));
+
+  test('top da semana: ordenado no servidor, sem quem tem 0 nem quem é de outra semana', async () => {
+    const r = await assertSucceeds(getDocs(query(semanaAtual(rui(), 0), limit(50))));
+    // Empate entre b e c: o Firestore desempata pelo id, na mesma direção (desc).
+    assert.deepEqual(r.docs.map((d) => d.id), ['a', 'c', 'b']);
+  });
+
+  test('posição contada no servidor (empates partilham o lugar)', async () => {
+    const acima = await assertSucceeds(getCountFromServer(semanaAtual(rui(), 60)));
+    const total = await assertSucceeds(getCountFromServer(semanaAtual(rui(), 0)));
+    assert.equal(acima.data().count + 1, 2); // 60 pontos: 2.º, empatado
+    assert.equal(total.data().count, 3);
+  });
+
+  test('por freguesia só conta quem a escolheu', async () => {
+    const total = await getCountFromServer(semanaAtual(rui(), 0, 'Paul'));
+    assert.equal(total.data().count, 2);
+  });
+
+  test('o convidado também vê o top', async () => {
+    const conv = env.authenticatedContext('conv', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+    await assertSucceeds(getDocs(query(semanaAtual(conv, 0), limit(50))));
+  });
+
+  test('sem sessão não se lê nem se conta', async () => {
+    const anon = env.unauthenticatedContext().firestore();
+    await assertFails(getDocs(query(semanaAtual(anon, 0), limit(50))));
+    await assertFails(getCountFromServer(semanaAtual(anon, 0)));
+  });
+});
+
+describe('contactos úteis', () => {
+  const contacto = { nome: 'Câmara', telefone: '275 330 600', temas: ['volumosos'] };
+  const gestorCamara = () => semRegras((db) => setDoc(doc(db, 'gestores/camara'), { nome: 'Câmara' }));
+
+  test('todos leem, incluindo convidados; sem sessão não', async () => {
+    await semRegras((db) => setDoc(doc(db, 'contactos/camara'), contacto));
+    const conv = env.authenticatedContext('conv', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+    await assertSucceeds(getDoc(doc(conv, 'contactos/camara')));
+    await assertSucceeds(getDoc(doc(ana(), 'contactos/camara')));
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'contactos/camara')));
+  });
+
+  test('só o gestor corrige um contacto', async () => {
+    await gestorCamara();
+    await assertSucceeds(setDoc(doc(camara(), 'contactos/camara'), contacto));
+    await assertFails(setDoc(doc(ana(), 'contactos/camara'), contacto));
+  });
+
+  test('o telefone tem de ser um número e não se aceitam campos estranhos', async () => {
+    await gestorCamara();
+    await assertFails(setDoc(doc(camara(), 'contactos/x'), { ...contacto, telefone: 'liga-me' }));
+    await assertFails(setDoc(doc(camara(), 'contactos/x'), { ...contacto, script: '<b>' }));
+    await assertFails(setDoc(doc(camara(), 'contactos/x'), { ...contacto, site: 'javascript:alert(1)' }));
+    await assertSucceeds(setDoc(doc(camara(), 'contactos/x'), { ...contacto, site: 'https://www.linhadareciclagem.pt/' }));
+  });
+});
+
 describe('convidado (sessão anónima)', () => {
   // Mesmo formato do token que o Firebase Auth dá a "Entrar como convidado".
   const conv = () => env.authenticatedContext('conv', {
@@ -628,6 +710,48 @@ describe('denúncia de nomes', () => {
       });
     });
     await assertFails(reclamar(ana(), 'd1'));
+  });
+
+  const denuncia = (de, contra, extra = {}) => ({
+    uid: de, tipo: 'Nome impróprio no ranking', denunciado: contra,
+    descricao: `Nome: X · conta: ${contra}`, estado: 'Pendente', criadoEm: serverTimestamp(), ...extra,
+  });
+  const comEntradaDoRui = () => semRegras((db) => setDoc(doc(db, 'ranking/rui'), publico(perfil(40))));
+
+  test('denunciar um nome: id fixo, sem localização', async () => {
+    await comEntradaDoRui();
+    await assertSucceeds(setDoc(doc(ana(), 'reports/nome_ana_rui'), denuncia('ana', 'rui')));
+  });
+
+  test('a mesma pessoa não denuncia o mesmo nome duas vezes', async () => {
+    await comEntradaDoRui();
+    await assertSucceeds(setDoc(doc(ana(), 'reports/nome_ana_rui'), denuncia('ana', 'rui')));
+    await assertFails(setDoc(doc(ana(), 'reports/nome_ana_rui'), denuncia('ana', 'rui')));
+  });
+
+  test('a denúncia não pode usar outro id nem ter localização', async () => {
+    await comEntradaDoRui();
+    await assertFails(setDoc(doc(ana(), 'reports/qualquer'), denuncia('ana', 'rui')));
+    await assertFails(setDoc(doc(ana(), 'reports/nome_ana_rui'),
+      denuncia('ana', 'rui', { lat: 40.28, lng: -7.5 })));
+  });
+
+  test('não se denuncia a si próprio nem quem não está no ranking', async () => {
+    await comEntradaDoRui();
+    await semRegras((db) => setDoc(doc(db, 'ranking/ana'), publico(perfil(40))));
+    await assertFails(setDoc(doc(ana(), 'reports/nome_ana_ana'), denuncia('ana', 'ana')));
+    await assertFails(setDoc(doc(ana(), 'reports/nome_ana_ze'), denuncia('ana', 'ze')));
+  });
+
+  test('um reporte normal não se pode disfarçar de denúncia sem as regras dela', async () => {
+    await assertFails(setDoc(doc(ana(), 'reports/x1'), { ...reporteBase, criadoEm: serverTimestamp(),
+      tipo: 'Nome impróprio no ranking' }));
+  });
+
+  test('saber se já denunciou: ler um id inexistente é permitido, um alheio não', async () => {
+    await assertSucceeds(getDoc(doc(ana(), 'reports/nome_ana_rui')));
+    await semRegras((db) => setDoc(doc(db, 'reports/r9'), { ...reporteBase, uid: 'rui' }));
+    await assertFails(getDoc(doc(ana(), 'reports/r9')));
   });
 
   test('um reporte normal resolvido continua a dar os +10 pontos', async () => {

@@ -1,0 +1,44 @@
+[
+  {
+    "id": "linha_reciclagem",
+    "ordem": 1,
+    "temas": ["report:Caixote cheio", "report:Caixote danificado", "report:Lixo fora do sítio"],
+    "nome": "Linha da Reciclagem (Resiestrela)",
+    "descricao": "A Resiestrela recolhe os ecopontos do concelho: contentores cheios, danificados ou com lixo à volta. Também podes fazer o pedido de serviço online.",
+    "horario": "2.ª a 6.ª: 9h–19h (exceto feriados)",
+    "telefone": "800911400",
+    "gratuito": true,
+    "email": "atendimento@linhadareciclagem.pt",
+    "site": "https://www.linhadareciclagem.pt/pt/formularios/pedido-de-servico/"
+  },
+  {
+    "id": "adc_lixo_comum",
+    "ordem": 2,
+    "temas": ["report:Lixo fora do sítio"],
+    "nome": "Águas da Covilhã — lixo comum",
+    "descricao": "Contentores do lixo comum (indiferenciado) e limpeza das ruas.",
+    "telefone": "275310810",
+    "email": "geral@aguasdacovilha.pt"
+  },
+  {
+    "id": "adc_volumosos",
+    "ordem": 1,
+    "temas": ["volumosos"],
+    "nome": "Águas da Covilhã — recolha de volumosos",
+    "descricao": "É quem recolhe os monos no concelho. Ao ligar, dizem-te o dia, a hora e o local da recolha. Confirma se a tua freguesia está abrangida.",
+    "telefone": "275310810",
+    "email": "geral@aguasdacovilha.pt"
+  },
+  {
+    "id": "ecocentro_covilha",
+    "ordem": 2,
+    "temas": ["volumosos"],
+    "nome": "Ecocentro da Covilhã (Resiestrela)",
+    "descricao": "Alternativa à recolha: podes levar tu os objetos. Zona Industrial do Canhoso.",
+    "horario": "2.ª: 8h–12h e 13h–16h30 · 3.ª a 6.ª: 8h–12h e 13h–19h · Sábado: 10h–13h",
+    "telefone": "800911400",
+    "gratuito": true,
+    "lat": 40.289480,
+    "lng": -7.480875
+  }
+]

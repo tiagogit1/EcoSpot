@@ -20,6 +20,9 @@ import java.util.Locale;
 import java.util.TimeZone;
 
 import pt.ubi.ecoponto.R;
+import pt.ubi.ecoponto.data.repo.ContactosRepository;
+import pt.ubi.ecoponto.ui.common.ContactosCartao;
+import pt.ubi.ecoponto.util.Contactos;
 import pt.ubi.ecoponto.ui.common.EmailPorConfirmar;
 import pt.ubi.ecoponto.databinding.ActivityBulkyBinding;
 import pt.ubi.ecoponto.ui.common.Ecra;
@@ -35,6 +38,13 @@ public class BulkyActivity extends AppCompatActivity {
     private ActivityBulkyBinding b;
     private BulkyViewModel vm;
     private final LinhaAdapter adaptador = new LinhaAdapter();
+    private com.google.firebase.firestore.ListenerRegistration registoContactos;
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (registoContactos != null) registoContactos.remove();
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -44,6 +54,10 @@ public class BulkyActivity extends AppCompatActivity {
         Ecra.ajustarMargens(b.raiz, true);
 
         b.tipo.setSimpleItems(R.array.tipos_volumosos);
+        // Quem faz a recolha e o ecocentro (para levar os objetos sem esperar).
+        registoContactos = new ContactosRepository().ouvir(this, (l, e) ->
+                ContactosCartao.mostrar(b.contactos, R.string.contactos_volumosos,
+                        R.string.contactos_volumosos_info, Contactos.doTema(l, Contactos.TEMA_VOLUMOSOS)));
         b.lista.setLayoutManager(new LinearLayoutManager(this));
         b.lista.setAdapter(adaptador);
 

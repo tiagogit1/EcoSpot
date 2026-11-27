@@ -18,4 +18,10 @@
     <!-- Pequenos equipamentos elétricos e lâmpadas -->
     <color name="ecoponto_castanho">#8D6E63</color>
     <color name="rota">#1A73E8</color>
+
+    <!-- Medalhas do ranking (1.º, 2.º, 3.º) e o texto por cima delas -->
+    <color name="medalha_ouro">#F2C94C</color>
+    <color name="medalha_prata">#C9CED6</color>
+    <color name="medalha_bronze">#D9A066</color>
+    <color name="medalha_texto">#2B2100</color>
 </resources>

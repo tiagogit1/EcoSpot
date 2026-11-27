@@ -5,9 +5,11 @@ import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.action.ViewActions.replaceText;
 import static androidx.test.espresso.action.ViewActions.scrollTo;
+import static androidx.test.espresso.action.ViewActions.swipeUp;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.RootMatchers.isDialog;
 import static androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom;
+import static androidx.test.espresso.matcher.ViewMatchers.isCompletelyDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
@@ -38,7 +40,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
-import pt.ubi.ecoponto.data.repo.UserRepository;
+import pt.ubi.ecoponto.data.repo.RgpdRepository;
 import pt.ubi.ecoponto.ui.LoginActivity;
 import pt.ubi.ecoponto.util.Gamification;
 
@@ -48,6 +50,17 @@ import pt.ubi.ecoponto.util.Gamification;
  */
 @RunWith(AndroidJUnit4.class)
 public class ContaRegistadaTest {
+
+    /**
+     * O mapa pede a localização ao abrir: sem isto, o diálogo do sistema fica por
+     * cima do ecrã principal e nenhum teste consegue tocar na app.
+     */
+    @org.junit.Rule
+    public final androidx.test.rule.GrantPermissionRule localizacao =
+            androidx.test.rule.GrantPermissionRule.grant(
+                    android.Manifest.permission.ACCESS_FINE_LOCATION,
+                    android.Manifest.permission.ACCESS_COARSE_LOCATION);
+
 
     private static final String PP = "abc12345";
 
@@ -127,7 +140,7 @@ public class ContaRegistadaTest {
         // Exportar os dados (o conteúdo do ficheiro).
         CountDownLatch fim = new CountDownLatch(1);
         AtomicReference<String> json = new AtomicReference<>(), erro = new AtomicReference<>();
-        new UserRepository().exportarDados((j, e) -> {
+        new RgpdRepository().exportarDados((j, e) -> {
             json.set(j);
             erro.set(e);
             fim.countDown();
@@ -174,6 +187,126 @@ public class ContaRegistadaTest {
             Thread.sleep(300);
         }
         assertEquals("Munícipe", Emulador.texto(caminho, "nome"));
+    }
+
+    /**
+     * Dá pontos ao perfil (e à entrada do ranking) diretamente na base de dados,
+     * mantendo os outros campos do perfil.
+     */
+    private static void pontuar(String uid, long pontos) throws Exception {
+        long agora = System.currentTimeMillis();
+        org.json.JSONObject perfil = Emulador.documento("users/" + uid);
+        Map<String, Object> todos = new HashMap<>();
+        java.util.Iterator<String> k = perfil.getJSONObject("fields").keys();
+        while (k.hasNext()) {
+            String c = k.next();
+            org.json.JSONObject v = perfil.getJSONObject("fields").getJSONObject(c);
+            todos.put(c, v.has("integerValue") ? (Object) Long.parseLong(v.getString("integerValue"))
+                    : v.optString("stringValue"));
+        }
+        Map<String, Object> publico = new HashMap<>();
+        publico.put("nome", todos.get("nome"));
+        publico.put("pontos", pontos);
+        publico.put("semana", Gamification.semana(agora));
+        publico.put("pontosSemana", pontos);
+        publico.put("mes", Gamification.mes(agora));
+        publico.put("pontosMes", pontos);
+        todos.putAll(publico);
+        Emulador.escrever("users/" + uid, todos);
+        Emulador.escrever("ranking/" + uid, publico);
+    }
+
+    /** Entrada no ranking de outra pessoa, com pontos nesta semana. */
+    private static void rival(String id, String nome, long pontos) throws Exception {
+        long agora = System.currentTimeMillis();
+        Map<String, Object> r = new HashMap<>();
+        r.put("nome", nome);
+        r.put("pontos", pontos);
+        r.put("semana", Gamification.semana(agora));
+        r.put("pontosSemana", pontos);
+        r.put("mes", Gamification.mes(agora));
+        r.put("pontosMes", pontos);
+        Emulador.escrever("ranking/" + id, r);
+    }
+
+    /** Quantas entradas têm mais pontos do que n nesta semana (outros testes também escrevem no ranking). */
+    private static int acimaNaSemana(long n) throws Exception {
+        long semana = Gamification.semana(System.currentTimeMillis());
+        org.json.JSONObject col = new org.json.JSONObject(Emulador.colecao("ranking"));
+        org.json.JSONArray docs = col.optJSONArray("documents");
+        int acima = 0;
+        for (int i = 0; docs != null && i < docs.length(); i++) {
+            org.json.JSONObject f = docs.getJSONObject(i).getJSONObject("fields");
+            if (!f.has("semana") || !f.has("pontosSemana")) continue;
+            long s = Long.parseLong(f.getJSONObject("semana").getString("integerValue"));
+            long p = Long.parseLong(f.getJSONObject("pontosSemana").getString("integerValue"));
+            if (s == semana && p > n) acima++;
+        }
+        return acima;
+    }
+
+    @Test
+    public void rankingMostraAMinhaPosicaoEQuantoFalta() throws Exception {
+        String uid = registar("Rita Rank");
+        rival("rival_topo", "Zeca Topo", 5_000);
+        rival("rival_meio", "Bea Meio", 3_000);
+        pontuar(uid, 100);
+        int esperada = acimaNaSemana(100) + 1; // contada no servidor, empates partilham o lugar
+
+        onView(withId(R.id.nav_ranking)).perform(click());
+
+        // A lista mostra os rivais e a própria linha, marcada com "(tu)".
+        Esperar.ate(withText("Zeca Topo"), 15_000);
+        Esperar.ate(withText("Rita Rank (tu)"), 15_000);
+        // O cartão mostra a posição certa e quanto falta para subir.
+        Esperar.ate(allOf(withId(R.id.minhaPosicao), withText(esperada + ".º")), 15_000);
+        onView(withId(R.id.minhaMeta)).check(matches(withText(containsString("Faltam"))));
+        onView(withId(R.id.minhaInfo)).check(matches(withText(containsString("100 pts esta semana"))));
+
+        // No separador "Geral" continua a aparecer na lista.
+        onView(withText(R.string.ranking_geral)).perform(click());
+        Esperar.ate(withText("Rita Rank (tu)"), 15_000);
+        onView(withId(R.id.minhaInfo)).check(matches(withText(containsString("no total"))));
+    }
+
+    @Test
+    public void perfilComMuitosReportesFazScroll() throws Exception {
+        String uid = registar("Rui Scroll");
+        int n = 15;
+        for (int i = 1; i <= n; i++) {
+            Map<String, Object> r = new HashMap<>();
+            r.put("uid", uid);
+            r.put("tipo", String.format(java.util.Locale.ROOT, "Contentor %02d", i));
+            r.put("descricao", "Teste de scroll");
+            r.put("lat", 40);
+            r.put("lng", -7);
+            r.put("estado", "Pendente");
+            Emulador.escrever("reports/scroll_" + uid + "_" + i, r);
+        }
+
+        onView(withId(R.id.nav_perfil)).perform(click());
+        Esperar.ate(withText("Contentor 01"), 15_000);
+
+        // A lista tem a altura de todos os reportes (não fica espremida no espaço que sobra).
+        long fim = System.currentTimeMillis() + 10_000;
+        while (true) {
+            try {
+                onView(withId(R.id.lista)).check((v, e) -> {
+                    androidx.recyclerview.widget.RecyclerView lista = (androidx.recyclerview.widget.RecyclerView) v;
+                    assertEquals(n, lista.getAdapter().getItemCount());
+                    float minimo = n * 48 * v.getResources().getDisplayMetrics().density;
+                    assertTrue("lista com " + v.getHeight() + " px", v.getHeight() >= minimo);
+                });
+                break;
+            } catch (Throwable t) {
+                if (System.currentTimeMillis() > fim) throw t;
+                Thread.sleep(300);
+            }
+        }
+
+        // O ecrã faz scroll até ao fim: o botão de terminar sessão aparece inteiro.
+        for (int i = 0; i < 6; i++) onView(withId(R.id.scrollPerfil)).perform(swipeUp());
+        onView(withId(R.id.btnSair)).check(matches(isCompletelyDisplayed()));
     }
 
     @Test

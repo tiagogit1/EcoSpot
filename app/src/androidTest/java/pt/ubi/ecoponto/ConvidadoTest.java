@@ -30,6 +30,17 @@ import pt.ubi.ecoponto.ui.LoginActivity;
 @RunWith(AndroidJUnit4.class)
 public class ConvidadoTest {
 
+    /**
+     * O mapa pede a localização ao abrir: sem isto, o diálogo do sistema fica por
+     * cima do ecrã principal e nenhum teste consegue tocar na app.
+     */
+    @org.junit.Rule
+    public final androidx.test.rule.GrantPermissionRule localizacao =
+            androidx.test.rule.GrantPermissionRule.grant(
+                    android.Manifest.permission.ACCESS_FINE_LOCATION,
+                    android.Manifest.permission.ACCESS_COARSE_LOCATION);
+
+
     @Before
     public void entrarComoConvidado() {
         FirebaseAuth.getInstance().signOut();

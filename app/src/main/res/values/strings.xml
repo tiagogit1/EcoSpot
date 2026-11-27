@@ -48,9 +48,23 @@
     <string name="report_descricao">Descrição (opcional)</string>
     <string name="report_tirar_foto">Tirar fotografia</string>
     <string name="report_foto_desc">Fotografia da ocorrência</string>
+    <string name="report_tocar_foto">Toca para tirar uma fotografia</string>
     <string name="report_localizacao_a_obter">A obter localização por GPS…</string>
     <string name="report_atualizar_gps">Atualizar localização</string>
     <string name="report_enviar">Enviar reporte</string>
+    <!-- Contactos úteis (Reportar e Volumosos) -->
+    <string name="contactos_quem_trata">Quem trata deste ecoponto</string>
+    <string name="contactos_quem_trata_info">O teu reporte segue pela app. Se for urgente (por exemplo, um ecoponto a impedir a passagem), contacta diretamente:</string>
+    <string name="contactos_volumosos">Contactos úteis</string>
+    <string name="contactos_volumosos_info">Coloca os objetos na rua só no dia, na hora e no local combinados.</string>
+    <string name="contactos_ligar">Ligar %1$s</string>
+    <string name="contactos_gratuito">%1$s (grátis)</string>
+    <string name="contactos_email">Email</string>
+    <string name="contactos_independentes">O EcoSpot é um projeto independente: não pertence a estas entidades nem fala em nome delas. São empresas independentes, e os contactos são públicos, tirados dos seus sites oficiais.</string>
+    <string name="contactos_pedir_online">Pedir online</string>
+    <string name="contactos_como_chegar">Como chegar</string>
+    <string name="contactos_assunto">EcoSpot: pedido de informação</string>
+    <string name="contactos_sem_app">Não há nenhuma app instalada para isto.</string>
     <string-array name="tipos_report">
         <item>Caixote cheio</item>
         <item>Caixote danificado</item>
@@ -71,6 +85,24 @@
     <string name="ranking_mes">Mês</string>
     <string name="ranking_geral">Geral</string>
     <string name="ranking_vazio">Ainda ninguém pontuou neste período. Sê o primeiro!</string>
+    <string name="ranking_atualizar">Atualizar o ranking</string>
+    <string name="ranking_tua_posicao">A tua posição</string>
+    <string name="ranking_sem_posicao">–</string>
+    <string name="ranking_posicao">%1$d.º</string>
+    <string name="ranking_periodo_semana">esta semana</string>
+    <string name="ranking_periodo_mes">este mês</string>
+    <string name="ranking_periodo_geral">no total</string>
+    <string name="ranking_info_total">de %1$d · %2$d pts %3$s</string>
+    <string name="ranking_info_pontos">%1$d pts %2$s</string>
+    <string name="ranking_meta">Faltam %1$d pts para chegares ao %2$d.º</string>
+    <string name="ranking_lider">Estás em 1.º lugar. Continua assim!</string>
+    <string name="ranking_sem_pontos">Ainda não pontuaste %1$s. Visita um ecoponto para entrares.</string>
+    <string name="ranking_oculto_posicao">Estás oculto: não ocupas posição.</string>
+    <string name="ranking_pontos_item">%1$d pts</string>
+    <string name="ranking_tu">%1$s (tu)</string>
+    <string name="ranking_sem_rede">Sem rede: estás a ver o último ranking guardado. Atualiza sozinho quando a rede voltar.</string>
+    <string name="ranking_sem_rede_vazio">Sem rede e ainda sem ranking guardado neste telemóvel. Volta a tentar quando tiveres rede.</string>
+    <string name="ranking_item_descricao">%1$d.º lugar, %2$s, %3$s, pontuação %4$d</string>
 
     <!-- Perfil -->
     <string name="perfil_pontos">pontos</string>

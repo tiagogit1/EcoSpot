@@ -22,7 +22,8 @@ import com.google.firebase.auth.UserInfo;
 import com.google.firebase.firestore.ListenerRegistration;
 
 import pt.ubi.ecoponto.R;
-import pt.ubi.ecoponto.data.repo.UserRepository;
+import pt.ubi.ecoponto.data.repo.PerfilRepository;
+import pt.ubi.ecoponto.data.repo.RgpdRepository;
 import pt.ubi.ecoponto.databinding.ActivityDefinicoesBinding;
 import pt.ubi.ecoponto.databinding.DialogoPalavraPasseBinding;
 import pt.ubi.ecoponto.ui.common.Ecra;
@@ -37,12 +38,11 @@ import pt.ubi.ecoponto.util.Tema;
  */
 public class DefinicoesActivity extends AppCompatActivity {
 
-    /** Mínimo do Firebase Authentication; pedimos um pouco mais por segurança. */
-    static final int MINIMO_PALAVRA_PASSE = 8;
     private static final int MAXIMO_NOME = NomePublico.MAXIMO; // igual a nomeValido() nas regras
 
     private ActivityDefinicoesBinding b;
-    private final UserRepository repo = new UserRepository();
+    private final PerfilRepository repo = new PerfilRepository();
+    private final RgpdRepository rgpd = new RgpdRepository();
     private ListenerRegistration perfil;
     private String nome;
     private String freguesia;
@@ -102,13 +102,13 @@ public class DefinicoesActivity extends AppCompatActivity {
                 android.content.Intent.ACTION_VIEW,
                 android.net.Uri.parse(getString(R.string.url_privacidade)))));
         b.linhaExportar.setOnClickListener(v -> exportar());
-        b.linhaApagar.setOnClickListener(v -> confirmarApagar());
+        b.linhaApagar.setOnClickListener(v -> ApagarContaDialogo.confirmar(this, this::apagarTudo));
         b.linhaApagarTitulo.setTextColor(com.google.android.material.color.MaterialColors.getColor(
                 b.linhaApagarTitulo, androidx.appcompat.R.attr.colorError));
 
         // Palavra-passe: só para contas criadas com email e palavra-passe.
-        if (temPalavraPasse(u)) {
-            b.linhaPalavraPasse.setOnClickListener(v -> mudarPalavraPasse());
+        if (ApagarContaDialogo.temPalavraPasse(u)) {
+            b.linhaPalavraPasse.setOnClickListener(v -> PalavraPasseDialogo.mostrar(this));
         } else {
             b.palavraPasseInfo.setText(R.string.definicoes_pp_google);
             b.linhaPalavraPasse.setEnabled(false);
@@ -175,7 +175,7 @@ public class DefinicoesActivity extends AppCompatActivity {
 
     private void exportar() {
         b.linhaExportar.setEnabled(false);
-        repo.exportarDados((json, e) -> {
+        rgpd.exportarDados((json, e) -> {
             b.linhaExportar.setEnabled(true);
             if (e != null) {
                 Toast.makeText(this, getString(R.string.definicoes_exportar_falhou, e), Toast.LENGTH_LONG).show();
@@ -199,72 +199,11 @@ public class DefinicoesActivity extends AppCompatActivity {
         exportacao = null;
     }
 
-    private void confirmarApagar() {
-        FirebaseUser u = FirebaseAuth.getInstance().getCurrentUser();
-        if (u == null) return;
-        if (temPalavraPasse(u)) {
-            // Pede a palavra-passe: o Firebase exige um login recente para apagar a conta.
-            TextInputLayout campo = new TextInputLayout(this, null,
-                    com.google.android.material.R.attr.textInputOutlinedStyle);
-            campo.setHint(getString(R.string.login_password));
-            campo.setEndIconMode(TextInputLayout.END_ICON_PASSWORD_TOGGLE);
-            TextInputEditText texto = new TextInputEditText(campo.getContext());
-            texto.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-            campo.addView(texto);
-            int m = Math.round(24 * getResources().getDisplayMetrics().density);
-            android.widget.FrameLayout moldura = new android.widget.FrameLayout(this);
-            moldura.setPadding(m, m / 3, m, 0);
-            moldura.addView(campo);
-            AlertDialog d = new MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.definicoes_apagar_titulo)
-                    .setMessage(getString(R.string.definicoes_apagar_texto) + "\n\n"
-                            + getString(R.string.definicoes_apagar_pp))
-                    .setView(moldura)
-                    .setNegativeButton(R.string.cancelar, null)
-                    .setPositiveButton(R.string.definicoes_apagar_confirmar, null)
-                    .show();
-            d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-                String pp = texto.getText() == null ? "" : texto.getText().toString();
-                if (pp.isEmpty() || u.getEmail() == null) {
-                    campo.setError(getString(R.string.definicoes_pp_falta_atual));
-                    return;
-                }
-                v.setEnabled(false);
-                u.reauthenticate(EmailAuthProvider.getCredential(u.getEmail(), pp))
-                        .addOnSuccessListener(r -> {
-                            d.dismiss();
-                            apagarTudo(u);
-                        })
-                        .addOnFailureListener(e -> {
-                            v.setEnabled(true);
-                            campo.setError(getString(R.string.definicoes_pp_errada));
-                        });
-            });
-        } else {
-            // Conta Google: só é possível se a sessão for recente (menos de 5 minutos).
-            long ultimo = u.getMetadata() == null ? 0 : u.getMetadata().getLastSignInTimestamp();
-            if (System.currentTimeMillis() - ultimo > 5 * 60 * 1000L) {
-                new MaterialAlertDialogBuilder(this)
-                        .setTitle(R.string.definicoes_apagar_titulo)
-                        .setMessage(R.string.definicoes_apagar_reentrar)
-                        .setPositiveButton(R.string.ok, null)
-                        .show();
-                return;
-            }
-            new MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.definicoes_apagar_titulo)
-                    .setMessage(R.string.definicoes_apagar_texto)
-                    .setNegativeButton(R.string.cancelar, null)
-                    .setPositiveButton(R.string.definicoes_apagar_confirmar, (d, w) -> apagarTudo(u))
-                    .show();
-        }
-    }
-
     /** Apaga primeiro os dados (precisa da sessão) e depois a conta de autenticação. */
     private void apagarTudo(FirebaseUser u) {
         b.linhaApagar.setEnabled(false);
         if (perfil != null) perfil.remove();
-        repo.apagarDados((v, e) -> {
+        rgpd.apagarDados((v, e) -> {
             if (e != null) {
                 b.linhaApagar.setEnabled(true);
                 Toast.makeText(this, getString(R.string.definicoes_apagar_falhou, e), Toast.LENGTH_LONG).show();
@@ -283,13 +222,6 @@ public class DefinicoesActivity extends AppCompatActivity {
                 finish();
             });
         });
-    }
-
-    static boolean temPalavraPasse(FirebaseUser u) {
-        for (UserInfo i : u.getProviderData()) {
-            if (EmailAuthProvider.PROVIDER_ID.equals(i.getProviderId())) return true;
-        }
-        return false;
     }
 
     // ------------------------------------------------------------------ nome
@@ -351,82 +283,6 @@ public class DefinicoesActivity extends AppCompatActivity {
         });
     }
 
-    // ---------------------------------------------------------- palavra-passe
-
-    private void mudarPalavraPasse() {
-        DialogoPalavraPasseBinding p = DialogoPalavraPasseBinding.inflate(getLayoutInflater());
-        AlertDialog d = new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.definicoes_palavra_passe)
-                .setView(p.getRoot())
-                .setNegativeButton(R.string.cancelar, null)
-                .setPositiveButton(R.string.guardar, null)
-                .show();
-        p.btnEsqueci.setOnClickListener(v -> {
-            d.dismiss();
-            enviarEmailRecuperacao();
-        });
-        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            String atual = texto(p.atual), nova = texto(p.nova), repetir = texto(p.repetir);
-            p.campoAtual.setError(null);
-            p.campoNova.setError(null);
-            p.campoRepetir.setError(null);
-            String problema = ValidacaoPalavraPasse.problema(atual, nova, repetir, MINIMO_PALAVRA_PASSE);
-            if (problema != null) {
-                switch (problema) {
-                    case ValidacaoPalavraPasse.FALTA_ATUAL:
-                        p.campoAtual.setError(getString(R.string.definicoes_pp_falta_atual));
-                        break;
-                    case ValidacaoPalavraPasse.CURTA:
-                        p.campoNova.setError(getString(R.string.definicoes_pp_curta, MINIMO_PALAVRA_PASSE));
-                        break;
-                    case ValidacaoPalavraPasse.FRACA:
-                        p.campoNova.setError(getString(R.string.definicoes_pp_fraca));
-                        break;
-                    case ValidacaoPalavraPasse.IGUAL:
-                        p.campoNova.setError(getString(R.string.definicoes_pp_igual));
-                        break;
-                    default:
-                        p.campoRepetir.setError(getString(R.string.definicoes_pp_diferentes));
-                }
-                return;
-            }
-            FirebaseUser u = FirebaseAuth.getInstance().getCurrentUser();
-            if (u == null || u.getEmail() == null) return;
-            v.setEnabled(false);
-            p.progresso.setVisibility(View.VISIBLE);
-            // O Firebase exige um login recente: confirma-se primeiro a palavra-passe atual.
-            AuthCredential cred = EmailAuthProvider.getCredential(u.getEmail(), atual);
-            u.reauthenticate(cred)
-                    .continueWithTask(t -> {
-                        if (!t.isSuccessful()) throw t.getException();
-                        return u.updatePassword(nova);
-                    })
-                    .addOnSuccessListener(r -> {
-                        d.dismiss();
-                        Toast.makeText(this, R.string.definicoes_pp_ok, Toast.LENGTH_LONG).show();
-                    })
-                    .addOnFailureListener(e -> {
-                        v.setEnabled(true);
-                        p.progresso.setVisibility(View.GONE);
-                        if (e instanceof FirebaseAuthWeakPasswordException) {
-                            p.campoNova.setError(getString(R.string.definicoes_pp_fraca));
-                        } else if (e instanceof FirebaseAuthInvalidCredentialsException) {
-                            p.campoAtual.setError(getString(R.string.definicoes_pp_errada));
-                        } else {
-                            p.campoRepetir.setError(getString(R.string.definicoes_pp_falhou));
-                        }
-                    });
-        });
-    }
-
-    /** Abre a página "Recuperar acesso" com o email da conta já preenchido. */
-    private void enviarEmailRecuperacao() {
-        FirebaseUser u = FirebaseAuth.getInstance().getCurrentUser();
-        startActivity(new android.content.Intent(this, pt.ubi.ecoponto.ui.RecuperarActivity.class)
-                .putExtra(pt.ubi.ecoponto.ui.RecuperarActivity.EXTRA_EMAIL,
-                        u == null ? null : u.getEmail()));
-    }
-
     /** Mensagem para o código devolvido por NomePublico.problema (null = sem problema). */
     public static String mensagemNome(android.content.Context c, String codigo) {
         if (codigo == null) return null;
@@ -439,7 +295,4 @@ public class DefinicoesActivity extends AppCompatActivity {
         }
     }
 
-    private static String texto(TextInputEditText t) {
-        return t.getText() == null ? "" : t.getText().toString();
-    }
 }

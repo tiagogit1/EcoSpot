@@ -18,13 +18,13 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/fundo_topo_recuperar"
-            android:paddingBottom="8dp">
+            android:paddingBottom="@dimen/espaco_pequeno">
 
             <ImageButton
                 android:id="@+id/btnVoltar"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:layout_margin="4dp"
+                android:layout_margin="@dimen/espaco_minimo"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/voltar"
                 android:src="@drawable/ic_voltar"
@@ -34,7 +34,7 @@
                 android:layout_width="132dp"
                 android:layout_height="132dp"
                 android:layout_gravity="center_horizontal"
-                android:layout_marginTop="40dp">
+                android:layout_marginTop="@dimen/espaco_enorme">
 
                 <ImageView
                     android:layout_width="match_parent"
@@ -67,13 +67,13 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="24dp">
+            android:paddingHorizontal="@dimen/espaco_grande">
 
             <!-- Indicador de passos -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="@dimen/espaco_normal"
                 android:orientation="horizontal">
 
                 <View
@@ -87,7 +87,7 @@
                     android:id="@+id/passo2"
                     android:layout_width="0dp"
                     android:layout_height="6dp"
-                    android:layout_marginHorizontal="6dp"
+                    android:layout_marginHorizontal="@dimen/espaco_pequeno"
                     android:layout_weight="1"
                     android:alpha="0.2"
                     android:background="@drawable/fundo_passo" />
@@ -105,7 +105,7 @@
                 android:id="@+id/passoTexto"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="@dimen/espaco_pequeno"
                 android:letterSpacing="0.08"
                 android:text="@string/recuperar_passo1"
                 android:textAllCaps="true"
@@ -122,7 +122,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="@dimen/espaco_medio"
                     android:text="@string/recuperar_titulo"
                     android:textAppearance="?attr/textAppearanceHeadlineMedium"
                     android:textStyle="bold" />
@@ -130,7 +130,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="@dimen/espaco_pequeno"
                     android:text="@string/recuperar_texto"
                     android:textAppearance="?attr/textAppearanceBodyLarge"
                     android:textColor="?attr/colorOnSurfaceVariant" />
@@ -140,7 +140,7 @@
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="24dp"
+                    android:layout_marginTop="@dimen/espaco_grande"
                     android:hint="@string/login_email"
                     app:boxCornerRadiusBottomEnd="16dp"
                     app:boxCornerRadiusBottomStart="16dp"
@@ -161,7 +161,7 @@
                     android:id="@+id/progresso"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="@dimen/espaco_medio"
                     android:indeterminate="true"
                     android:visibility="invisible" />
 
@@ -169,7 +169,7 @@
                     android:id="@+id/btnEnviar"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="@dimen/espaco_minimo"
                     android:minHeight="56dp"
                     android:text="@string/recuperar_enviar" />
             </LinearLayout>
@@ -185,7 +185,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="@dimen/espaco_medio"
                     android:text="@string/recuperar_enviado_titulo"
                     android:textAppearance="?attr/textAppearanceHeadlineMedium"
                     android:textStyle="bold" />
@@ -194,7 +194,7 @@
                     android:id="@+id/enviadoTexto"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="@dimen/espaco_pequeno"
                     android:textAppearance="?attr/textAppearanceBodyLarge"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -202,10 +202,10 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="20dp"
+                    android:layout_marginTop="@dimen/espaco_grande"
                     android:background="@drawable/fundo_dica"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="@dimen/espaco_normal">
 
                     <TextView
                         style="@style/Recuperar.Dica"
@@ -213,12 +213,12 @@
 
                     <TextView
                         style="@style/Recuperar.Dica"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="@dimen/espaco_medio"
                         android:text="@string/recuperar_dica2" />
 
                     <TextView
                         style="@style/Recuperar.Dica"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="@dimen/espaco_medio"
                         android:text="@string/recuperar_dica3" />
                 </LinearLayout>
 
@@ -226,7 +226,7 @@
                     android:id="@+id/btnAbrirEmail"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="20dp"
+                    android:layout_marginTop="@dimen/espaco_grande"
                     android:minHeight="56dp"
                     android:text="@string/recuperar_abrir_email"
                     app:icon="@drawable/ic_email"
@@ -237,7 +237,7 @@
                     style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="@dimen/espaco_minimo"
                     android:minHeight="56dp"
                     android:text="@string/recuperar_reenviar" />
 
@@ -256,8 +256,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal"
-                android:layout_marginTop="12dp"
-                android:layout_marginBottom="24dp"
+                android:layout_marginTop="@dimen/espaco_medio"
+                android:layout_marginBottom="@dimen/espaco_grande"
                 android:text="@string/recuperar_voltar_login" />
         </LinearLayout>
     </LinearLayout>

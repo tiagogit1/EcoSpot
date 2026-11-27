@@ -111,8 +111,15 @@ public class MapViewModel extends AndroidViewModel {
         aCarregar.setValue(pedidosEmCurso > 0);
     }
 
+    /**
+     * Volta à thread principal. Se o ViewModel já foi destruído entretanto (ex.: saiu
+     * do mapa enquanto a rede respondia), o resultado é ignorado: o executor já está
+     * desligado e usá-lo outra vez fazia a app ir abaixo (RejectedExecutionException).
+     */
     private void naPrincipal(Runnable r) {
-        ContextCompat.getMainExecutor(getApplication()).execute(r);
+        ContextCompat.getMainExecutor(getApplication()).execute(() -> {
+            if (!executor.isShutdown()) r.run();
+        });
     }
 
     // ------------------------------------------------------- dados oficiais EGF
