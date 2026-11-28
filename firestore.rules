@@ -370,16 +370,25 @@ service cloud.firestore {
     }
 
     // Pedidos de recolha de volumosos.
-    match /recolhas/{id} {
-      allow read: if autenticado() && (resource.data.uid == request.auth.uid || gestor());
-      // A morada é um dado pessoal: o autor pode apagar o pedido (apagar a conta).
-      allow delete: if autenticado() && resource.data.uid == request.auth.uid;
-      allow create: if registado() && verificado()
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.estado == 'Pendente'
-        && request.resource.data.morada is string && request.resource.data.morada.size() <= 200
-        && request.resource.data.descricao is string && request.resource.data.descricao.size() <= 200;
-      allow update: if mudaEstado(['Pendente', 'Agendada', 'Recolhida', 'Rejeitada']);
+      match /recolhas/{id} {
+          allow read: if autenticado() && (resource.data.uid == request.auth.uid || gestor());
+          // A morada é um dado pessoal: o autor pode apagar o pedido (apagar a conta).
+          allow delete: if autenticado() && resource.data.uid == request.auth.uid;
+          // Só os 7 campos que a app envia, com valores válidos.
+          allow create: if registado() && verificado()
+            && request.resource.data.keys().hasOnly(['uid', 'tipo', 'descricao', 'morada', 'data', 'estado', 'criadoEm'])
+            && request.resource.data.keys().hasAll(['uid', 'tipo', 'descricao', 'morada', 'data', 'estado', 'criadoEm'])
+            && request.resource.data.uid == request.auth.uid
+            && request.resource.data.estado == 'Pendente'
+            && request.resource.data.tipo in ['Eletrodoméstico', 'Móvel', 'Colchão', 'Outro']
+            && request.resource.data.descricao is string
+            && request.resource.data.descricao.size() > 0 && request.resource.data.descricao.size() <= 200
+            && request.resource.data.morada is string
+            && request.resource.data.morada.size() > 0 && request.resource.data.morada.size() <= 200
+            && request.resource.data.data is string
+            && request.resource.data.data.matches('^[0-9]{2}/[0-9]{2}/[0-9]{4}$')
+            && request.resource.data.criadoEm == request.time;
+          allow update: if mudaEstado(['Pendente', 'Agendada', 'Recolhida', 'Rejeitada']);
+        }
+      }
     }
-  }
-}

@@ -762,3 +762,39 @@ describe('denúncia de nomes', () => {
     await assertSucceeds(reclamar(ana(), 'r1'));
   });
 });
+describe('recolhas de volumosos', () => {
+  const novaRecolha = (extra = {}) => ({
+    uid: 'ana', tipo: 'Móvel', descricao: 'Sofá', morada: 'Rua X', data: '01/12/2026',
+    estado: 'Pendente', criadoEm: serverTimestamp(), ...extra,
+  });
+
+  test('uma conta confirmada pede uma recolha válida', async () => {
+    await assertSucceeds(setDoc(doc(ana(), 'recolhas/n1'), novaRecolha()));
+  });
+
+  test('não aceita campos extra', async () => {
+    await assertFails(setDoc(doc(ana(), 'recolhas/n1'), novaRecolha({ prioridade: 'urgente' })));
+  });
+
+  test('só aceita os tipos que a app oferece', async () => {
+    await assertFails(setDoc(doc(ana(), 'recolhas/n1'), novaRecolha({ tipo: 'Carro' })));
+  });
+
+  test('a data tem de estar no formato dd/mm/aaaa', async () => {
+    await assertFails(setDoc(doc(ana(), 'recolhas/n1'), novaRecolha({ data: 'amanhã' })));
+  });
+
+  test('não se pode inventar a data de criação', async () => {
+    await assertFails(setDoc(doc(ana(), 'recolhas/n1'), novaRecolha({ criadoEm: new Date(2020, 0, 1) })));
+  });
+
+  test('não se pode criar já "Agendada" nem em nome de outro', async () => {
+    await assertFails(setDoc(doc(ana(), 'recolhas/n1'), novaRecolha({ estado: 'Agendada' })));
+    await assertFails(setDoc(doc(ana(), 'recolhas/n1'), novaRecolha({ uid: 'rui' })));
+  });
+
+  test('descrição e morada não podem ficar vazias', async () => {
+    await assertFails(setDoc(doc(ana(), 'recolhas/n1'), novaRecolha({ descricao: '' })));
+    await assertFails(setDoc(doc(ana(), 'recolhas/n1'), novaRecolha({ morada: '' })));
+  });
+});
