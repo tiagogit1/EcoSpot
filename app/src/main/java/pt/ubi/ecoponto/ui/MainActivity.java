@@ -41,6 +41,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        androidx.activity.EdgeToEdge.enable(this);
 
         FirebaseUser user = FirebaseApp.getApps(this).isEmpty()
                 ? null : FirebaseAuth.getInstance().getCurrentUser();
@@ -53,6 +54,14 @@ public class MainActivity extends AppCompatActivity {
         b = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(b.getRoot());
         Ecra.ajustarMargens(b.raiz, false);
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(b.navegacao, (v, insets) -> {
+            boolean teclado = insets.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime());
+            v.setVisibility(teclado ? android.view.View.GONE : android.view.View.VISIBLE);
+            int barraSistema = insets.getInsets(
+                    androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom;
+            v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), barraSistema);
+            return insets;
+        });
 
         b.navegacao.setOnItemSelectedListener(item -> {
             mostrar(item.getItemId());

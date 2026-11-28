@@ -58,6 +58,7 @@ public class DefinicoesActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        androidx.activity.EdgeToEdge.enable(this);
         b = ActivityDefinicoesBinding.inflate(getLayoutInflater());
         setContentView(b.getRoot());
         Ecra.ajustarMargens(b.raiz, true);

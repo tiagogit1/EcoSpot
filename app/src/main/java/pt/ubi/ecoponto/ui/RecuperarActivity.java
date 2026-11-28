@@ -43,6 +43,7 @@ public class RecuperarActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        androidx.activity.EdgeToEdge.enable(this);
         b = ActivityRecuperarBinding.inflate(getLayoutInflater());
         setContentView(b.getRoot());
         Ecra.ajustarMargens(b.raiz, true);

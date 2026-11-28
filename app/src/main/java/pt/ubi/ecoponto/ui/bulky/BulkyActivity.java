@@ -49,6 +49,7 @@ public class BulkyActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        androidx.activity.EdgeToEdge.enable(this);
         b = ActivityBulkyBinding.inflate(getLayoutInflater());
         setContentView(b.getRoot());
         Ecra.ajustarMargens(b.raiz, true);

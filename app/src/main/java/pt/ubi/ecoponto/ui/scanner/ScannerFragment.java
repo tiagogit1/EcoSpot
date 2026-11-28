@@ -144,6 +144,7 @@ public class ScannerFragment extends Fragment {
                     if (b == null || !isAdded()) return;
                     String valor = Triagem.limparCodigo(codigo.getRawValue());
                     b.codigo.setText(valor);
+                    esconderTeclado();
                     procurarCodigo(valor);
                 })
                 .addOnFailureListener(e -> {

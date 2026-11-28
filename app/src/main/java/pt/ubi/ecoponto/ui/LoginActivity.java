@@ -48,6 +48,7 @@ public class LoginActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        androidx.activity.EdgeToEdge.enable(this);
         // Arranque rápido: com sessão iniciada, salta logo para a app sem desenhar o login.
         if (!FirebaseApp.getApps(this).isEmpty()
                 && FirebaseAuth.getInstance().getCurrentUser() != null) {
