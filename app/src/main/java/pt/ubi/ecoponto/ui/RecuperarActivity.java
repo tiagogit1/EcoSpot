@@ -105,7 +105,7 @@ public class RecuperarActivity extends AppCompatActivity {
         ocupado(true);
         // O Firebase não deixa editar o texto do email neste projeto (bloqueio do Google
         // para projetos novos): pede-se o modelo em português para não chegar em inglês.
-        FirebaseAuth.getInstance().setLanguageCode("pt");
+        FirebaseAuth.getInstance().setLanguageCode("pt-PT");
         pedirEmail(email, true);
     }
 

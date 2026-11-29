@@ -18,10 +18,10 @@ public final class Gamification {
 
     public enum Nivel {
         SEMENTE("Semente", 0),
-        BROTE("Brote", 50),
+        REBENTO("Rebento", 50),
         ARVORE("Árvore", 200),
         GUARDIAO("Guardião", 500),
-        HEROI("Herói Verde", 1000);
+        HEROI("Herói", 1000);
 
         public final String nome;
         public final int minimo;

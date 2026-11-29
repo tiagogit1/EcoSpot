@@ -40,14 +40,14 @@ public class GamificationTest {
     public void nivel_segueOsLimitesDePontos() {
         assertEquals(Gamification.Nivel.SEMENTE, Gamification.nivel(0));
         assertEquals(Gamification.Nivel.SEMENTE, Gamification.nivel(49));
-        assertEquals(Gamification.Nivel.BROTE, Gamification.nivel(50));
+        assertEquals(Gamification.Nivel.REBENTO, Gamification.nivel(50));
         assertEquals(Gamification.Nivel.GUARDIAO, Gamification.nivel(500));
         assertEquals(Gamification.Nivel.HEROI, Gamification.nivel(5000));
     }
 
     @Test
     public void progresso_eProximoNivel() {
-        assertEquals(50, Gamification.progresso(125)); // a meio entre Brote (50) e Árvore (200)
+        assertEquals(50, Gamification.progresso(125)); // a meio entre Rebento (50) e Árvore (200)
         assertEquals(100, Gamification.progresso(1000));
         assertNull(Gamification.proximo(Gamification.Nivel.HEROI));
     }
