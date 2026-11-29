@@ -797,4 +797,10 @@ describe('recolhas de volumosos', () => {
     await assertFails(setDoc(doc(ana(), 'recolhas/n1'), novaRecolha({ descricao: '' })));
     await assertFails(setDoc(doc(ana(), 'recolhas/n1'), novaRecolha({ morada: '' })));
   });
+    test('o gestor não resolve um reporte criado por ele', async () => {
+      await semRegras((db) => setDoc(doc(db, 'reports/r2'), { ...reporteBase, uid: 'camara' }));
+      await assertFails(updateDoc(doc(camara(), 'reports/r2'), {
+        estado: 'Resolvido', resposta: 'Feito.', atualizadoEm: serverTimestamp(),
+      }));
+    });
 });

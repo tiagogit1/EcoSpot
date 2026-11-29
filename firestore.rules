@@ -308,8 +308,8 @@ service cloud.firestore {
         && request.resource.data.descricao is string && request.resource.data.descricao.size() <= 300
         && request.resource.data.criadoEm == request.time
         && (reporteNormal(request.resource.data) || denunciaNome(id, request.resource.data));
-      allow update: if mudaEstado(['Pendente', 'Em resolução', 'Resolvido', 'Rejeitado']);
-
+      allow update: if mudaEstado(['Pendente', 'Em resolução', 'Resolvido', 'Rejeitado'])
+              && resource.data.uid != request.auth.uid;
       // Fotografia à parte, para a lista do gestor não a descarregar.
       match /foto/{f} {
         allow read: if autenticado()
