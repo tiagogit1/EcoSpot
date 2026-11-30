@@ -22,7 +22,7 @@ public final class Concelho {
 
     /** Id da área do concelho no Overpass (3 600 000 000 + id da relação OSM). */
     public static final long AREA_OVERPASS = 3_600_000_000L + 5_384_331L;
-    public static final String NOME = "Covilhã";
+
 
     private static volatile AreaGeografica area;
 

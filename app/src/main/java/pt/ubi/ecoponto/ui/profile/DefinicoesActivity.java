@@ -3,7 +3,6 @@ package pt.ubi.ecoponto.ui.profile;
 import android.os.Bundle;
 import android.text.InputFilter;
 import android.text.InputType;
-import android.view.View;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
@@ -12,20 +11,14 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
-import com.google.firebase.auth.AuthCredential;
-import com.google.firebase.auth.EmailAuthProvider;
 import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
-import com.google.firebase.auth.FirebaseAuthWeakPasswordException;
 import com.google.firebase.auth.FirebaseUser;
-import com.google.firebase.auth.UserInfo;
 import com.google.firebase.firestore.ListenerRegistration;
 
 import pt.ubi.ecoponto.R;
 import pt.ubi.ecoponto.data.repo.PerfilRepository;
 import pt.ubi.ecoponto.data.repo.RgpdRepository;
 import pt.ubi.ecoponto.databinding.ActivityDefinicoesBinding;
-import pt.ubi.ecoponto.databinding.DialogoPalavraPasseBinding;
 import pt.ubi.ecoponto.ui.common.Ecra;
 import pt.ubi.ecoponto.ui.common.EmailPorConfirmar;
 import pt.ubi.ecoponto.util.NomePublico;

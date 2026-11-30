@@ -255,7 +255,7 @@ public class EcopontoRepository {
         return "Ecoponto";
     }
 
-    /** Traduz as etiquetas "recycling:xxx=yes" do OSM para materiais legíveis. */
+
     /** Etiquetas do OpenStreetMap -> materiais legíveis (package-private para testes). */
     static String tipos(Map<String, String> tags) {
         Set<String> r = new LinkedHashSet<>();

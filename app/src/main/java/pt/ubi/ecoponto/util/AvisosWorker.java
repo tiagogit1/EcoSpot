@@ -73,7 +73,6 @@ public class AvisosWorker extends Worker {
     }
 
     public static void criarCanal(Context c) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         NotificationChannel canal = new NotificationChannel(CANAL,
                 c.getString(R.string.notif_canal), NotificationManager.IMPORTANCE_DEFAULT);
         canal.setDescription(c.getString(R.string.notif_canal_info));

@@ -31,18 +31,17 @@ import com.google.firebase.firestore.ListenerRegistration;
 import java.io.File;
 import java.io.IOException;
 import java.util.Collections;
-import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import pt.ubi.ecoponto.R;
 import pt.ubi.ecoponto.data.model.Contacto;
 import pt.ubi.ecoponto.data.repo.ContactosRepository;
+import pt.ubi.ecoponto.databinding.FragmentReportBinding;
 import pt.ubi.ecoponto.ui.common.ContactosCartao;
 import pt.ubi.ecoponto.ui.common.Convidado;
 import pt.ubi.ecoponto.ui.common.EmailPorConfirmar;
 import pt.ubi.ecoponto.util.Contactos;
-import pt.ubi.ecoponto.databinding.FragmentReportBinding;
 import pt.ubi.ecoponto.util.Gamification;
 import pt.ubi.ecoponto.util.Imagens;
 

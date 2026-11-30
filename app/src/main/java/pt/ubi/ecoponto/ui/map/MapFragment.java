@@ -38,29 +38,27 @@ import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.maps.model.LatLngBounds;
 import com.google.android.gms.maps.model.MapStyleOptions;
 import com.google.android.gms.maps.model.Marker;
-import com.google.android.gms.maps.model.MarkerOptions;
 import com.google.android.gms.maps.model.Polyline;
 import com.google.android.gms.maps.model.PolylineOptions;
 import com.google.android.gms.maps.model.RoundCap;
 import com.google.android.material.chip.Chip;
 import com.google.maps.android.clustering.ClusterManager;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Objects;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 import pt.ubi.ecoponto.R;
-import pt.ubi.ecoponto.ui.common.EmailPorConfirmar;
-import pt.ubi.ecoponto.ui.common.Convidado;
 import pt.ubi.ecoponto.data.model.Ecoponto;
 import pt.ubi.ecoponto.data.model.Rota;
 import pt.ubi.ecoponto.data.repo.EcopontoRepository;
 import pt.ubi.ecoponto.data.repo.PontosRepository;
 import pt.ubi.ecoponto.databinding.FragmentMapBinding;
+import pt.ubi.ecoponto.ui.common.Convidado;
+import pt.ubi.ecoponto.ui.common.EmailPorConfirmar;
 import pt.ubi.ecoponto.util.AreaGeografica;
 import pt.ubi.ecoponto.util.Gamification;
 

@@ -211,7 +211,10 @@
     <string name="perfil_streak_valor">🔥 %1$d</string>
     <string name="perfil_nivel">Nível: %1$s</string>
     <string name="perfil_nivel_maximo">Chegaste ao nível máximo!</string>
-    <string name="perfil_faltam">Faltam %1$d pontos para %2$s</string>
+    <plurals name="perfil_faltam">
+        <item quantity="one">Falta %1$d ponto para %2$s</item>
+        <item quantity="other">Faltam %1$d pontos para %2$s</item>
+    </plurals>
     <string name="perfil_hoje">Hoje: %1$d/%2$d visitas · %3$d/%4$d reportes premiados</string>
 
     <!-- Volumosos -->
