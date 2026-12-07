@@ -51,6 +51,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
+import pt.ubi.ecoponto.util.Rotulos;
 import pt.ubi.ecoponto.R;
 import pt.ubi.ecoponto.data.model.Ecoponto;
 import pt.ubi.ecoponto.data.model.Rota;
@@ -203,17 +204,19 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
         List<String> opcoes = new ArrayList<>();
         opcoes.add(getString(R.string.filtro_todos));
         for (String s : getResources().getStringArray(R.array.filtros_materiais)) opcoes.add(s);
+        String[] valores = getResources().getStringArray(R.array.valores_materiais);
 
         for (int i = 0; i < opcoes.size(); i++) {
             String nome = opcoes.get(i);
-            final String valor = i == 0 ? null : nome;
+            // O rótulo pode estar traduzido; o filtro compara com o valor guardado.
+            final String valor = i == 0 ? null : valores[i - 1];
             Chip chip = new Chip(requireContext(), null,
                     com.google.android.material.R.attr.chipStyle);
             chip.setText(nome);
             chip.setCheckable(true);
             chip.setCheckedIconVisible(false);
             chip.setId(View.generateViewId());
-            CoresMapa.pintarFiltro(requireContext(), chip, valor == null ? R.color.verde : MarcadorEcoponto.corDe(nome),
+            CoresMapa.pintarFiltro(requireContext(), chip, valor == null ? R.color.verde : MarcadorEcoponto.corDe(valor),
                     valor != null);
             chip.setChecked(valor == null ? filtro == null : valor.equals(filtro));
             chip.setOnCheckedChangeListener((c, marcado) -> {
@@ -446,7 +449,9 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
             if (melhor == null) {
                 Toast.makeText(requireContext(), filtro == null
                         ? getString(R.string.mapa_nenhum_concelho)
-                        : getString(R.string.mapa_nenhum_material, filtro.toLowerCase(Locale.ROOT)),
+                        : getString(R.string.mapa_nenhum_material, Rotulos.rotulo(getResources(),
+                                R.array.filtros_materiais, R.array.valores_materiais, filtro)
+                                .toLowerCase(Locale.ROOT)),
                         Toast.LENGTH_LONG).show();
                 return;
             }

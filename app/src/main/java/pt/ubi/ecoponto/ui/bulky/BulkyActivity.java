@@ -19,6 +19,7 @@ import java.util.Date;
 import java.util.Locale;
 import java.util.TimeZone;
 
+import pt.ubi.ecoponto.util.Rotulos;
 import pt.ubi.ecoponto.R;
 import pt.ubi.ecoponto.data.repo.ContactosRepository;
 import pt.ubi.ecoponto.ui.common.ContactosCartao;
@@ -112,7 +113,8 @@ public class BulkyActivity extends AppCompatActivity {
 
     private void pedir() {
         if (!EmailPorConfirmar.verificar(this)) return;
-        String tipo = obrigatorio(b.tipo, b.campoTipo);
+        String tipo = Rotulos.valor(getResources(), R.array.tipos_volumosos,
+                R.array.valores_tipos_volumosos, obrigatorio(b.tipo, b.campoTipo));
         String descricao = obrigatorio(b.descricao, b.campoDescricao);
         String morada = obrigatorio(b.morada, b.campoMorada);
         String data = obrigatorio(b.data, b.campoData);

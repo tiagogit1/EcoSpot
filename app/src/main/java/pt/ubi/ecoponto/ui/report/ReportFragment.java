@@ -34,6 +34,7 @@ import java.util.Collections;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import pt.ubi.ecoponto.util.Rotulos;
 import pt.ubi.ecoponto.R;
 import pt.ubi.ecoponto.data.model.Contacto;
 import pt.ubi.ecoponto.data.repo.ContactosRepository;
@@ -141,7 +142,7 @@ public class ReportFragment extends Fragment {
     /** Contactos de quem trata do tipo escolhido, para casos urgentes. */
     private void mostrarContactos() {
         if (b == null) return;
-        String tipo = b.tipo.getText().toString().trim();
+        String tipo = tipoEscolhido();
         ContactosCartao.mostrar(b.contactosTipo, R.string.contactos_quem_trata,
                 R.string.contactos_quem_trata_info, tipo.isEmpty() ? Collections.emptyList()
                         : Contactos.doTema(contactos, Contactos.temaReporte(tipo)));
@@ -249,7 +250,7 @@ public class ReportFragment extends Fragment {
 
     private void enviar() {
         if (!EmailPorConfirmar.verificar(requireActivity())) return;
-        String tipo = b.tipo.getText().toString().trim();
+        String tipo = tipoEscolhido();
         String descricao = b.descricao.getText() == null
                 ? "" : b.descricao.getText().toString().trim();
 
@@ -265,6 +266,12 @@ public class ReportFragment extends Fragment {
         }
 
         vm.enviar(tipo, descricao, lat, lng, ficheiroFoto);
+    }
+
+    /** Tipo escolhido, sempre em português (é o que se guarda e o que os contactos usam). */
+    private String tipoEscolhido() {
+        return Rotulos.valor(getResources(), R.array.tipos_report, R.array.valores_tipos_report,
+                b.tipo.getText().toString().trim());
     }
 
     private void ocupado(Boolean sim) {

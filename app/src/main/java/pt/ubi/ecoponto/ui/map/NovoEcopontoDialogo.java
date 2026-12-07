@@ -57,6 +57,7 @@ final class NovoEcopontoDialogo {
             return;
         }
         String[] materiais = ctx.getResources().getStringArray(R.array.filtros_materiais);
+        String[] valores = ctx.getResources().getStringArray(R.array.valores_materiais);
         boolean[] escolhidos = new boolean[materiais.length];
         new MaterialAlertDialogBuilder(ctx)
                 .setTitle(R.string.mapa_adicionar_titulo)
@@ -64,7 +65,7 @@ final class NovoEcopontoDialogo {
                 .setNegativeButton(R.string.cancelar, null)
                 .setPositiveButton(R.string.adicionar, (dlg, w) -> {
                     List<String> tipos = new ArrayList<>();
-                    for (int i = 0; i < materiais.length; i++) if (escolhidos[i]) tipos.add(materiais[i]);
+                    for (int i = 0; i < materiais.length; i++) if (escolhidos[i]) tipos.add(valores[i]);
                     if (tipos.isEmpty()) {
                         Toast.makeText(ctx, R.string.mapa_escolhe_material,
                                 Toast.LENGTH_SHORT).show();

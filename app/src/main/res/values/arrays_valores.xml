@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Valores guardados no Firestore e usados em comparações (filtro do mapa, cores,
+    contactos). Não se traduzem: a mesma posição em filtros_materiais, tipos_report
+    e tipos_volumosos (que se traduzem) dá o rótulo mostrado ao utilizador.
+-->
+<resources>
+    <string-array name="valores_materiais" translatable="false">
+        <item>Vidro</item>
+        <item>Papel e cartão</item>
+        <item>Embalagens</item>
+        <item>Pilhas</item>
+        <item>Óleos</item>
+        <item>Roupa</item>
+        <item>Equipamentos elétricos</item>
+        <item>Lixo comum</item>
+    </string-array>
+    <string-array name="valores_tipos_report" translatable="false">
+        <item>Caixote cheio</item>
+        <item>Caixote danificado</item>
+        <item>Lixo fora do sítio</item>
+    </string-array>
+    <string-array name="valores_tipos_volumosos" translatable="false">
+        <item>Eletrodoméstico</item>
+        <item>Móvel</item>
+        <item>Colchão</item>
+        <item>Outro</item>
+    </string-array>
+</resources>
