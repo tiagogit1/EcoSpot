@@ -123,12 +123,12 @@ public class ProfileFragment extends Fragment {
 
         Gamification.Nivel nivel = Gamification.nivel(pontos);
         Gamification.Nivel seguinte = Gamification.proximo(nivel);
-        b.nivel.setText(getString(R.string.perfil_nivel, nivel.nome));
+        b.nivel.setText(getString(R.string.perfil_nivel, getString(nivel.texto)));
         b.progressoNivel.setProgress(Gamification.progresso(pontos));
         b.proximoNivel.setText(seguinte == null
                 ? getString(R.string.perfil_nivel_maximo)
                 : getResources().getQuantityString(R.plurals.perfil_faltam,
-                (int) (seguinte.minimo - pontos), (int) (seguinte.minimo - pontos), seguinte.nome));
+                (int) (seguinte.minimo - pontos), (int) (seguinte.minimo - pontos), getString(seguinte.texto)));
     }
 
     /** Quanto ainda se pode ganhar hoje (os limites são impostos pelo servidor). */

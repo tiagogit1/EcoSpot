@@ -417,4 +417,27 @@
 
     <!-- Modo offline -->
     <string name="sem_rede">Offline: you\'re viewing the data saved on your phone.</string>
+
+    <!-- Níveis -->
+    <string name="nivel_semente">Seed</string>
+    <string name="nivel_rebento">Sprout</string>
+    <string name="nivel_arvore">Tree</string>
+    <string name="nivel_guardiao">Guardian</string>
+    <string name="nivel_heroi">Hero</string>
+
+    <!-- Contentores (triagem) -->
+    <string name="contentor_amarelo">Yellow bin</string>
+    <string name="contentor_amarelo_info">Plastic, metal and drink cartons</string>
+    <string name="contentor_azul">Blue bin</string>
+    <string name="contentor_azul_info">Paper and cardboard</string>
+    <string name="contentor_verde">Green bin</string>
+    <string name="contentor_verde_info">Glass</string>
+    <string name="contentor_desconhecido">No information</string>
+    <string name="contentor_desconhecido_info">Look for the symbol on the package; if in doubt, general waste</string>
+
+    <!-- Origem dos ecopontos -->
+    <string name="fonte_comunidade">Added by the community</string>
+    <string name="fonte_egf">Source: Linha da Reciclagem (EGF Group)</string>
+    <string name="fonte_osm_loja">Source: OpenStreetMap · shops that sell batteries must take used ones back for free (EU Regulation 2023/1542). Ask at the checkout.</string>
+    <string name="fonte_osm">Source: OpenStreetMap</string>
 </resources>

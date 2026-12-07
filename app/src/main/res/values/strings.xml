@@ -454,4 +454,27 @@
         <item>Vale Formoso e Aldeia do Souto</item>
         <item>Verdelhos</item>
     </string-array>
+
+    <!-- Níveis -->
+    <string name="nivel_semente">Semente</string>
+    <string name="nivel_rebento">Rebento</string>
+    <string name="nivel_arvore">Árvore</string>
+    <string name="nivel_guardiao">Guardião</string>
+    <string name="nivel_heroi">Herói</string>
+
+    <!-- Contentores (triagem) -->
+    <string name="contentor_amarelo">Ecoponto amarelo</string>
+    <string name="contentor_amarelo_info">Plástico, metal e pacotes de bebida</string>
+    <string name="contentor_azul">Ecoponto azul</string>
+    <string name="contentor_azul_info">Papel e cartão</string>
+    <string name="contentor_verde">Ecoponto verde</string>
+    <string name="contentor_verde_info">Vidro</string>
+    <string name="contentor_desconhecido">Sem informação</string>
+    <string name="contentor_desconhecido_info">Vê o símbolo na embalagem; na dúvida, lixo indiferenciado</string>
+
+    <!-- Origem dos ecopontos -->
+    <string name="fonte_comunidade">Adicionado pela comunidade</string>
+    <string name="fonte_egf">Fonte: Linha da Reciclagem (Grupo EGF)</string>
+    <string name="fonte_osm_loja">Fonte: OpenStreetMap · as lojas que vendem pilhas têm de as receber gratuitamente (Regulamento UE 2023/1542). Confirma junto da caixa.</string>
+    <string name="fonte_osm">Fonte: OpenStreetMap</string>
 </resources>

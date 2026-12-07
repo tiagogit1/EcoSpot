@@ -5,6 +5,8 @@ import androidx.room.Ignore;
 import androidx.room.Index;
 import androidx.room.PrimaryKey;
 
+import pt.ubi.ecoponto.R;
+
 /**
  * Ecoponto guardado em cache local (Room). Vem de uma de três fontes, que se
  * distinguem pelo intervalo do id:
@@ -56,12 +58,11 @@ public class Ecoponto {
         return id >= BASE_ID_OSM_LOJA && id < FIM_ID_OSM_LOJA;
     }
 
-    /** Texto da origem dos dados, mostrado no cartão do ecoponto. */
-    public String fonte() {
-        if (comunidade) return "Adicionado pela comunidade";
-        if (daEgf()) return "Fonte: Linha da Reciclagem (Grupo EGF)";
-        if (daLoja()) return "Fonte: OpenStreetMap · as lojas que vendem pilhas têm de as receber "
-                + "gratuitamente (Regulamento UE 2023/1542). Confirma junto da caixa.";
-        return "Fonte: OpenStreetMap";
+    /** Texto da origem dos dados, mostrado no cartão do ecoponto (recurso de string). */
+    public int fonte() {
+        if (comunidade) return R.string.fonte_comunidade;
+        if (daEgf()) return R.string.fonte_egf;
+        if (daLoja()) return R.string.fonte_osm_loja;
+        return R.string.fonte_osm;
     }
 }

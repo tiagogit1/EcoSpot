@@ -2,6 +2,8 @@ package pt.ubi.ecoponto.util;
 
 import java.time.LocalDate;
 
+import pt.ubi.ecoponto.R;
+
 /** Regras de gamificação: pontos, níveis e streak. Lógica pura, testável sem Android. */
 public final class Gamification {
 
@@ -17,18 +19,28 @@ public final class Gamification {
     public static final float RAIO_METROS = 15f;
 
     public enum Nivel {
-        SEMENTE("Semente", 0),
-        REBENTO("Rebento", 50),
-        ARVORE("Árvore", 200),
-        GUARDIAO("Guardião", 500),
-        HEROI("Herói", 1000);
+        SEMENTE("Semente", R.string.nivel_semente, 0),
+        REBENTO("Rebento", R.string.nivel_rebento, 50),
+        ARVORE("Árvore", R.string.nivel_arvore, 200),
+        GUARDIAO("Guardião", R.string.nivel_guardiao, 500),
+        HEROI("Herói", R.string.nivel_heroi, 1000);
 
+        /** Nome em português, guardado no ranking. */
         public final String nome;
+        /** Nome a mostrar, na língua do telemóvel. */
+        public final int texto;
         public final int minimo;
 
-        Nivel(String nome, int minimo) {
+        Nivel(String nome, int texto, int minimo) {
             this.nome = nome;
+            this.texto = texto;
             this.minimo = minimo;
+        }
+
+        /** Nível com este nome em português, ou null se não existir. */
+        public static Nivel porNome(String nome) {
+            for (Nivel n : values()) if (n.nome.equals(nome)) return n;
+            return null;
         }
     }
 

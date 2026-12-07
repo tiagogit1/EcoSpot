@@ -27,16 +27,17 @@ import pt.ubi.ecoponto.R;
 public final class Triagem {
 
     public enum Contentor {
-        AMARELO("Ecoponto amarelo", "Plástico, metal e pacotes de bebida", R.color.ecoponto_amarelo),
-        AZUL("Ecoponto azul", "Papel e cartão", R.color.ecoponto_azul),
-        VERDE("Ecoponto verde", "Vidro", R.color.ecoponto_verde),
-        DESCONHECIDO("Sem informação", "Vê o símbolo na embalagem; na dúvida, lixo indiferenciado", R.color.ecoponto_cinza);
+        AMARELO(R.string.contentor_amarelo, R.string.contentor_amarelo_info, R.color.ecoponto_amarelo),
+        AZUL(R.string.contentor_azul, R.string.contentor_azul_info, R.color.ecoponto_azul),
+        VERDE(R.string.contentor_verde, R.string.contentor_verde_info, R.color.ecoponto_verde),
+        DESCONHECIDO(R.string.contentor_desconhecido, R.string.contentor_desconhecido_info, R.color.ecoponto_cinza);
 
-        public final String nome;
-        public final String descricao;
+        /** Recursos de texto (traduzidos conforme a língua do telemóvel). */
+        public final int nome;
+        public final int descricao;
         public final int cor;
 
-        Contentor(String nome, String descricao, int cor) {
+        Contentor(int nome, int descricao, int cor) {
             this.nome = nome;
             this.descricao = descricao;
             this.cor = cor;

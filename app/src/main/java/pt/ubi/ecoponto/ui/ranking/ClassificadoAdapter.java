@@ -15,6 +15,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.color.MaterialColors;
 
 import pt.ubi.ecoponto.R;
+import pt.ubi.ecoponto.util.Gamification;
 import pt.ubi.ecoponto.data.model.Classificado;
 import pt.ubi.ecoponto.databinding.ItemClassificadoBinding;
 
@@ -76,7 +77,9 @@ public class ClassificadoAdapter extends ListAdapter<Classificado, ClassificadoA
         }
 
         h.b.nome.setText(c.eu ? ctx.getString(R.string.ranking_tu, c.nome) : c.nome);
-        h.b.nivel.setText(c.nivel);
+        Gamification.Nivel nivel = Gamification.Nivel.porNome(c.nivel);
+        String textoNivel = nivel == null ? c.nivel : ctx.getString(nivel.texto);
+        h.b.nivel.setText(textoNivel);
         h.b.pontos.setText(ctx.getString(R.string.ranking_pontos_item, c.pontos));
 
         // Destaque da própria linha; as outras têm o efeito normal de toque.
@@ -88,7 +91,7 @@ public class ClassificadoAdapter extends ListAdapter<Classificado, ClassificadoA
             h.itemView.setBackgroundResource(v.resourceId);
         }
         h.itemView.setContentDescription(ctx.getString(R.string.ranking_item_descricao,
-                c.posicao, c.nome, c.nivel, c.pontos));
+                c.posicao, c.nome, textoNivel, c.pontos));
         h.itemView.setOnClickListener(c.eu ? null : v -> aoTocar.tocou(c));
         h.itemView.setClickable(!c.eu);
     }

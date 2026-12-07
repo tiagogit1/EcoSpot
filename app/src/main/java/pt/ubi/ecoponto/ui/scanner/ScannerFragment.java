@@ -220,7 +220,7 @@ public class ScannerFragment extends Fragment {
         StringBuilder detalhe = new StringBuilder();
         for (Triagem.Contentor c : contentores) {
             if (detalhe.length() > 0) detalhe.append('\n');
-            detalhe.append(c.descricao);
+            detalhe.append(getString(c.descricao));
         }
         if (contentores.size() > 1) {
             detalhe.append('\n').append(getString(R.string.triagem_varios_materiais));
@@ -255,9 +255,9 @@ public class ScannerFragment extends Fragment {
         });
     }
 
-    private static String nomes(List<Triagem.Contentor> contentores) {
+    private String nomes(List<Triagem.Contentor> contentores) {
         List<String> r = new ArrayList<>();
-        for (Triagem.Contentor c : contentores) r.add(c.nome);
+        for (Triagem.Contentor c : contentores) r.add(getString(c.nome));
         return String.join(" + ", r);
     }
 }
