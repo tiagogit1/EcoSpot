@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <resources>
-    <string name="app_name">EcoSpot</string>
+    <string name="app_name" translatable="false">EcoSpot</string>
     <string name="app_lema">Gestão inteligente de resíduos</string>
 
     <!-- Navegação -->
@@ -87,7 +87,7 @@
     <string name="ranking_vazio">Ainda ninguém pontuou neste período. Sê o primeiro!</string>
     <string name="ranking_atualizar">Atualizar o ranking</string>
     <string name="ranking_tua_posicao">A tua posição</string>
-    <string name="ranking_sem_posicao">–</string>
+    <string name="ranking_sem_posicao" translatable="false">–</string>
     <string name="ranking_posicao">%1$d.º</string>
     <string name="ranking_periodo_semana">esta semana</string>
     <string name="ranking_periodo_mes">este mês</string>
@@ -243,7 +243,7 @@
     <string name="report_gps_desligado">Não foi possível obter a localização. Confirma que o GPS está ligado.</string>
     <string name="gestao_sem_descricao">Sem descrição</string>
     <string name="gestao_recolha_em">Recolha em %1$s · %2$s</string>
-    <string name="gestao_linha">%1$s%2$s</string>
+    <string name="gestao_linha" translatable="false">%1$s%2$s</string>
     <string name="mapa_categoria_rua">Ecoponto na rua</string>
     <string name="mapa_categoria_loja">Ponto de entrega numa loja</string>
     <string name="mapa_categoria_lixo">Contentor do lixo comum</string>
@@ -412,7 +412,7 @@
     <string name="definicoes_apagar_reentrar">Por segurança, termina a sessão e volta a entrar com a Google antes de apagar a conta.</string>
     <string name="definicoes_apagar_ok">Conta apagada. Obrigado por teres usado a EcoSpot.</string>
     <string name="definicoes_apagar_falhou">Não foi possível apagar: %1$s</string>
-    <string name="url_privacidade">https://ecoponto-pdm.web.app/privacidade</string>
+    <string name="url_privacidade" translatable="false">https://ecoponto-pdm.web.app/privacidade</string>
     <string name="login_privacidade">Ao continuar aceitas a Política de privacidade</string>
 
     <!-- Erros de login claros -->
@@ -431,7 +431,7 @@
     <!-- Modo offline -->
     <string name="sem_rede">Sem rede: estás a ver os dados guardados no telemóvel.</string>
 
-    <string-array name="freguesias">
+    <string-array name="freguesias" translatable="false">
         <item>Aldeia de São Francisco de Assis</item>
         <item>Barco e Coutada</item>
         <item>Boidobra</item>

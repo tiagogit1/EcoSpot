@@ -1,0 +1,420 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<resources>
+    <string name="app_lema">Smart waste management</string>
+
+    <!-- Navegação -->
+    <string name="nav_mapa">Map</string>
+    <string name="nav_reportar">Report</string>
+    <string name="nav_triagem">Sorting</string>
+    <string name="nav_ranking">Ranking</string>
+    <string name="nav_perfil">Profile</string>
+
+    <!-- Login -->
+    <string name="login_nome">Name</string>
+    <string name="login_email">Email</string>
+    <string name="login_password">Password</string>
+    <string name="login_entrar">Sign in</string>
+    <string name="login_criar_conta">Create account</string>
+    <string name="login_google">Continue with Google</string>
+    <string name="login_ir_registo">Don\'t have an account? Sign up</string>
+    <string name="login_ir_entrar">Already have an account? Sign in</string>
+    <string name="login_sem_firebase">Firebase is not configured yet. Put the google-services.json file in the app/ folder and build again (see README).</string>
+
+    <!-- Mapa -->
+    <string name="mapa_mais_proximo">Nearest</string>
+    <string name="mapa_rota">Get directions</string>
+    <string name="mapa_ganhar_pontos">Earn points</string>
+    <string name="mapa_sem_permissao">Without location access we can\'t show the recycling points near you.</string>
+    <string name="filtro_todos">All</string>
+    <string-array name="filtros_materiais">
+        <item>Glass</item>
+        <item>Paper and cardboard</item>
+        <item>Packaging</item>
+        <item>Batteries</item>
+        <item>Oils</item>
+        <item>Clothes</item>
+        <item>Electrical equipment</item>
+        <item>General waste</item>
+    </string-array>
+    <string name="mapa_aproximar">Zoom in</string>
+    <string name="mapa_afastar">Zoom out</string>
+    <string name="mapa_permitir">Allow location</string>
+
+    <!-- Reportar -->
+    <string name="report_titulo">Report an issue</string>
+    <string name="report_tipo">Issue type</string>
+    <string name="report_descricao">Description (optional)</string>
+    <string name="report_tirar_foto">Take photo</string>
+    <string name="report_foto_desc">Photo of the issue</string>
+    <string name="report_tocar_foto">Tap to take a photo</string>
+    <string name="report_localizacao_a_obter">Getting GPS location…</string>
+    <string name="report_atualizar_gps">Update location</string>
+    <string name="report_enviar">Send report</string>
+    <!-- Contactos úteis (Reportar e Volumosos) -->
+    <string name="contactos_quem_trata">Who handles this recycling point</string>
+    <string name="contactos_quem_trata_info">Your report goes through the app. If it\'s urgent (for example, a bin blocking the way), contact them directly:</string>
+    <string name="contactos_volumosos">Useful contacts</string>
+    <string name="contactos_volumosos_info">Only put items on the street on the agreed day, time and place.</string>
+    <string name="contactos_ligar">Call %1$s</string>
+    <string name="contactos_gratuito">%1$s (free)</string>
+    <string name="contactos_email">Email</string>
+    <string name="contactos_independentes">EcoSpot is an independent project: it doesn\'t belong to these organisations or speak on their behalf. They are independent companies, and the contacts are public, taken from their official websites.</string>
+    <string name="contactos_pedir_online">Request online</string>
+    <string name="contactos_como_chegar">Directions</string>
+    <string name="contactos_assunto">EcoSpot: information request</string>
+    <string name="contactos_sem_app">There is no app installed for this.</string>
+    <string-array name="tipos_report">
+        <item>Full bin</item>
+        <item>Damaged bin</item>
+        <item>Litter out of place</item>
+    </string-array>
+
+    <!-- Triagem -->
+    <string name="triagem_titulo">Where does this go?</string>
+    <string name="triagem_explicacao">Scan a package\'s barcode to find out which bin it goes in.</string>
+    <string name="triagem_ler">Scan barcode</string>
+    <string name="triagem_codigo">Or type the code</string>
+    <string name="triagem_procurar">Search</string>
+    <string name="triagem_historico">Recent searches</string>
+
+    <!-- Ranking -->
+    <string name="ranking_titulo">Community ranking</string>
+    <string name="ranking_semana">Week</string>
+    <string name="ranking_mes">Month</string>
+    <string name="ranking_geral">All time</string>
+    <string name="ranking_vazio">Nobody has scored in this period yet. Be the first!</string>
+    <string name="ranking_atualizar">Refresh ranking</string>
+    <string name="ranking_tua_posicao">Your position</string>
+    <string name="ranking_posicao">#%1$d</string>
+    <string name="ranking_periodo_semana">this week</string>
+    <string name="ranking_periodo_mes">this month</string>
+    <string name="ranking_periodo_geral">in total</string>
+    <string name="ranking_info_total">of %1$d · %2$d pts %3$s</string>
+    <string name="ranking_info_pontos">%1$d pts %2$s</string>
+    <string name="ranking_meta">%1$d pts to go to reach #%2$d</string>
+    <string name="ranking_lider">You\'re in 1st place. Keep it up!</string>
+    <string name="ranking_sem_pontos">You haven\'t scored %1$s yet. Visit a recycling point to join.</string>
+    <string name="ranking_oculto_posicao">You\'re hidden: you don\'t take a position.</string>
+    <string name="ranking_pontos_item">%1$d pts</string>
+    <string name="ranking_tu">%1$s (you)</string>
+    <string name="ranking_sem_rede">Offline: you\'re viewing the last saved ranking. It updates on its own when you\'re back online.</string>
+    <string name="ranking_sem_rede_vazio">Offline and no ranking saved on this phone yet. Try again when you\'re online.</string>
+    <string name="ranking_item_descricao">#%1$d, %2$s, %3$s, score %4$d</string>
+
+    <!-- Perfil -->
+    <string name="perfil_pontos">points</string>
+    <string name="perfil_streak">day streak</string>
+    <string name="perfil_volumosos">Request bulky waste collection</string>
+    <string name="perfil_sair">Sign out</string>
+    <string name="perfil_historico">My reports</string>
+    <string name="perfil_sem_reports">You haven\'t made any reports yet.</string>
+
+    <!-- Volumosos -->
+    <string name="volumosos_titulo">Bulky waste collection</string>
+    <string name="volumosos_explicacao">Request a doorstep collection of bulky items (appliances, furniture, mattresses).</string>
+    <string name="volumosos_tipo">What do you want to hand over?</string>
+    <string name="volumosos_descricao">Description (e.g. fridge and 2 chairs)</string>
+    <string name="volumosos_morada">Collection address</string>
+    <string name="volumosos_data">Preferred date</string>
+    <string name="volumosos_pedir">Request collection</string>
+    <string name="volumosos_meus">My requests</string>
+    <string-array name="tipos_volumosos">
+        <item>Appliance</item>
+        <item>Furniture</item>
+        <item>Mattress</item>
+        <item>Other</item>
+    </string-array>
+
+    <string name="perfil_gestao">Request management (Council)</string>
+    <string name="gestao_titulo">Request management</string>
+    <string name="gestao_detalhe_titulo">Request details</string>
+    <string name="gestao_explicacao">Residents\' reports and collection requests still to handle. Tap a request to change its status and reply.</string>
+    <string name="gestao_vazio">There are no requests to handle.</string>
+    <string name="gestao_foto">Report photo</string>
+    <string name="gestao_abrir_mapa">Open in map</string>
+    <string name="gestao_estado">Status</string>
+    <string name="gestao_resposta">Reply to the resident</string>
+    <string name="gestao_guardar">Save</string>
+
+    <!-- Reportes e prémios -->
+    <string name="report_enviado">Report sent. Thank you! You get +%1$d points when the Council resolves it.</string>
+    <string name="report_foto_ilegivel">Couldn\'t read the photo.</string>
+    <plurals name="premios_reportes">
+        <item quantity="one">The Council resolved %1$d of your reports: +%2$d points!</item>
+        <item quantity="other">The Council resolved %1$d of your reports: +%2$d points!</item>
+    </plurals>
+
+    <!-- Mapa: legenda e dicas -->
+    <string name="mapa_legenda">Colour legend</string>
+    <string name="mapa_legenda_rodape">Circle: a bin on the street. A recycling point with several bins is shown split into slices. Numbers are groups of recycling points: tap to zoom in.</string>
+    <string name="mapa_dica_adicionar">Missing a recycling point? Long-press the map to add it.</string>
+    <string name="legenda_embalagens">Packaging (yellow)</string>
+    <string name="legenda_papel">Paper and cardboard (blue)</string>
+    <string name="legenda_vidro">Glass (green)</string>
+    <string name="legenda_pilhas">Batteries (red)</string>
+    <string name="legenda_oleos">Cooking oils (orange)</string>
+    <string name="legenda_roupa">Clothes (purple)</string>
+    <string name="legenda_eletricos">Electrical equipment and light bulbs (brown)</string>
+    <string name="legenda_loja">Square: drop-off point inside a shop</string>
+    <string name="legenda_lixo">General waste (dark green)</string>
+    <string name="legenda_sem_info">No information (grey)</string>
+    <string name="ok">OK</string>
+
+    <!-- Textos gerais -->
+    <string name="cancelar">Cancel</string>
+    <string name="adicionar">Add</string>
+    <string name="ecoponto">Recycling point</string>
+    <string name="campo_obrigatorio">Required field</string>
+
+    <!-- Mapa -->
+    <string name="mapa_espera_gps">Waiting for your location…</string>
+    <string name="mapa_so_concelho">You can only add recycling points in the municipality of Covilhã.</string>
+    <string name="mapa_fora_concelho">You\'re outside the municipality of Covilhã: the app only shows recycling points in the municipality.</string>
+    <string name="mapa_adicionar_longe">You can only add recycling points less than %1$.0f m from you.</string>
+    <string name="mapa_adicionar_titulo">Add recycling point here</string>
+    <string name="mapa_escolhe_material">Choose at least one material.</string>
+    <string name="mapa_nenhum_concelho">There are no known recycling points in the municipality.</string>
+    <string name="mapa_nenhum_material">There are no known %1$s recycling points. If you know one, long-press the map to add it.</string>
+    <string name="mapa_linha_reta">Straight line: %1$s</string>
+    <string name="mapa_a_pe">On foot: %1$s · %2$d min</string>
+    <string name="mapa_dica_lixo_comum">General waste bin: throwing away general waste doesn\'t earn points.</string>
+    <string name="mapa_dica_comunidade">Recycling points added by the community don\'t earn points.</string>
+    <string name="mapa_dica_ja_visitado">You already earned points at this recycling point today. Come back tomorrow!</string>
+    <string name="mapa_dica_simulada">Mock location detected: you can\'t earn points.</string>
+    <string name="mapa_dica_perto">You\'re here. Recycle and earn %1$d points!</string>
+    <string name="mapa_dica_longe">Get within %1$.0f m of the spot to earn points.</string>
+    <string name="mapa_pontos_ganhos">+%1$d points! Thanks for recycling.</string>
+    <string name="mapa_sem_oficiais">Couldn\'t get the official recycling points. Showing the OpenStreetMap ones.</string>
+    <string name="mapa_ecoponto_adicionado">Recycling point added. Thanks for helping the community!</string>
+    <string name="mapa_ecoponto_falhou">Couldn\'t add it: %1$s</string>
+    <string name="mapa_rota_falhou">Couldn\'t calculate the route. Check your connection.</string>
+    <plurals name="mapa_oficiais_carregados">
+        <item quantity="one">%1$d official recycling point in Covilhã loaded.</item>
+        <item quantity="other">%1$d official recycling points in Covilhã loaded.</item>
+    </plurals>
+
+    <!-- Reporte -->
+    <string name="report_erro_tipo">Choose the issue type</string>
+    <string name="report_erro_foto">Take a photo of the problem.</string>
+    <string name="report_erro_gps">We don\'t have your GPS location yet.</string>
+    <string name="report_localizacao">📍 GPS location: %1$.5f, %2$.5f</string>
+    <string name="report_falha">Failed to send: %1$s</string>
+
+    <!-- Triagem -->
+    <string name="triagem_leitor_falhou">Couldn\'t open the scanner. Type the code manually.</string>
+
+    <!-- Ranking e perfil -->
+    <string name="ranking_erro">Error loading the ranking: %1$s</string>
+    <string name="perfil_streak_valor">🔥 %1$d</string>
+    <string name="perfil_nivel">Level: %1$s</string>
+    <string name="perfil_nivel_maximo">You reached the top level!</string>
+    <plurals name="perfil_faltam">
+        <item quantity="one">%1$d point to %2$s</item>
+        <item quantity="other">%1$d points to %2$s</item>
+    </plurals>
+    <string name="perfil_hoje">Today: %1$d/%2$d visits · %3$d/%4$d rewarded reports</string>
+
+    <!-- Volumosos -->
+    <string name="volumosos_registado">Collection request registered.</string>
+    <string name="volumosos_falha">Failed to send the request: %1$s</string>
+
+    <!-- Login -->
+    <string name="login_erro_email">Invalid email</string>
+    <string name="login_erro_password">At least 6 characters</string>
+    <string name="login_google_inativo">Enable Google sign-in in the Firebase console and download google-services.json again.</string>
+    <string name="login_falhou">Couldn\'t sign in: %1$s</string>
+
+    <!-- Gestão (Câmara) -->
+    <string name="gestao_reportes">Reports</string>
+    <string name="gestao_recolhas">Bulky waste collections</string>
+    <string name="gestao_estado_atualizado">Status updated: %1$s</string>
+    <string name="gestao_erro_carregar">Couldn\'t load: %1$s</string>
+    <string name="gestao_criado_em">Created on %1$s</string>
+    <string name="gestao_morada_data">Address: %1$s\nRequested date: %2$s</string>
+    <string name="gestao_sem_app_mapas">There is no maps app installed.</string>
+    <string name="gestao_sem_alteracoes">You didn\'t change the status or the reply.</string>
+    <string name="gestao_erro_guardar">Couldn\'t save: %1$s</string>
+    <string name="triagem_sem_ligacao">Couldn\'t look up the product (no connection or service unavailable). Products you already looked up are still available offline.</string>
+    <string name="report_gps_erro">Error getting the location.</string>
+    <string name="report_sem_permissao_gps">No location permission. Turn it on in the phone settings to be able to report.</string>
+    <string name="report_gps_desligado">Couldn\'t get the location. Make sure GPS is on.</string>
+    <string name="gestao_sem_descricao">No description</string>
+    <string name="gestao_recolha_em">Collection on %1$s · %2$s</string>
+    <string name="mapa_categoria_rua">Street recycling point</string>
+    <string name="mapa_categoria_loja">Drop-off point in a shop</string>
+    <string name="mapa_categoria_lixo">General waste bin</string>
+    <string name="mapa_categoria_comunidade">Added by the community</string>
+    <string name="triagem_codigo_invalido">Invalid code: it must have 8, 12, 13 or 14 digits (the number under the bars).</string>
+    <string name="triagem_codigo_errado">This code has a wrong digit. Check the number under the bars.</string>
+    <string name="triagem_codigo_valor">Code %1$s</string>
+    <string name="triagem_sem_navegador">There is no browser installed.</string>
+    <string name="triagem_exemplo_descricao">Try with %1$s</string>
+    <string name="triagem_exemplos">Try an example</string>
+    <string name="triagem_contribuir">Help complete it on Open Food Facts</string>
+    <string name="triagem_fonte">Data: Open Food Facts (ODbL)</string>
+    <string name="triagem_nao_encontrado_titulo">Product not found</string>
+    <string name="triagem_nao_encontrado_detalhe">This code isn\'t on Open Food Facts yet. Look for the recycling symbol on the package; if in doubt, general waste.</string>
+    <string name="triagem_sem_info_detalhe">The product exists, but nobody has said what its packaging is made of yet.</string>
+    <string name="triagem_leitor_a_instalar">The barcode scanner is being installed by Google Play. Try again in a few seconds.</string>
+    <string name="triagem_varios_materiais">Packaging with several materials: separate them before disposing.</string>
+
+    <!-- Definições -->
+    <string name="perfil_definicoes">Settings</string>
+    <string name="definicoes_titulo">Settings</string>
+    <string name="voltar">Back</string>
+    <string name="guardar">Save</string>
+    <string name="definicoes_conta">Account</string>
+    <string name="definicoes_nome">Public name</string>
+    <string name="definicoes_nome_info">This is the name others see in the ranking. Between 3 and 24 letters (no numbers or symbols). You can only change it once every 30 days.</string>
+    <string name="definicoes_nome_ok">Name updated.</string>
+    <string name="definicoes_email">Email</string>
+    <string name="definicoes_palavra_passe">Change password</string>
+    <string name="definicoes_palavra_passe_info">Asks for your current password for security.</string>
+    <string name="definicoes_pp_google">You signed in with Google: change your password in your Google account.</string>
+    <string name="definicoes_pp_atual">Current password</string>
+    <string name="definicoes_pp_nova">New password</string>
+    <string name="definicoes_pp_repetir">Repeat the new password</string>
+    <string name="definicoes_pp_regra">At least 8 characters, with letters and numbers.</string>
+    <string name="definicoes_pp_esqueci">I forgot my current password</string>
+    <string name="definicoes_pp_falta_atual">Type your current password.</string>
+    <string name="definicoes_pp_curta">It must have at least %1$d characters.</string>
+    <string name="definicoes_pp_fraca">Use letters and numbers.</string>
+    <string name="definicoes_pp_igual">The new one must be different from the current one.</string>
+    <string name="definicoes_pp_diferentes">The two passwords don\'t match.</string>
+    <string name="definicoes_pp_errada">The current password is wrong.</string>
+    <string name="definicoes_pp_falhou">Couldn\'t change it. Check your connection and try again.</string>
+    <string name="definicoes_pp_ok">Password changed.</string>
+    <string name="definicoes_aparencia">Appearance</string>
+    <string name="definicoes_tema">Theme</string>
+    <string name="definicoes_tema_info">The map changes colour too.</string>
+    <string name="definicoes_tema_sistema">System</string>
+    <string name="definicoes_tema_claro">Light</string>
+    <string name="definicoes_tema_escuro">Dark</string>
+    <string name="definicoes_sobre">About</string>
+    <string name="definicoes_fontes">Data sources</string>
+    <string name="definicoes_fontes_info">Where the recycling points and products come from</string>
+    <string name="definicoes_fontes_texto">• Official recycling points: Linha da Reciclagem (EGF Group / Resiestrela).\n• Battery bins, clothes and shops: © OpenStreetMap contributors (ODbL licence).\n• Walking routes: OSRM.\n• Products: Open Food Facts (ODbL licence).\n• Map: Google Maps.\n\nShops that sell batteries must take used ones back for free (EU Regulation 2023/1542).</string>
+    <string name="definicoes_versao">Version</string>
+    <string name="definicoes_versao_valor">EcoSpot %1$s · PDM 2026/27</string>
+
+    <!-- Ranking: privacidade -->
+    <string name="ranking_aparecer">Show me in the ranking</string>
+    <string name="ranking_visivel_info">Others see your name and your points.</string>
+    <string name="ranking_oculto_info">You\'re hidden: your name doesn\'t appear and you don\'t take a position. You keep earning points on your profile.</string>
+    <string name="ranking_ocultar_titulo">Leave the ranking?</string>
+    <string name="ranking_ocultar_texto">Your name will no longer appear and you won\'t count towards positions. Your points, level and streak stay on your profile, and you can come back to the ranking whenever you like.</string>
+    <string name="ranking_ocultar">Hide me</string>
+    <string name="ranking_privacidade_erro">Couldn\'t change your ranking visibility: %1$s</string>
+
+    <!-- Recuperar acesso -->
+    <string name="login_convidado">Continue as guest</string>
+    <string name="login_google_sem_conta">There is no Google account on this phone. Add one in Android Settings or sign in with email.</string>
+    <string name="nome_email_corrigido">For privacy, your ranking name no longer comes from your email. You can choose another in Profile → Settings.</string>
+    <string name="login_convidado_inativo">Guest mode isn\'t enabled yet. Enable the \"Anonymous\" provider in the Firebase console (Authentication → Sign-in method).</string>
+    <!-- Modo convidado -->
+    <string name="convidado_titulo_dialogo">You need an account</string>
+    <string name="convidado_agora_nao">Not now</string>
+    <string name="convidado_tenho_conta">I have an account</string>
+    <string name="convidado_pode">As a guest you can see the map of recycling points, find out where each package goes and check the ranking.</string>
+    <string name="convidado_perfil_titulo">You\'re a guest</string>
+    <string name="convidado_perfil_texto">Create a free account to earn points, level up, report problems and request bulky waste collection.</string>
+    <string name="convidado_reportar_titulo">Reporting needs an account</string>
+    <string name="convidado_reportar_texto">Create a free account so the Council can reply to you and you earn points when the problem is resolved.</string>
+    <string name="convidado_pontos">Points are saved to your account. Create a free account to start earning points when you visit recycling points.</string>
+    <string name="convidado_adicionar">Only registered accounts can add recycling points to the map, so we know who added them.</string>
+    <string name="convidado_ranking_titulo">You\'re not in the ranking</string>
+    <string name="convidado_ranking">You\'re a guest. Tap here to create an account and start scoring.</string>
+    <string name="mapa_dica_convidado">Create an account to earn points when you visit recycling points.</string>
+    <string name="login_esqueci">Forgot your password?</string>
+    <string name="recuperar_passo1">Step 1 of 3 · Your email</string>
+    <string name="recuperar_passo2">Step 2 of 3 · Open the email</string>
+    <string name="recuperar_titulo">Recover access</string>
+    <string name="recuperar_texto">It happens to everyone. Tell us your account email and we\'ll send you a link to create a new password. Your points are kept.</string>
+    <string name="recuperar_enviar">Send link</string>
+    <string name="recuperar_enviado_titulo">Check your email</string>
+    <string name="recuperar_enviado_texto">If there is an EcoSpot account for %1$s, you\'ll get a link in the next few minutes.</string>
+    <string name="recuperar_dica1">Open the link and choose a new password.</string>
+    <string name="recuperar_dica2">Didn\'t get it? Check your spam or Promotions folder too.</string>
+    <string name="recuperar_dica3">Then come back here and sign in with the new password.</string>
+    <string name="recuperar_abrir_email">Open email</string>
+    <string name="recuperar_reenviar">Resend link</string>
+    <string name="recuperar_reenviar_em">Resend in %1$d s</string>
+    <string name="recuperar_outro_email">Use another email</string>
+    <string name="recuperar_voltar_login">Back to sign in</string>
+    <string name="recuperar_sem_rede">No internet connection. Try again.</string>
+    <string name="recuperar_muitos_pedidos">Too many requests. Wait a few minutes and try again.</string>
+    <string name="recuperar_sem_app_email">There is no email app installed.</string>
+    <!-- Nome público (moderação) -->
+    <string name="nome_curto">At least 3 letters.</string>
+    <string name="nome_longo">At most 24 letters.</string>
+    <string name="nome_caracteres">Use only letters, spaces, hyphens and apostrophes.</string>
+    <string name="nome_reservado">That name is reserved (Council, team or app).</string>
+    <string name="nome_improprio">That name isn\'t allowed. Choose another.</string>
+    <string name="nome_espera">You changed your name recently. You can change it again from %1$s.</string>
+
+    <!-- Freguesia e ranking por freguesia -->
+    <string name="definicoes_freguesia">Parish</string>
+    <string name="definicoes_freguesia_nenhuma">Choose one to see your parish ranking</string>
+    <string name="definicoes_freguesia_ok">Parish saved.</string>
+    <string name="ranking_concelho">Covilhã</string>
+    <string name="ranking_minha_freguesia">My parish</string>
+    <string name="ranking_freguesia_escolher">Choose your parish in Profile → Settings to see who scores near you.</string>
+    <string name="ranking_freguesia_convidado">The parish ranking needs an account: the parish is saved on your profile.</string>
+    <string name="ranking_denunciar">Report</string>
+    <string name="ranking_denunciar_texto">Is this name offensive or impersonating someone? The Council receives the report and can reset the name to \"Munícipe\".</string>
+    <string name="convidado_denunciar">To report a name you need an account, so the Council knows who made the report.</string>
+    <string name="gestao_repor_nome">Reset name to \"Munícipe\"</string>
+    <string name="gestao_repor_nome_texto">This person\'s name becomes \"Munícipe\" on their profile and in the ranking. They can choose another name (that follows the rules).</string>
+    <string name="gestao_repor">Reset</string>
+    <string name="gestao_nome_reposto">Name reset.</string>
+
+    <!-- Email por confirmar -->
+    <string name="email_confirmado">Verified</string>
+    <string name="email_por_confirmar">Not verified · tap to resend the email</string>
+    <string name="email_titulo">Verify your email</string>
+    <string name="email_texto">To earn points, report and request collections, open the link we sent to %1$s. This helps us avoid fake accounts.</string>
+    <string name="email_titulo_curto">Verify</string>
+    <string name="email_reenviar">Resend email</string>
+    <string name="email_ja_confirmei">I\'ve verified it</string>
+    <string name="email_enviado">Email sent. Check your spam folder too.</string>
+    <string name="email_ainda_nao">It\'s not verified yet. Open the link in the email and try again.</string>
+    <string name="email_ok">Email verified. Thank you!</string>
+    <string name="email_falhou">Couldn\'t send: %1$s</string>
+    <string name="perfil_email_banner">Verify your email to start earning points.</string>
+
+    <!-- Privacidade e dados (RGPD) -->
+    <string name="definicoes_privacidade_seccao">Privacy and data</string>
+    <string name="definicoes_politica">Privacy policy</string>
+    <string name="definicoes_politica_info">What data we keep and why</string>
+    <string name="definicoes_exportar">Export my data</string>
+    <string name="definicoes_exportar_info">JSON file with everything we keep about you</string>
+    <string name="definicoes_exportar_ok">Data exported.</string>
+    <string name="definicoes_exportar_falhou">Couldn\'t export: %1$s</string>
+    <string name="definicoes_apagar">Delete account</string>
+    <string name="definicoes_apagar_info">Deletes your account and all your data, forever</string>
+    <string name="definicoes_apagar_titulo">Delete your account?</string>
+    <string name="definicoes_apagar_texto">These will be deleted forever: your profile and points, visits, ranking entry, your reports (with photos), collection requests and the recycling points you added. This can\'t be undone.</string>
+    <string name="definicoes_apagar_confirmar">Delete forever</string>
+    <string name="definicoes_apagar_pp">Confirm with your password</string>
+    <string name="definicoes_apagar_reentrar">For security, sign out and sign in again with Google before deleting your account.</string>
+    <string name="definicoes_apagar_ok">Account deleted. Thanks for using EcoSpot.</string>
+    <string name="definicoes_apagar_falhou">Couldn\'t delete: %1$s</string>
+    <string name="login_privacidade">By continuing you accept the Privacy policy</string>
+
+    <!-- Erros de login claros -->
+    <string name="login_erro_credenciais">Wrong email or password.</string>
+    <string name="login_erro_tentativas">Too many failed attempts. Wait a few minutes or recover your password.</string>
+    <string name="login_erro_existe">An account with this email already exists. Sign in or recover your password.</string>
+    <string name="login_erro_rede">No internet connection. Try again when you\'re online.</string>
+
+    <!-- Notificações -->
+    <string name="notif_canal">Council replies</string>
+    <string name="notif_canal_info">Lets you know when a report or collection request changes status.</string>
+    <string name="notif_titulo_reporte">Report: %1$s</string>
+    <string name="notif_titulo_recolha">Collection: %1$s</string>
+    <string name="notif_texto">%1$s is now \"%2$s\".</string>
+
+    <!-- Modo offline -->
+    <string name="sem_rede">Offline: you\'re viewing the data saved on your phone.</string>
+</resources>
