@@ -22,6 +22,7 @@ import pt.ubi.ecoponto.data.repo.GestaoRepository;
 import pt.ubi.ecoponto.data.repo.GestaoRepository.Pedido;
 import pt.ubi.ecoponto.databinding.ActivityDetalhePedidoBinding;
 import pt.ubi.ecoponto.ui.common.Ecra;
+import pt.ubi.ecoponto.util.Rotulos;
 
 /**
  * Detalhe de um reporte ou pedido de recolha, para o gestor. Recebe a coleção e
@@ -81,11 +82,11 @@ public class DetalhePedidoActivity extends AppCompatActivity {
     }
 
     private void mostrar(Pedido p) {
-        b.tipo.setText(p.tipo);
+        b.tipo.setText(Rotulos.mostrar(getResources(), p.tipo));
         b.criado.setText(p.criadoEm == null ? "" : getString(R.string.gestao_criado_em,
                 new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(p.criadoEm.toDate())));
         b.descricao.setText(p.descricao == null || p.descricao.isEmpty()
-                ? "(sem descrição)" : p.descricao);
+                ? getString(R.string.gestao_sem_descricao) : p.descricao);
 
         // Denúncia de um nome no ranking: o gestor pode repor o nome por omissão.
         String denunciado = uidDenunciado(p);
@@ -107,8 +108,7 @@ public class DetalhePedidoActivity extends AppCompatActivity {
             b.btnMapa.setVisibility(View.GONE);
             b.foto.setVisibility(View.GONE);
         } else if (p.eReporte()) {
-            b.local.setText(String.format(Locale.getDefault(),
-                    "📍 Localização: %.5f, %.5f", p.lat, p.lng));
+            b.local.setText(getString(R.string.gestao_localizacao, p.lat, p.lng));
             b.btnMapa.setVisibility(View.VISIBLE);
             if (p.foto != null && !p.foto.isEmpty()) {
                 mostrarFoto(p.foto); // reporte antigo: foto dentro do documento
@@ -124,9 +124,9 @@ public class DetalhePedidoActivity extends AppCompatActivity {
             b.foto.setVisibility(View.GONE);
         }
 
-        b.estado.setSimpleItems(p.estadosPossiveis());
+        b.estado.setSimpleItems(rotulosEstados(p));
         if (primeiraVez) {
-            b.estado.setText(p.estado, false);
+            b.estado.setText(Rotulos.mostrar(getResources(), p.estado), false);
             b.resposta.setText(p.resposta == null ? "" : p.resposta);
         }
         b.btnGuardar.setEnabled(true);
@@ -179,9 +179,24 @@ public class DetalhePedidoActivity extends AppCompatActivity {
         }
     }
 
+    /** Estados possíveis deste pedido, como aparecem ao gestor (traduzidos). */
+    private String[] rotulosEstados(Pedido p) {
+        String[] valores = p.estadosPossiveis();
+        String[] rotulos = new String[valores.length];
+        for (int i = 0; i < valores.length; i++) rotulos[i] = Rotulos.mostrar(getResources(), valores[i]);
+        return rotulos;
+    }
+
+    /** Rótulo escolhido na lista → valor guardado no Firestore (em português). */
+    private String estadoEscolhido(Pedido p, String rotulo) {
+        String[] rotulos = rotulosEstados(p);
+        for (int i = 0; i < rotulos.length; i++) if (rotulos[i].equals(rotulo)) return p.estadosPossiveis()[i];
+        return rotulo;
+    }
+
     private void guardar() {
         if (pedido == null) return;
-        String estado = b.estado.getText().toString().trim();
+        String estado = estadoEscolhido(pedido, b.estado.getText().toString().trim());
         String resposta = b.resposta.getText() == null ? "" : b.resposta.getText().toString().trim();
         String respostaAtual = pedido.resposta == null ? "" : pedido.resposta;
         if (estado.equals(pedido.estado) && resposta.equals(respostaAtual)) {

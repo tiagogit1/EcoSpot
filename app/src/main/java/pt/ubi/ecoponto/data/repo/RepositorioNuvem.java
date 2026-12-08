@@ -1,5 +1,7 @@
 package pt.ubi.ecoponto.data.repo;
 
+import static pt.ubi.ecoponto.EcoSpotApp.texto;
+
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentReference;
@@ -10,10 +12,12 @@ import com.google.firebase.firestore.Transaction;
 
 import java.util.Map;
 
+import pt.ubi.ecoponto.R;
+
 /**
  * Base dos repositórios que guardam dados do utilizador no Cloud Firestore: a conta
- * autenticada, as referências aos documentos dela, as mensagens de erro em
- * português e a cópia pública do perfil no ranking.
+ * autenticada, as referências aos documentos dela, as mensagens de erro
+ * traduzidas e a cópia pública do perfil no ranking.
  *
  * Estrutura dos dados:
  *   users/{uid}                 nome, versao, pontos, semana, pontosSemana, mes, pontosMes,
@@ -60,19 +64,18 @@ abstract class RepositorioNuvem {
             if (c == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
                 FirebaseUser u = FirebaseAuth.getInstance().getCurrentUser();
                 if (u != null && !u.isAnonymous() && !u.isEmailVerified()) {
-                    return "Confirma primeiro o teu email (abre o link que te enviámos) e tenta outra vez.";
+                    return texto(R.string.erro_confirma_email);
                 }
-                return "O servidor recusou a operação. Confirma que a data e a hora do "
-                        + "telemóvel estão certas e tenta outra vez.";
+                return texto(R.string.erro_servidor_recusou);
             }
             if (c == FirebaseFirestoreException.Code.UNAVAILABLE) {
-                return "Sem ligação ao servidor. Tenta outra vez quando tiveres rede.";
+                return texto(R.string.erro_sem_ligacao);
             }
             if (c == FirebaseFirestoreException.Code.ABORTED && e.getMessage() != null) {
                 return e.getMessage(); // mensagens nossas, lançadas dentro das transações
             }
         }
-        return e.getMessage() == null ? "Erro desconhecido" : e.getMessage();
+        return e.getMessage() == null ? texto(R.string.erro_desconhecido) : e.getMessage();
     }
 
     static FirebaseFirestoreException recusa(String texto) {

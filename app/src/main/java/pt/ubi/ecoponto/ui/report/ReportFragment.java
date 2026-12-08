@@ -176,7 +176,7 @@ public class ReportFragment extends Fragment {
         try {
             tirarFoto.launch(uri);
         } catch (ActivityNotFoundException e) {
-            Toast.makeText(requireContext(), "Não foi encontrada nenhuma app de câmara.",
+            Toast.makeText(requireContext(), R.string.report_sem_app_camara,
                     Toast.LENGTH_LONG).show();
         }
     }

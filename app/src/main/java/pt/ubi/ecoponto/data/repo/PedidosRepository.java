@@ -1,5 +1,7 @@
 package pt.ubi.ecoponto.data.repo;
 
+import static pt.ubi.ecoponto.EcoSpotApp.texto;
+
 import com.google.firebase.Timestamp;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
@@ -15,6 +17,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import pt.ubi.ecoponto.R;
 import pt.ubi.ecoponto.data.model.Linha;
 
 /**
@@ -139,13 +142,13 @@ public class PedidosRepository extends RepositorioNuvem {
         for (DocumentSnapshot d : docs) {
             String sub;
             if (campoData != null) {
-                sub = "Recolha em " + d.getString(campoData) + " · " + d.getString("morada");
+                sub = texto(R.string.gestao_recolha_em, d.getString(campoData), d.getString("morada"));
             } else {
                 Timestamp ts = d.getTimestamp("criadoEm");
                 sub = ts == null ? "" : fmt.format(ts.toDate());
             }
             String resposta = d.getString("resposta");
-            if (resposta != null && !resposta.isEmpty()) sub += "\nCâmara: " + resposta;
+            if (resposta != null && !resposta.isEmpty()) sub += "\n" + texto(R.string.pedidos_resposta_camara, resposta);
             linhas.add(new Linha(d.getString(campoTitulo), sub, d.getString(campoExtra), d.getId()));
         }
         return linhas;

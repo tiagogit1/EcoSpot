@@ -1,5 +1,7 @@
 package pt.ubi.ecoponto.data.repo;
 
+import static pt.ubi.ecoponto.EcoSpotApp.texto;
+
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentSnapshot;
@@ -12,6 +14,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import pt.ubi.ecoponto.R;
 import pt.ubi.ecoponto.data.model.Ecoponto;
 
 /**
@@ -55,7 +58,7 @@ public class ComunidadeRepository {
                           Callback<Void> cb) {
         FirebaseUser u = FirebaseAuth.getInstance().getCurrentUser();
         if (u == null) {
-            cb.onResult(null, "Sessão terminada");
+            cb.onResult(null, texto(R.string.erro_sessao_terminada));
             return;
         }
         Map<String, Object> d = new HashMap<>();
@@ -68,6 +71,6 @@ public class ComunidadeRepository {
         db.collection(COLECAO).add(d)
                 .addOnSuccessListener(r -> cb.onResult(null, null))
                 .addOnFailureListener(e -> cb.onResult(null,
-                        e.getMessage() == null ? "Erro desconhecido" : e.getMessage()));
+                        e.getMessage() == null ? texto(R.string.erro_desconhecido) : e.getMessage()));
     }
 }

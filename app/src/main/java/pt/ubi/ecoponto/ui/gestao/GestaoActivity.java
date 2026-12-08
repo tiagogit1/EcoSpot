@@ -28,6 +28,7 @@ import pt.ubi.ecoponto.data.repo.GestaoRepository.Pedido;
 import pt.ubi.ecoponto.databinding.ActivityGestaoBinding;
 import pt.ubi.ecoponto.databinding.ItemLinhaBinding;
 import pt.ubi.ecoponto.ui.common.Ecra;
+import pt.ubi.ecoponto.util.Rotulos;
 
 /**
  * Ecrã da Câmara/Resiestrela: reportes e pedidos de recolha por tratar.
@@ -46,7 +47,8 @@ public class GestaoActivity extends AppCompatActivity {
             new ActivityResultContracts.StartActivityForResult(), r -> {
                 if (r.getResultCode() == RESULT_OK && r.getData() != null) {
                     String estado = r.getData().getStringExtra(DetalhePedidoActivity.EXTRA_ESTADO);
-                    Toast.makeText(this, getString(R.string.gestao_estado_atualizado, estado),
+                    Toast.makeText(this, getString(R.string.gestao_estado_atualizado,
+                            Rotulos.mostrar(getResources(), estado)),
                             Toast.LENGTH_SHORT).show();
                     vm.carregar(vm.colecao);
                 }
@@ -158,10 +160,10 @@ public class GestaoActivity extends AppCompatActivity {
                     ? (p.descricao == null || p.descricao.isEmpty()
                         ? c.getString(R.string.gestao_sem_descricao) : p.descricao)
                     : c.getString(R.string.gestao_recolha_em, p.data, p.morada);
-            h.b.titulo.setText(p.tipo);
+            h.b.titulo.setText(Rotulos.mostrar(c.getResources(), p.tipo));
             h.b.subtitulo.setText(c.getString(R.string.gestao_linha, quando, detalhe));
             h.b.subtitulo.setVisibility(View.VISIBLE);
-            h.b.extra.setText(p.estado);
+            h.b.extra.setText(Rotulos.mostrar(c.getResources(), p.estado));
             h.itemView.setOnClickListener(v -> aoTocar.tocar(p));
         }
 

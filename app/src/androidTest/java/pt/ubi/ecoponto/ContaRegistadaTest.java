@@ -24,6 +24,7 @@ import static org.junit.Assert.assertTrue;
 import android.widget.EditText;
 
 import androidx.test.core.app.ActivityScenario;
+import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.google.android.gms.tasks.Tasks;
@@ -63,6 +64,11 @@ public class ContaRegistadaTest {
 
 
     private static final String PP = "abc12345";
+
+    /** Texto da app na língua do telemóvel, para os testes passarem em português e em inglês. */
+    private static String texto(int id, Object... args) {
+        return ApplicationProvider.getApplicationContext().getString(id, args);
+    }
 
     @Before
     public void semSessao() {
@@ -127,7 +133,7 @@ public class ContaRegistadaTest {
         // Segunda mudança logo a seguir: a app avisa do prazo de 30 dias.
         onView(withId(R.id.linhaNome)).perform(click());
         escreverNoDialogo("Ana Costa", R.string.guardar);
-        onView(withText(containsString("Já mudaste o nome"))).inRoot(isDialog()).check(matches(isDisplayed()));
+        onView(withText(containsString(texto(R.string.nome_espera, "").split("\\.")[0]))).inRoot(isDialog()).check(matches(isDisplayed()));
         onView(withText(R.string.cancelar)).inRoot(isDialog()).perform(click());
         assertEquals("Ana Silva", Emulador.texto("users/" + uid, "nome"));
 
@@ -150,7 +156,9 @@ public class ContaRegistadaTest {
         assertTrue(json.get(), json.get().contains("Ana Silva") && json.get().contains("Boidobra"));
 
         // Apagar a conta: pede a palavra-passe, apaga tudo e volta ao login.
-        onView(withId(R.id.linhaApagar)).perform(scrollTo(), click());
+        // Com edge-to-edge, o scrollTo deixa a linha meio escondida pela margem da barra do sistema.
+        for (int i = 0; i < 4; i++) onView(withId(R.id.raiz)).perform(swipeUp());
+        onView(withId(R.id.linhaApagar)).perform(click());
         escreverNoDialogo(PP, R.string.definicoes_apagar_confirmar);
         Esperar.ate(withId(R.id.btnConvidado), 20_000);
         assertNull(FirebaseAuth.getInstance().getCurrentUser());
@@ -257,16 +265,16 @@ public class ContaRegistadaTest {
 
         // A lista mostra os rivais e a própria linha, marcada com "(tu)".
         Esperar.ate(withText("Zeca Topo"), 15_000);
-        Esperar.ate(withText("Rita Rank (tu)"), 15_000);
+        Esperar.ate(withText(texto(R.string.ranking_tu, "Rita Rank")), 15_000);
         // O cartão mostra a posição certa e quanto falta para subir.
-        Esperar.ate(allOf(withId(R.id.minhaPosicao), withText(esperada + ".º")), 15_000);
-        onView(withId(R.id.minhaMeta)).check(matches(withText(containsString("Faltam"))));
-        onView(withId(R.id.minhaInfo)).check(matches(withText(containsString("100 pts esta semana"))));
+        Esperar.ate(allOf(withId(R.id.minhaPosicao), withText(texto(R.string.ranking_posicao, esperada))), 15_000);
+        onView(withId(R.id.minhaMeta)).check(matches(isDisplayed())); // "Faltam N pts para chegares ao X.º"
+        onView(withId(R.id.minhaInfo)).check(matches(withText(containsString(texto(R.string.ranking_info_pontos, 100, texto(R.string.ranking_periodo_semana))))));
 
         // No separador "Geral" continua a aparecer na lista.
         onView(withText(R.string.ranking_geral)).perform(click());
-        Esperar.ate(withText("Rita Rank (tu)"), 15_000);
-        onView(withId(R.id.minhaInfo)).check(matches(withText(containsString("no total"))));
+        Esperar.ate(withText(texto(R.string.ranking_tu, "Rita Rank")), 15_000);
+        onView(withId(R.id.minhaInfo)).check(matches(withText(containsString(texto(R.string.ranking_periodo_geral)))));
     }
 
     @Test

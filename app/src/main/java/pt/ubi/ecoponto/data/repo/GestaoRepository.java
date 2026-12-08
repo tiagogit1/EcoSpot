@@ -1,5 +1,7 @@
 package pt.ubi.ecoponto.data.repo;
 
+import static pt.ubi.ecoponto.EcoSpotApp.texto;
+
 import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -13,6 +15,8 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import pt.ubi.ecoponto.R;
 
 /**
  * Lado da Câmara/Resiestrela: ver os reportes e os pedidos de recolha de todos os
@@ -72,7 +76,7 @@ public class GestaoRepository {
     }
 
     private static String mensagem(Exception e) {
-        return e.getMessage() == null ? "Erro desconhecido" : e.getMessage();
+        return e.getMessage() == null ? texto(R.string.erro_desconhecido) : e.getMessage();
     }
 
     static Pedido dePedido(DocumentSnapshot d, String colecao) {
@@ -153,7 +157,7 @@ public class GestaoRepository {
         db.collection(colecao).document(id).get()
                 .addOnSuccessListener(d -> cb.onResult(
                         d.exists() ? dePedido(d, colecao) : null,
-                        d.exists() ? null : "O pedido já não existe."))
+                        d.exists() ? null : texto(R.string.gestao_pedido_inexistente)))
                 .addOnFailureListener(e -> cb.onResult(null, mensagem(e)));
     }
 
@@ -177,7 +181,7 @@ public class GestaoRepository {
                             Callback<Void> cb) {
         String texto = resposta == null ? "" : resposta.trim();
         if (texto.length() > 300) {
-            cb.onResult(null, "A resposta tem de ter no máximo 300 caracteres.");
+            cb.onResult(null, texto(R.string.gestao_resposta_longa));
             return;
         }
         Map<String, Object> d = new HashMap<>();

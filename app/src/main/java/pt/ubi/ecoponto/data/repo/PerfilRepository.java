@@ -1,5 +1,7 @@
 package pt.ubi.ecoponto.data.repo;
 
+import static pt.ubi.ecoponto.EcoSpotApp.texto;
+
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
@@ -10,6 +12,7 @@ import com.google.firebase.firestore.ListenerRegistration;
 import java.util.HashMap;
 import java.util.Map;
 
+import pt.ubi.ecoponto.R;
 import pt.ubi.ecoponto.util.Gamification;
 
 /**
@@ -103,7 +106,7 @@ public class PerfilRepository extends RepositorioNuvem {
         DocumentReference ref = userRef();
         db.runTransaction(t -> {
                     DocumentSnapshot s = t.get(ref);
-                    if (!s.exists()) throw recusa("O perfil ainda não foi criado. Tenta outra vez.");
+                    if (!s.exists()) throw recusa(texto(R.string.perfil_por_criar));
                     Map<String, Object> d = new HashMap<>();
                     d.put("nome", nome);
                     // O servidor só deixa mudar uma vez a cada 30 dias (voltar ao nome
@@ -125,7 +128,7 @@ public class PerfilRepository extends RepositorioNuvem {
         DocumentReference ref = userRef();
         db.runTransaction(t -> {
                     DocumentSnapshot s = t.get(ref);
-                    if (!s.exists()) throw recusa("O perfil ainda não foi criado. Tenta outra vez.");
+                    if (!s.exists()) throw recusa(texto(R.string.perfil_por_criar));
                     Map<String, Object> d = new HashMap<>();
                     d.put("ocultoRanking", oculto);
                     t.update(ref, d);
@@ -141,7 +144,7 @@ public class PerfilRepository extends RepositorioNuvem {
         DocumentReference ref = userRef();
         db.runTransaction(t -> {
                     DocumentSnapshot s = t.get(ref);
-                    if (!s.exists()) throw recusa("O perfil ainda não foi criado. Tenta outra vez.");
+                    if (!s.exists()) throw recusa(texto(R.string.perfil_por_criar));
                     Map<String, Object> d = new HashMap<>();
                     d.put("freguesia", freguesia);
                     t.update(ref, d);

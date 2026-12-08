@@ -12,6 +12,7 @@ import java.util.List;
 
 import pt.ubi.ecoponto.data.model.Linha;
 import pt.ubi.ecoponto.databinding.ItemLinhaBinding;
+import pt.ubi.ecoponto.util.Rotulos;
 
 /** Adaptador simples de duas linhas de texto + valor à direita. */
 public class LinhaAdapter extends RecyclerView.Adapter<LinhaAdapter.Holder> {
@@ -46,11 +47,13 @@ public class LinhaAdapter extends RecyclerView.Adapter<LinhaAdapter.Holder> {
     @Override
     public void onBindViewHolder(@NonNull Holder h, int position) {
         Linha l = linhas.get(position);
-        h.b.titulo.setText(l.titulo);
+        // Tipo e estado vêm do Firestore em português: mostram-se na língua do telemóvel.
+        android.content.res.Resources r = h.itemView.getResources();
+        h.b.titulo.setText(Rotulos.mostrar(r, l.titulo));
         h.b.subtitulo.setText(l.subtitulo);
         h.b.subtitulo.setVisibility(
                 l.subtitulo == null || l.subtitulo.isEmpty() ? View.GONE : View.VISIBLE);
-        h.b.extra.setText(l.extra);
+        h.b.extra.setText(Rotulos.mostrar(r, l.extra));
         if (aoTocar != null) {
             h.itemView.setOnClickListener(v -> {
                 int pos = h.getBindingAdapterPosition();

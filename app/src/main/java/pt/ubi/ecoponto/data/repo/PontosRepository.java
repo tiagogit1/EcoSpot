@@ -1,5 +1,7 @@
 package pt.ubi.ecoponto.data.repo;
 
+import static pt.ubi.ecoponto.EcoSpotApp.texto;
+
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
@@ -9,6 +11,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import pt.ubi.ecoponto.R;
 import pt.ubi.ecoponto.data.model.Ecoponto;
 import pt.ubi.ecoponto.util.Gamification;
 
@@ -58,27 +61,26 @@ public class PontosRepository extends RepositorioNuvem {
      */
     public void checkin(Ecoponto e, double lat, double lng, Callback<Void> cb) {
         if (e.soLixoComum() || EcopontoRepository.LIXO_COMUM.equals(e.tipos)) {
-            cb.onResult(null, "Contentores do lixo comum não dão pontos.");
+            cb.onResult(null, texto(R.string.pontos_lixo_comum));
             return;
         }
         if (e.comunidade || e.id <= 0) {
-            cb.onResult(null, "Ecopontos adicionados pela comunidade não dão pontos.");
+            cb.onResult(null, texto(R.string.pontos_comunidade));
             return;
         }
         DocumentReference ref = userRef();
         db.runTransaction(t -> {
                     DocumentSnapshot s = t.get(ref);
-                    if (s.getLong("versao") == null) throw recusa("Perfil a ser preparado. Tenta outra vez.");
+                    if (s.getLong("versao") == null) throw recusa(texto(R.string.pontos_perfil_a_preparar));
                     long agora = System.currentTimeMillis();
                     long hoje = Gamification.dia(agora);
                     if (contadorHoje(s, "visitasHoje", hoje) >= Gamification.MAX_VISITAS_DIA) {
-                        throw recusa("Já fizeste " + Gamification.MAX_VISITAS_DIA
-                                + " visitas com pontos hoje. Volta amanhã!");
+                        throw recusa(texto(R.string.pontos_limite_visitas, Gamification.MAX_VISITAS_DIA));
                     }
                     String id = e.id + "_" + hoje;
                     DocumentReference visita = ref.collection("checkins").document(id);
                     if (t.get(visita).exists()) {
-                        throw recusa("Já ganhaste pontos neste ecoponto hoje. Volta amanhã!");
+                        throw recusa(texto(R.string.pontos_ja_hoje));
                     }
                     Map<String, Object> v = new HashMap<>();
                     v.put("ecopontoId", e.id);

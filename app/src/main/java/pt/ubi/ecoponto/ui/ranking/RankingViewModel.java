@@ -18,6 +18,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import pt.ubi.ecoponto.R;
 import pt.ubi.ecoponto.data.model.Classificado;
 import pt.ubi.ecoponto.data.repo.GestaoRepository;
 import pt.ubi.ecoponto.data.repo.EspelhoRanking;
@@ -280,7 +281,7 @@ public class RankingViewModel extends AndroidViewModel {
     /** Gestor: repõe "Munícipe" no nome denunciado. */
     public void reporNome(String uid) {
         new GestaoRepository().reporNome(uid, (v, e) -> {
-            aviso.setValue(new Evento<>(e == null ? "Nome reposto." : e));
+            aviso.setValue(new Evento<>(e == null ? getApplication().getString(R.string.ranking_nome_reposto) : e));
             if (e == null && periodo != null) {
                 cache.clear();
                 carregar(periodo, true);
@@ -291,8 +292,8 @@ public class RankingViewModel extends AndroidViewModel {
     /** Munícipe: denuncia um nome impróprio à Câmara (fica na lista da gestão). */
     public void denunciarNome(String uid, String nome) {
         new PedidosRepository().denunciarNome(uid, nome, (nova, e) -> aviso.setValue(new Evento<>(e != null ? e
-                : Boolean.TRUE.equals(nova) ? "Obrigado. A Câmara vai analisar o nome."
-                : "Já tinhas denunciado este nome. A Câmara vai analisá-lo.")));
+                : Boolean.TRUE.equals(nova) ? getApplication().getString(R.string.ranking_denuncia_ok)
+                : getApplication().getString(R.string.ranking_denuncia_repetida))));
     }
 
     /**

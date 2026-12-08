@@ -26,4 +26,20 @@
         <item>Colchão</item>
         <item>Outro</item>
     </string-array>
+    <!-- Estados de reportes (os 4 primeiros) e de recolhas; têm de coincidir com o firestore.rules. -->
+    <string-array name="valores_estados" translatable="false">
+        <item>Pendente</item>
+        <item>Em resolução</item>
+        <item>Resolvido</item>
+        <item>Rejeitado</item>
+        <item>Agendada</item>
+        <item>Recolhida</item>
+        <item>Rejeitada</item>
+    </string-array>
+    <!-- Outros valores guardados que aparecem no ecrã. -->
+    <string-array name="valores_extra" translatable="false">
+        <item>Nome impróprio no ranking</item>
+        <item>Materiais não especificados</item>
+        <item>Monos</item>
+    </string-array>
 </resources>

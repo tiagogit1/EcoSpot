@@ -477,4 +477,41 @@
     <string name="fonte_egf">Fonte: Linha da Reciclagem (Grupo EGF)</string>
     <string name="fonte_osm_loja">Fonte: OpenStreetMap · as lojas que vendem pilhas têm de as receber gratuitamente (Regulamento UE 2023/1542). Confirma junto da caixa.</string>
     <string name="fonte_osm">Fonte: OpenStreetMap</string>
+
+    <!-- Mensagens dos repositórios -->
+    <string name="erro_confirma_email">Confirma primeiro o teu email (abre o link que te enviámos) e tenta outra vez.</string>
+    <string name="erro_servidor_recusou">O servidor recusou a operação. Confirma que a data e a hora do telemóvel estão certas e tenta outra vez.</string>
+    <string name="erro_sem_ligacao">Sem ligação ao servidor. Tenta outra vez quando tiveres rede.</string>
+    <string name="erro_desconhecido">Erro desconhecido</string>
+    <string name="erro_sessao_terminada">Sessão terminada</string>
+    <string name="pontos_lixo_comum">Contentores do lixo comum não dão pontos.</string>
+    <string name="pontos_comunidade">Ecopontos adicionados pela comunidade não dão pontos.</string>
+    <string name="pontos_perfil_a_preparar">Perfil a ser preparado. Tenta outra vez.</string>
+    <string name="pontos_limite_visitas">Já fizeste %1$d visitas com pontos hoje. Volta amanhã!</string>
+    <string name="pontos_ja_hoje">Já ganhaste pontos neste ecoponto hoje. Volta amanhã!</string>
+    <string name="perfil_por_criar">O perfil ainda não foi criado. Tenta outra vez.</string>
+    <string name="gestao_pedido_inexistente">O pedido já não existe.</string>
+    <string name="gestao_resposta_longa">A resposta tem de ter no máximo 300 caracteres.</string>
+    <string name="gestao_localizacao">📍 Localização: %1$.5f, %2$.5f</string>
+    <string name="pedidos_resposta_camara">Câmara: %1$s</string>
+    <string name="ranking_nome_reposto">Nome reposto.</string>
+    <string name="ranking_denuncia_ok">Obrigado. A Câmara vai analisar o nome.</string>
+    <string name="ranking_denuncia_repetida">Já tinhas denunciado este nome. A Câmara vai analisá-lo.</string>
+    <string name="report_sem_app_camara">Não foi encontrada nenhuma app de câmara.</string>
+
+    <!-- Rótulos dos valores guardados (mesma ordem que arrays_valores.xml) -->
+    <string-array name="estados">
+        <item>Pendente</item>
+        <item>Em resolução</item>
+        <item>Resolvido</item>
+        <item>Rejeitado</item>
+        <item>Agendada</item>
+        <item>Recolhida</item>
+        <item>Rejeitada</item>
+    </string-array>
+    <string-array name="rotulos_extra">
+        <item>Nome impróprio no ranking</item>
+        <item>Materiais não especificados</item>
+        <item>Monos</item>
+    </string-array>
 </resources>

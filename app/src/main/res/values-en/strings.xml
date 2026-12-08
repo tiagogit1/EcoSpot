@@ -440,4 +440,41 @@
     <string name="fonte_egf">Source: Linha da Reciclagem (EGF Group)</string>
     <string name="fonte_osm_loja">Source: OpenStreetMap · shops that sell batteries must take used ones back for free (EU Regulation 2023/1542). Ask at the checkout.</string>
     <string name="fonte_osm">Source: OpenStreetMap</string>
+
+    <!-- Repository messages -->
+    <string name="erro_confirma_email">Confirm your email first (open the link we sent you) and try again.</string>
+    <string name="erro_servidor_recusou">The server refused the operation. Check that your phone\'s date and time are correct and try again.</string>
+    <string name="erro_sem_ligacao">No connection to the server. Try again when you have a network.</string>
+    <string name="erro_desconhecido">Unknown error</string>
+    <string name="erro_sessao_terminada">Session ended</string>
+    <string name="pontos_lixo_comum">General waste bins don\'t give points.</string>
+    <string name="pontos_comunidade">Recycling points added by the community don\'t give points.</string>
+    <string name="pontos_perfil_a_preparar">Your profile is being set up. Try again.</string>
+    <string name="pontos_limite_visitas">You\'ve already made %1$d visits with points today. Come back tomorrow!</string>
+    <string name="pontos_ja_hoje">You\'ve already earned points at this recycling point today. Come back tomorrow!</string>
+    <string name="perfil_por_criar">Your profile hasn\'t been created yet. Try again.</string>
+    <string name="gestao_pedido_inexistente">This request no longer exists.</string>
+    <string name="gestao_resposta_longa">The reply can have at most 300 characters.</string>
+    <string name="gestao_localizacao">📍 Location: %1$.5f, %2$.5f</string>
+    <string name="pedidos_resposta_camara">Council: %1$s</string>
+    <string name="ranking_nome_reposto">Name restored.</string>
+    <string name="ranking_denuncia_ok">Thank you. The council will review the name.</string>
+    <string name="ranking_denuncia_repetida">You had already reported this name. The council will review it.</string>
+    <string name="report_sem_app_camara">No camera app was found.</string>
+
+    <!-- Labels for stored values (same order as arrays_valores.xml) -->
+    <string-array name="estados">
+        <item>Pending</item>
+        <item>In progress</item>
+        <item>Resolved</item>
+        <item>Rejected</item>
+        <item>Scheduled</item>
+        <item>Collected</item>
+        <item>Rejected</item>
+    </string-array>
+    <string-array name="rotulos_extra">
+        <item>Inappropriate name in the ranking</item>
+        <item>Unspecified materials</item>
+        <item>Bulky items</item>
+    </string-array>
 </resources>

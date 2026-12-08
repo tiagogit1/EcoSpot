@@ -11,6 +11,8 @@ import androidx.core.graphics.ColorUtils;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 
+import pt.ubi.ecoponto.util.Rotulos;
+
 /**
  * Chips com a cor de cada material: os filtros por cima do mapa e as etiquetas
  * dos materiais no cartão do ecoponto escolhido.
@@ -59,7 +61,7 @@ final class CoresMapa {
             if (m.isEmpty()) continue;
             int cor = ContextCompat.getColor(ctx, MarcadorEcoponto.corDe(m));
             Chip c = new Chip(ctx, null, com.google.android.material.R.attr.chipStyle);
-            c.setText(m);
+            c.setText(Rotulos.mostrar(ctx.getResources(), m)); // a cor usa o valor guardado
             c.setClickable(false);
             c.setFocusable(false);
             c.setCheckable(false);
