@@ -198,6 +198,51 @@
                         android:layout_weight="1"
                         android:text="@string/definicoes_tema_escuro" />
                 </com.google.android.material.button.MaterialButtonToggleGroup>
+
+                <TextView
+                    style="@style/Definicoes.Titulo"
+                    android:layout_marginTop="@dimen/espaco_grande"
+                    android:text="@string/definicoes_lingua" />
+
+                <TextView
+                    style="@style/Definicoes.Subtitulo"
+                    android:text="@string/definicoes_lingua_info" />
+
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/lingua"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/espaco_medio"
+                    app:selectionRequired="true"
+                    app:singleSelection="true">
+
+                    <Button
+                        android:id="@+id/linguaSistema"
+                        android:paddingHorizontal="@dimen/espaco_minimo"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/definicoes_lingua_sistema" />
+
+                    <Button
+                        android:id="@+id/linguaPortugues"
+                        android:paddingHorizontal="@dimen/espaco_minimo"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/definicoes_lingua_pt" />
+
+                    <Button
+                        android:id="@+id/linguaIngles"
+                        android:paddingHorizontal="@dimen/espaco_minimo"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/definicoes_lingua_en" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

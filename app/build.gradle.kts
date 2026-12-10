@@ -40,9 +40,16 @@ android {
     }
 
     buildTypes {
+        // Com -PemuladorFirebase=true, a versão de depuração usa os emuladores do
+        // Firebase no computador em vez do projeto real (dados de demonstração).
+        debug {
+            buildConfigField("boolean", "USAR_EMULADOR",
+                (project.findProperty("emuladorFirebase") == "true").toString())
+        }
         // Versão otimizada para demonstrações: código encolhido e otimizado pelo R8.
         // A versão de depuração (debug) é bastante mais lenta por natureza.
         release {
+            buildConfigField("boolean", "USAR_EMULADOR", "false")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -55,8 +62,16 @@ android {
         }
     }
 
+    // A língua escolhe-se dentro da app, por isso o pacote leva sempre as duas.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     buildFeatures {
         viewBinding = true
+        buildConfig = true
     }
 
     compileOptions {

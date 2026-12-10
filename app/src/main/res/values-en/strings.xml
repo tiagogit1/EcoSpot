@@ -291,6 +291,9 @@
     <string name="definicoes_tema_sistema">System</string>
     <string name="definicoes_tema_claro">Light</string>
     <string name="definicoes_tema_escuro">Dark</string>
+    <string name="definicoes_lingua">Language</string>
+    <string name="definicoes_lingua_info">The app switches language straight away.</string>
+    <string name="definicoes_lingua_sistema">System</string>
     <string name="definicoes_sobre">About</string>
     <string name="definicoes_fontes">Data sources</string>
     <string name="definicoes_fontes_info">Where the recycling points and products come from</string>

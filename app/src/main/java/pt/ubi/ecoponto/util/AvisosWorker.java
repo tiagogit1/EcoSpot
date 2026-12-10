@@ -82,7 +82,7 @@ public class AvisosWorker extends Worker {
     @NonNull
     @Override
     public Result doWork() {
-        Context c = getApplicationContext();
+        Context c = pt.ubi.ecoponto.EcoSpotApp.naLingua(getApplicationContext());
         if (FirebaseApp.getApps(c).isEmpty()) return Result.success();
         FirebaseUser u = FirebaseAuth.getInstance().getCurrentUser();
         if (u == null || u.isAnonymous()) return Result.success();

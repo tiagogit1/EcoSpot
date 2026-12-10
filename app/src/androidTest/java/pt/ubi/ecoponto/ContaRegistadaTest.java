@@ -65,9 +65,9 @@ public class ContaRegistadaTest {
 
     private static final String PP = "abc12345";
 
-    /** Texto da app na língua do telemóvel, para os testes passarem em português e em inglês. */
+    /** Texto da app na língua em que está, para os testes passarem em português e em inglês. */
     private static String texto(int id, Object... args) {
-        return ApplicationProvider.getApplicationContext().getString(id, args);
+        return EcoSpotApp.naLingua(ApplicationProvider.getApplicationContext()).getString(id, args);
     }
 
     @Before

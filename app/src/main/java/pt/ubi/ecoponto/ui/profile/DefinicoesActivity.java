@@ -21,12 +21,13 @@ import pt.ubi.ecoponto.data.repo.RgpdRepository;
 import pt.ubi.ecoponto.databinding.ActivityDefinicoesBinding;
 import pt.ubi.ecoponto.ui.common.Ecra;
 import pt.ubi.ecoponto.ui.common.EmailPorConfirmar;
+import pt.ubi.ecoponto.util.Lingua;
 import pt.ubi.ecoponto.util.NomePublico;
 import pt.ubi.ecoponto.util.Tema;
 
 /**
- * Definições da conta: nome público (ranking), palavra-passe, tema claro/escuro
- * e informação sobre a app. Contas Google não têm palavra-passe nesta app:
+ * Definições da conta: nome público (ranking), palavra-passe, tema claro/escuro,
+ * língua (português ou inglês) e informação sobre a app. Contas Google não têm palavra-passe nesta app:
  * mudam-na na própria Google.
  */
 public class DefinicoesActivity extends AppCompatActivity {
@@ -118,6 +119,23 @@ public class DefinicoesActivity extends AppCompatActivity {
             int escolhido = id == R.id.temaClaro ? Tema.CLARO
                     : id == R.id.temaEscuro ? Tema.ESCURO : Tema.SISTEMA;
             if (escolhido != Tema.atual(this)) Tema.escolher(this, escolhido);
+        });
+
+        // Língua.
+        int lingua = Lingua.atual();
+        b.lingua.check(lingua == Lingua.PORTUGUES ? R.id.linguaPortugues
+                : lingua == Lingua.INGLES ? R.id.linguaIngles : R.id.linguaSistema);
+        b.lingua.addOnButtonCheckedListener((grupo, id, marcado) -> {
+            if (!marcado) return;
+            int escolhida = id == R.id.linguaPortugues ? Lingua.PORTUGUES
+                    : id == R.id.linguaIngles ? Lingua.INGLES : Lingua.SISTEMA;
+            if (escolhida == Lingua.atual()) return;
+            Lingua.escolher(escolhida);
+            // Recomeça a partir do ecrã principal: os ecrãs abertos guardam textos
+            // já montados (ex.: a lista de reportes) que ficariam na língua antiga.
+            startActivity(new android.content.Intent(this, pt.ubi.ecoponto.ui.MainActivity.class)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+                            | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK));
         });
 
         b.linhaFontes.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
