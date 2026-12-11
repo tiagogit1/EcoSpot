@@ -123,12 +123,10 @@ public class DefinicoesActivity extends AppCompatActivity {
 
         // Língua.
         int lingua = Lingua.atual();
-        b.lingua.check(lingua == Lingua.PORTUGUES ? R.id.linguaPortugues
-                : lingua == Lingua.INGLES ? R.id.linguaIngles : R.id.linguaSistema);
+        b.lingua.check(lingua == Lingua.INGLES ? R.id.linguaIngles : R.id.linguaPortugues);
         b.lingua.addOnButtonCheckedListener((grupo, id, marcado) -> {
             if (!marcado) return;
-            int escolhida = id == R.id.linguaPortugues ? Lingua.PORTUGUES
-                    : id == R.id.linguaIngles ? Lingua.INGLES : Lingua.SISTEMA;
+            int escolhida = id == R.id.linguaIngles ? Lingua.INGLES : Lingua.PORTUGUES;
             if (escolhida == Lingua.atual()) return;
             Lingua.escolher(escolhida);
             // Recomeça a partir do ecrã principal: os ecrãs abertos guardam textos

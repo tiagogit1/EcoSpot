@@ -305,7 +305,6 @@
     <string name="definicoes_tema_escuro">Escuro</string>
     <string name="definicoes_lingua">Língua</string>
     <string name="definicoes_lingua_info">A app muda logo de língua.</string>
-    <string name="definicoes_lingua_sistema">Sistema</string>
     <string name="definicoes_lingua_pt" translatable="false">Português</string>
     <string name="definicoes_lingua_en" translatable="false">English</string>
     <string name="definicoes_sobre">Sobre</string>

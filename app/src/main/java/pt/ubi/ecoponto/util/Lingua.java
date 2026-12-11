@@ -3,31 +3,32 @@ package pt.ubi.ecoponto.util;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.os.LocaleListCompat;
 
+import java.util.Locale;
+
 /**
- * Língua da app escolhida nas Definições: a do sistema, português ou inglês.
- * O AppCompat guarda a escolha (autoStoreLocales no manifesto, para Android
- * anterior ao 13) e aplica-a a todos os ecrãs.
+ * Língua da app escolhida nas Definições: português ou inglês. Enquanto a pessoa
+ * não escolhe, a app segue a língua do telemóvel (inglês se for inglês, português
+ * em todos os outros casos). O AppCompat guarda a escolha (autoStoreLocales no
+ * manifesto, para Android anterior ao 13) e aplica-a a todos os ecrãs.
  */
 public final class Lingua {
 
-    public static final int SISTEMA = 0;
-    public static final int PORTUGUES = 1;
-    public static final int INGLES = 2;
+    public static final int PORTUGUES = 0;
+    public static final int INGLES = 1;
 
     private Lingua() {
     }
 
     public static int atual() {
         LocaleListCompat escolhida = AppCompatDelegate.getApplicationLocales();
-        if (escolhida.isEmpty() || escolhida.get(0) == null) return SISTEMA;
-        return "en".equals(escolhida.get(0).getLanguage()) ? INGLES : PORTUGUES;
+        Locale l = escolhida.isEmpty() ? null : escolhida.get(0);
+        if (l == null) l = Locale.getDefault();
+        return "en".equals(l.getLanguage()) ? INGLES : PORTUGUES;
     }
 
     /** Guarda a escolha e volta a abrir os ecrãs na nova língua. */
     public static void escolher(int lingua) {
-        AppCompatDelegate.setApplicationLocales(lingua == PORTUGUES
-                ? LocaleListCompat.forLanguageTags("pt-PT")
-                : lingua == INGLES ? LocaleListCompat.forLanguageTags("en")
-                : LocaleListCompat.getEmptyLocaleList());
+        AppCompatDelegate.setApplicationLocales(
+                LocaleListCompat.forLanguageTags(lingua == INGLES ? "en" : "pt-PT"));
     }
 }

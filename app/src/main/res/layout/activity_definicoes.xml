@@ -217,15 +217,6 @@
                     app:singleSelection="true">
 
                     <Button
-                        android:id="@+id/linguaSistema"
-                        android:paddingHorizontal="@dimen/espaco_minimo"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/definicoes_lingua_sistema" />
-
-                    <Button
                         android:id="@+id/linguaPortugues"
                         android:paddingHorizontal="@dimen/espaco_minimo"
                         style="@style/Widget.Material3.Button.OutlinedButton"
