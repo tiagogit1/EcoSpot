@@ -55,6 +55,19 @@ Quem decide os pontos é o servidor, através das [regras do Firestore](firestor
 
 Os pontos só sobem na mesma operação em que se cria o registo que os justifica, e só em valores fixos: escrever `pontos: 99999` é recusado. O dia, a semana e o mês vêm do relógio do servidor, por isso mudar a data do telemóvel não dá pontos. Os contentores do lixo comum e os ecopontos da comunidade não dão pontos. As regras têm 96 testes automáticos (ver [Testes](#testes)).
 
+## Requisitos
+
+| Ferramenta | Versão |
+|---|---|
+| Android Studio | Compatível com o Android Gradle Plugin 9.3.0 |
+| JDK | 17 (o que vem com o Android Studio) |
+| Gradle | 9.9.2 (wrapper incluído: `./gradlew`) |
+| Android SDK | `compileSdk` e `targetSdk` 37; mínimo Android 8.0 (API 26) |
+| Node.js | 24.15.0, para os testes das regras e os dados de demonstração |
+| Firebase CLI | 15.39.0, corrido com `npx firebase-tools`, sem instalação global |
+
+As versões das bibliotecas estão em `app/build.gradle.kts`.
+
 ## Configuração
 
 O repositório não tem chaves nem ficheiros de configuração privados. Cada pessoa cria os seus.
@@ -97,6 +110,24 @@ Para demonstrações, a versão otimizada é bastante mais fluida:
 ```bash
 ./gradlew installRelease
 ```
+
+### Contas da Câmara (gestor)
+
+O papel de gestor não se pede na app. Na consola do Firebase:
+
+1. Em Authentication → Users, copia o UID da conta.
+2. Em Firestore, cria um documento na coleção `gestores` com esse UID como id e um campo `nome` (string), por exemplo `Câmara Municipal da Covilhã`.
+
+A conta tem de ser registada (email ou Google). Uma sessão de convidado nunca é tratada como gestor, mesmo que o seu UID esteja na coleção. O acesso à área de gestão aparece no Perfil da próxima vez que este for aberto.
+
+## Acesso para avaliação
+
+O repositório não contém credenciais. São enviados ao docente à parte, por um canal reservado:
+
+- o `google-services.json` e uma chave do Google Maps restrita, para compilar a app ligada ao projeto Firebase do grupo;
+- duas contas de teste já verificadas: um munícipe e um gestor da Câmara.
+
+Para avaliar sem credenciais, usa os emuladores do Firebase e os dados de demonstração (ver [Dados de demonstração](#dados-de-demonstração)). As palavras-passe que aparecem no script e nos testes de interface são de contas que só existem nos emuladores locais e não dão acesso a nenhum serviço real.
 
 ## Testes
 
