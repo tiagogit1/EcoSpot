@@ -22,11 +22,12 @@ A interface está em português de Portugal e em inglês, conforme a língua do 
 | Área de gestão da Câmara: ver pedidos, mudar o estado e responder | `ui/gestao` |
 | Contactos de quem trata de cada tipo de problema | `ui/common/ContactosCartao.java` |
 | Exportar ou apagar os dados da conta (RGPD) | `ui/profile/DefinicoesActivity.java` |
+| Escolha da língua (português ou inglês) nas Definições | `util/Lingua.java`, `ui/profile/DefinicoesActivity.java` |
 | Avisos quando a Câmara responde | `util/AvisosWorker.java`, `util/AvisosAoVivo.java` |
 
 ## APIs remotas e processamento assíncrono
 
-A apresentação é sobre o Tema 4. A app usa quatro APIs REST públicas, com Retrofit, OkHttp e Gson:
+A app usa quatro APIs REST públicas, com Retrofit, OkHttp e Gson:
 
 | API | Para quê | Ficheiro |
 |---|---|---|
@@ -136,7 +137,7 @@ Para avaliar sem credenciais, usa os emuladores do Firebase e os dados de demons
 | Unitários (JVM) | 102 | `./gradlew testDebugUnitTest` |
 | Regras do Firestore (Node.js) | 96 | `cd testes-regras && npm install && npx firebase-tools emulators:exec --only firestore --project demo-ecoponto "node --test"` |
 | Interface (Espresso) | 14 | `npx firebase-tools emulators:exec --only auth,firestore --project ecoponto-pdm "./gradlew connectedDebugAndroidTest"` |
-| Análise estática (Lint) | 0 erros | `./gradlew lintDebug` |
+| Análise estática (Lint) | 0 erros, 30 avisos | `./gradlew lintDebug` |
 
 Os testes de interface correm contra os emuladores do Firebase e não tocam nos dados reais. Cobrem o registo, o email por confirmar, o nome público e o prazo de 30 dias para o mudar, a freguesia, exportar e apagar a conta, a denúncia de nomes, o modo convidado e a triagem. Não dependem da língua do telemóvel. Antes de os correr, desliga as animações do emulador (Opções de programador).
 
@@ -171,6 +172,7 @@ O script cria oito munícipes com pontos em várias freguesias, uma conta da Câ
 - Sem Cloud Functions não há notificações push. Com a app aberta os avisos são imediatos; com a app fechada, o WorkManager verifica de 15 em 15 minutos.
 - A distância de 15 m é medida no telemóvel, e uma app que falsifique o GPS não se deteta só com regras. Para isso seria preciso uma Cloud Function com a Play Integrity API, que exige o plano pago.
 - Os servidores públicos do Overpass e do OSRM têm limites de utilização. Quando falham, a app tenta servidores alternativos e usa a cache.
+- A triagem só reconhece produtos que existem no Open Food Facts. Um código que lá não está dá "Produto não encontrado", e a app sugere acrescentá-lo.
 
 ## Estrutura
 
