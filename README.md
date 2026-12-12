@@ -187,6 +187,6 @@ app/src/main/java/pt/ubi/ecoponto/
 firestore.rules         regras de segurança
 firestore.indexes.json  índices compostos
 testes-regras/          testes das regras
-docs/                   excerto em Kotlin, guião e documentação
+docs/                   excerto em Kotlin e documentação
 hosting/                páginas do site (privacidade, mudar a palavra-passe)
 ```
